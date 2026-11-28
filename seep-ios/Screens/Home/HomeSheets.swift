@@ -179,6 +179,8 @@ private struct FinishPhotoField: View {
     let onDelete: () -> Void
 
     private let boxHeight: CGFloat = 148
+    /// 소감을 칠 때마다 시트가 다시 그려지므로 사진은 바뀔 때만 디코딩한다
+    @State private var image: CGImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -191,7 +193,7 @@ private struct FinishPhotoField: View {
                     .font(.appleMedium(size: 12))
                     .foregroundStyle(Color.gray4)
             }
-            if let image = photoURL.flatMap({ DetailImageDecoder.cgImage(url: $0, maxPixelSize: 800) }) {
+            if photoURL != nil, let image {
                 Color.gray2
                     .frame(height: boxHeight)
                     .overlay {
@@ -237,6 +239,9 @@ private struct FinishPhotoField: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+        .task(id: photoURL) {
+            image = photoURL.flatMap { DetailImageDecoder.cgImage(url: $0, maxPixelSize: 800) }
         }
     }
 }

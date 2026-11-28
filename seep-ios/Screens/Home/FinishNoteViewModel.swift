@@ -127,9 +127,10 @@ final class FinishNoteViewModel {
             save()
         case .tapSkip:
             sendClickLog(objectId: .skipFinishNote)
-            // 사진도 소감도 남기지 않는다. 고른 파일은 지운다 (GH-153 R-4)
+            // 사진도 소감도 남기지 않는다. 고른 파일은 지우고, 앞선 저장에서 이미 붙인 사진도 뗀다 (GH-153 R-4)
             discardUnattachedPhoto()
             pickedPhotoFileName = nil
+            detachAttachedPhoto()
             route = .dismiss
         case .tapChainNext:
             chainNext()
@@ -163,16 +164,30 @@ final class FinishNoteViewModel {
         updateSaveEnabled()
     }
 
-    /// 소감이나 사진 하나만 있어도 저장할 수 있다 (GH-153 R-4)
+    /// 소감이나 사진 하나만 있어도 저장할 수 있다 (GH-153 R-4). 붙였던 사진을 지운 것도 저장할 변경이다
     private func updateSaveEnabled() {
-        state.isSaveEnabled = !Self.trimmed(state.noteText).isEmpty || pickedPhotoFileName != nil
+        state.isSaveEnabled = !Self.trimmed(state.noteText).isEmpty
+            || pickedPhotoFileName != nil
+            || pickedPhotoFileName != attachedPhotoFileName
     }
 
     private func save() {
         guard state.isSaveEnabled else { return }
+        let hasNote = !Self.trimmed(state.noteText).isEmpty
         guard let savedWish = saveMoment() else { return }
+        // save_finish_note 는 "남기기"로 소감을 저장한 것만 센다(이어서 적기는 chain_next_wish)
+        if hasNote { sendClickLog(objectId: .saveFinishNote) }
         onSave?(savedWish)
         route = .dismiss
+    }
+
+    /// 앞선 저장에서 붙인 사진을 위시에서 떼고 파일을 지운다. 실패하면 붙인 채로 둔다(위시가 가리키는 파일이라 지우지 않는다)
+    private func detachAttachedPhoto() {
+        guard let attached = attachedPhotoFileName,
+              case .success(let saved) = dependency.wishRepository.updateFinishPhoto(wishId: wish.id, fileName: "") else { return }
+        dependency.photoStorage.deletePhoto(fileName: attached)
+        attachedPhotoFileName = nil
+        onSave?(saved)
     }
 
     /// 소감·사진이 있으면 저장하고(실패하면 이어 적지 않는다), 없으면 건너뛰기와 같다 (GH-84 R-1, GH-153 R-4)
@@ -215,7 +230,6 @@ final class FinishNoteViewModel {
             switch dependency.wishRepository.updateFinishNote(wishId: wish.id, note: note) {
             case .success(let saved):
                 savedWish = saved
-                sendClickLog(objectId: .saveFinishNote)
             case .failure(let error):
                 route = .errorAlert(message: error.localizedDescription)
                 return nil

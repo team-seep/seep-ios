@@ -293,4 +293,57 @@ final class FinishPhotoSheetFeatureTests: ViewModelTestCase {
         XCTAssertEqual(repository.updateFinishPhotoCalls.count, 1)
         XCTAssertEqual(savedCount, 2)
     }
+
+    func test_GH153_TC4_사진은붙였고소감저장만실패한뒤_다음에할게요를누르면_사진을떼고파일을지운다() {
+        // Given
+        repository.updateFinishNoteResult = .failure(.noDatabase)
+        let viewModel = makeViewModel()
+        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.inputNote("좋았다"))
+        viewModel.send(.tapSave)
+
+        // When
+        viewModel.send(.tapSkip)
+        viewModel.send(.onDisappear)
+
+        // Then
+        XCTAssertEqual(repository.updateFinishPhotoCalls.map(\.fileName), ["wish-1-a.jpg", ""])
+        XCTAssertEqual(photoStorage.deletedFileNames, ["wish-1-a.jpg"])
+        XCTAssertEqual(viewModel.route, .dismiss)
+    }
+
+    func test_GH153_TC3_사진은붙였고소감저장만실패한뒤_사진을지우고저장하면_사진을뗀다() {
+        // Given
+        repository.updateFinishNoteResult = .failure(.noDatabase)
+        let viewModel = makeViewModel()
+        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.inputNote("좋았다"))
+        viewModel.send(.tapSave)
+
+        // When
+        repository.updateFinishNoteResult = nil
+        viewModel.send(.inputNote(""))
+        viewModel.send(.tapDeletePhoto)
+        let isSaveEnabled = viewModel.state.isSaveEnabled
+        viewModel.send(.tapSave)
+
+        // Then
+        XCTAssertTrue(isSaveEnabled)
+        XCTAssertEqual(repository.updateFinishPhotoCalls.map(\.fileName), ["wish-1-a.jpg", ""])
+        XCTAssertEqual(photoStorage.deletedFileNames, ["wish-1-a.jpg"])
+        XCTAssertEqual(viewModel.route, .dismiss)
+    }
+
+    func test_GH153_TC14_이어서적기는_save_finish_note를보내지않는다() {
+        // Given
+        let viewModel = makeViewModel()
+
+        // When
+        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.inputNote("좋았다"))
+        viewModel.send(.tapChainNext)
+
+        // Then: 사진 저장과 이어서 적기만 센다(소감 저장 로그는 "남기기" 전용)
+        XCTAssertEqual(clickObjectIds(), ["save_finish_photo", "chain_next_wish"])
+    }
 }
