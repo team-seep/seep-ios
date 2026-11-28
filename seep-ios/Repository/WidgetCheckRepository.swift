@@ -77,6 +77,8 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 record.finishDate = self.calendar.startOfDay(for: finishedAt)
                 // 완료하면 고정을 푼다 (GH-33 R-6)
                 record.pinnedAt = nil
+                // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
+                record.finishPhotoFileName = ""
             }
         }
         if case .success = result {

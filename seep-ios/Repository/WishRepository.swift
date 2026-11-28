@@ -7,6 +7,7 @@ protocol WishRepository {
     
     func fetchNotFinishCount(category: Category) -> Int
     
+    /// 완료한다. 지난 완료가 남긴 이룬 날 사진 이름은 지운다(파일은 부르는 쪽이 지운다, GH-153)
     func finishWish(wish: Wish) -> Result<Wish, RepositoryError>
     
     func deleteWish(id: String)
@@ -146,11 +147,14 @@ final class WishRepositoryImpl: WishRepository {
                 record.finishDate = finishDate
                 // 완료하면 고정을 푼다. 완료를 취소해도 돌아오지 않는다 (GH-33 R-6)
                 record.pinnedAt = nil
+                // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
+                record.finishPhotoFileName = ""
             }
             var finishedWish = wish
             finishedWish.isSuccess = true
             finishedWish.finishDate = finishDate
             finishedWish.pinnedAt = nil
+            finishedWish.finishPhotoFileName = ""
             return finishedWish
         }
     }

@@ -5365,6 +5365,42 @@
         }
       }
     },
+    "detail.finish_photo.tile_accessibility_format" : {
+      "comment" : "위시 상세 · 담을 때 → 이룬 날 사진 (GH-153). VoiceOver 사진 칸 이름. %1$@ = 캡션(담을 때/이룬 날), %2$@ = 날짜",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、%2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
+        }
+      }
+    },
     "detail.finish_photo.title" : {
       "comment" : "위시 상세 · 담을 때 → 이룬 날 사진 (GH-153). 섹션 제목",
       "extractionState" : "manual",

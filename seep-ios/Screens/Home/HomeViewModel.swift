@@ -627,6 +627,10 @@ extension HomeViewModel {
             // 목록이 들고 있던 값은 상세에서 바뀌기 전일 수 있어(예: 방금 봉인한 편지) 저장소에서 다시 읽는다 (GH-61 R-5)
             let finishedWish = dependency.wishRepository.fetchWish(id: result.id).flatMap { $0.isSuccess ? $0 : nil } ?? result
             dependency.notificationManager.cancelNotifications(wish: finishedWish)
+            // 지난 완료가 남긴 이룬 날 사진 파일 (GH-153). 저장소는 이름만 지운다
+            if !wish.finishPhotoFileName.isEmpty {
+                dependency.photoStorage.deletePhoto(fileName: wish.finishPhotoFileName)
+            }
             finishingWishIds.insert(finishedWish.id)
             isHomeFinishFlow = true
             wishes[targetIndex] = finishedWish

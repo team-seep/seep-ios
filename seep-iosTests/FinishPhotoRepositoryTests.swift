@@ -104,6 +104,19 @@ final class FinishPhotoRepositoryTests: XCTestCase {
         XCTAssertFalse(restored.isSuccess)
     }
 
+    func test_GH153_TC8_지난완료의이룬날사진이름이남은싶을_다시완료하면_이름을지운다() throws {
+        // Given: 구버전 기기의 완료 취소가 이름을 남긴 안 이룬 싶
+        _ = try sut.addWish(Wish(id: "w1", title: "제주", finishPhotoFileName: "w1-old.jpg")).get()
+        let wish = try XCTUnwrap(sut.fetchWish(id: "w1"))
+
+        // When
+        let finished = try sut.finishWish(wish: wish).get()
+
+        // Then
+        XCTAssertEqual(finished.finishPhotoFileName, "")
+        XCTAssertEqual(try database.snapshot().wishes.first?.finishPhotoFileName, "")
+    }
+
     // MARK: TC-18
 
     func test_GH153_TC18_수정문서로고쳐저장해도_이룬날사진이름을지우지않는다() throws {

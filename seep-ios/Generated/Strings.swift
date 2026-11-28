@@ -527,6 +527,10 @@ internal enum Strings {
       }
       /// 다른 사진 고르기
       internal static var pickAnother: String { Strings.tr("Localization", "detail.finish_photo.pick_another", fallback: "다른 사진 고르기") }
+      /// %1$@, %2$@
+      internal static func tileAccessibilityFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.tile_accessibility_format", String(describing: p1), String(describing: p2), fallback: "%1$@, %2$@")
+      }
       /// 담을 때 → 이룬 날
       internal static var title: String { Strings.tr("Localization", "detail.finish_photo.title", fallback: "담을 때 → 이룬 날") }
       /// 닫기

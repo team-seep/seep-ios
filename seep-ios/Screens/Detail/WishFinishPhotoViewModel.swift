@@ -143,8 +143,13 @@ final class WishFinishPhotoViewModel {
     }
 
     private func savePhoto(imageData: Data) {
-        dependency.photoStorage.savePhoto(imageData: imageData, wishId: wishId) { [weak self] result in
-            guard let self else { return }
+        let photoStorage = dependency.photoStorage
+        photoStorage.savePhoto(imageData: imageData, wishId: wishId) { [weak self] result in
+            // 저장이 끝나기 전에 상세를 떠났으면 붙일 곳이 없는 파일이라 지운다
+            guard let self else {
+                if case .success(let savedFileName) = result { photoStorage.deletePhoto(fileName: savedFileName) }
+                return
+            }
             switch result {
             case .success(let savedFileName):
                 applySavedPhoto(fileName: savedFileName)

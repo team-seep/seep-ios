@@ -63,7 +63,7 @@ struct DetailFinishPhotoSection: View {
             }
             .buttonStyle(.plain)
             .disabled(url == nil)
-            .accessibilityLabel(Text(verbatim: "\(caption) \(date)"))
+            .accessibilityLabel(Text(Strings.Detail.FinishPhoto.tileAccessibilityFormat(caption, date)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: caption)
                     .font(.appleMedium(size: 12))
@@ -99,12 +99,14 @@ private struct FinishPhotoTile: View {
 
     let url: URL?
     let placeholder: Placeholder
+    /// 부모가 다시 그려질 때마다 디코딩하지 않게 url 이 바뀔 때만 읽는다
+    @State private var image: CGImage?
 
     var body: some View {
         Color.gray2
             .aspectRatio(4 / 5, contentMode: .fit)
             .overlay {
-                if let image = url.flatMap({ DetailImageDecoder.cgImage(url: $0, maxPixelSize: 900) }) {
+                if url != nil, let image {
                     Image(decorative: image, scale: 1)
                         .resizable()
                         .scaledToFill()
@@ -123,6 +125,9 @@ private struct FinishPhotoTile: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .contentShape(RoundedRectangle(cornerRadius: 12))
+            .task(id: url) {
+                image = url.flatMap { DetailImageDecoder.cgImage(url: $0, maxPixelSize: 900) }
+            }
     }
 }
 

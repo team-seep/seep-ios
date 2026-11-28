@@ -86,6 +86,21 @@ final class HomeFeatureTests: HomeFeatureTestCase {
 
     // MARK: GH-25 TC1
 
+    func test_GH153_TC8_지난완료의이룬날사진이름이남은싶을_완료하면_그파일을지운다() {
+        // Given
+        var (wish, finished) = makeFinishNoteWishes()
+        wish.finishPhotoFileName = "finish-note-1-old.jpg"
+        repository.finishWishResult = .success(finished)
+        let sut = makeSut()
+        load(sut, wishes: [wish])
+
+        // When
+        sut.send(.tapFinish(wish))
+
+        // Then
+        XCTAssertEqual(photoStorage.deletedFileNames, ["finish-note-1-old.jpg"])
+    }
+
     func test_GH25_TC1_완료체크에성공하면_토스트후_소감시트route가_해당위시로1회전달된다() {
         // Given
         let (wish, finished) = makeFinishNoteWishes()

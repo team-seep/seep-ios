@@ -193,14 +193,17 @@ private struct FinishPhotoField: View {
                     .font(.appleMedium(size: 12))
                     .foregroundStyle(Color.gray4)
             }
-            if photoURL != nil, let image {
+            if photoURL != nil {
                 Color.gray2
                     .frame(height: boxHeight)
                     .overlay {
-                        Image(decorative: image, scale: 1)
-                            .resizable()
-                            .scaledToFill()
-                            .allowsHitTesting(false)
+                        // 디코딩 전·실패면 회색 칸만 둔다. 고른 사진은 있으니 "바꾸기 · 지우기"는 보인다
+                        if let image {
+                            Image(decorative: image, scale: 1)
+                                .resizable()
+                                .scaledToFill()
+                                .allowsHitTesting(false)
+                        }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement()
