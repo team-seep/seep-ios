@@ -42,6 +42,8 @@ extension FinishNoteViewModel {
         var isSaveEnabled = false
         /// 고른 이룬 날 사진. nil 이면 빈 칸 (GH-153 R-3)
         var photoURL: URL?
+        /// 고른 사진을 줄여 저장하는 중. 끝나기 전에 저장하면 사진이 빠지므로 저장·이어서 적기를 막는다
+        var isPhotoSaving = false
     }
 
     enum Route: Equatable {
@@ -166,9 +168,10 @@ final class FinishNoteViewModel {
 
     /// 소감이나 사진 하나만 있어도 저장할 수 있다 (GH-153 R-4). 붙였던 사진을 지운 것도 저장할 변경이다
     private func updateSaveEnabled() {
-        state.isSaveEnabled = !Self.trimmed(state.noteText).isEmpty
+        let hasChange = !Self.trimmed(state.noteText).isEmpty
             || pickedPhotoFileName != nil
             || pickedPhotoFileName != attachedPhotoFileName
+        state.isSaveEnabled = hasChange && !state.isPhotoSaving
     }
 
     private func save() {
@@ -192,6 +195,7 @@ final class FinishNoteViewModel {
 
     /// 소감·사진이 있으면 저장하고(실패하면 이어 적지 않는다), 없으면 건너뛰기와 같다 (GH-84 R-1, GH-153 R-4)
     private func chainNext() {
+        guard !state.isPhotoSaving else { return }
         var previous = wish
         if state.isSaveEnabled {
             guard let savedWish = saveMoment() else { return }
@@ -243,12 +247,16 @@ final class FinishNoteViewModel {
 
     private func savePickedPhoto(imageData: Data) {
         let photoStorage = dependency.photoStorage
+        state.isPhotoSaving = true
+        updateSaveEnabled()
         photoStorage.savePhoto(imageData: imageData, wishId: wish.id) { [weak self] result in
             // 저장이 끝나기 전에 시트가 닫혔으면(ViewModel 이 해제됐어도) 붙일 곳이 없는 파일이라 지운다
             guard let self, !isDismissed else {
                 if case .success(let fileName) = result { photoStorage.deletePhoto(fileName: fileName) }
                 return
             }
+            state.isPhotoSaving = false
+            updateSaveEnabled()
             switch result {
             case .success(let fileName):
                 // 바꾸기: 아직 붙이지 않은 앞 사진은 남기지 않는다

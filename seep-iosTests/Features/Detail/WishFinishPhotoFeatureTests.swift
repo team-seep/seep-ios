@@ -135,6 +135,24 @@ final class WishFinishPhotoFeatureTests: ViewModelTestCase {
         XCTAssertNil(viewModel.route)
     }
 
+    func test_GH153_TC5_사진을저장하는사이_완료가취소됐으면_붙이지않고파일을지운다() {
+        // Given
+        storage.defersSaveCompletion = true
+        storage.savePhotoResult = .success("wish-1-b.jpg")
+        let viewModel = makeViewModel(wish: makeWish(finishPhotoFileName: ""))
+        viewModel.send(.tapAdd)
+        viewModel.send(.pickPhoto(Data([0x01])))
+
+        // When: 저장이 끝나기 전에 완료 취소
+        repository.fetchWishResult = [makeWish(finishPhotoFileName: "", isSuccess: false)]
+        storage.finishPendingSaves()
+
+        // Then
+        XCTAssertTrue(repository.updateFinishPhotoCalls.isEmpty)
+        XCTAssertEqual(storage.deletedFileNames, ["wish-1-b.jpg"])
+        XCTAssertTrue(updates.isEmpty)
+    }
+
     // MARK: TC-6 (캡션·빈 칸)
 
     func test_GH153_TC6_두칸캡션은_만든날과이룬날이고_담을때사진이없으면왼쪽칸이비어이모지를쓴다() {

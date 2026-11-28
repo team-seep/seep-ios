@@ -346,4 +346,27 @@ final class FinishPhotoSheetFeatureTests: ViewModelTestCase {
         // Then: 사진 저장과 이어서 적기만 센다(소감 저장 로그는 "남기기" 전용)
         XCTAssertEqual(clickObjectIds(), ["save_finish_photo", "chain_next_wish"])
     }
+
+    func test_GH153_TC3_사진을줄여저장하는동안에는_저장과이어서적기를막는다() {
+        // Given
+        photoStorage.defersSaveCompletion = true
+        let viewModel = makeViewModel()
+        viewModel.send(.inputNote("좋았다"))
+        viewModel.send(.pickPhoto(Data([0x01])))
+
+        // When: 저장 중에 누른다
+        let isEnabledWhileSaving = viewModel.state.isSaveEnabled
+        viewModel.send(.tapSave)
+        viewModel.send(.tapChainNext)
+        let routeWhileSaving = viewModel.route
+        photoStorage.finishPendingSaves()
+        viewModel.send(.tapSave)
+
+        // Then: 끝난 뒤 저장하면 사진과 소감이 같이 들어간다
+        XCTAssertFalse(isEnabledWhileSaving)
+        XCTAssertNil(routeWhileSaving)
+        XCTAssertEqual(repository.updateFinishPhotoCalls.map(\.fileName), ["wish-1-a.jpg"])
+        XCTAssertEqual(repository.updateFinishNoteCalls.map(\.note), ["좋았다"])
+        XCTAssertEqual(viewModel.route, .dismiss)
+    }
 }

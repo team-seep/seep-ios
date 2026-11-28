@@ -202,12 +202,13 @@ private struct ViewerPhoto: Identifiable {
 private struct FinishPhotoViewer: View {
     let url: URL
     @Environment(\.dismiss) private var dismiss
+    @State private var image: CGImage?
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             // 사진 보기는 라이트·다크와 상관없이 검은 바탕이 관례라 토큰(라이트/다크 쌍) 대신 고정색을 쓴다
             Color.black.ignoresSafeArea()
-            if let image = DetailImageDecoder.cgImage(url: url) {
+            if let image {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFit()
@@ -226,6 +227,9 @@ private struct FinishPhotoViewer: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(Strings.Detail.FinishPhoto.viewerClose))
             .padding(.trailing, 12)
+        }
+        .task(id: url) {
+            image = DetailImageDecoder.cgImage(url: url)
         }
     }
 }

@@ -160,6 +160,11 @@ final class WishFinishPhotoViewModel {
     }
 
     private func applySavedPhoto(fileName savedFileName: String) {
+        // 저장하는 사이 완료를 취소했으면(다른 화면·위젯 포함) 붙이지 않는다
+        guard dependency.wishRepository.fetchWish(id: wishId)?.isSuccess == true else {
+            dependency.photoStorage.deletePhoto(fileName: savedFileName)
+            return
+        }
         switch dependency.wishRepository.updateFinishPhoto(wishId: wishId, fileName: savedFileName) {
         case .success(let wish):
             // 바꾸기: 예전 이룬 날 사진 파일만 지운다. 위시 사진은 그대로 (R-2, TC-5)

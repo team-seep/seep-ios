@@ -144,7 +144,8 @@ struct FinishNoteSheet: View {
         .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
         .alert(
             errorMessage ?? "",
-            isPresented: Binding(get: { errorMessage != nil }, set: { _ in }),
+            // 닫으면 route 를 비운다. 같은 오류(사진 읽기 실패 등)가 다시 나도 알럿이 뜨게 (GH-153)
+            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { viewModel.send(.routeHandled) } }),
             actions: {
                 Button(Strings.Home.ErrorAlert.confirm, role: .cancel) {}
             }
