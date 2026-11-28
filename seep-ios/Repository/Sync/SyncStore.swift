@@ -123,12 +123,14 @@ final class SyncStore {
         }
     }
 
-    /// 처음 로그인할 때 살아 있는 위시의 사진을 모두 큐에 넣는다
+    /// 처음 로그인할 때 살아 있는 위시의 사진(위시 사진·이룬 날 사진 GH-153)을 모두 큐에 넣는다
     func enqueueAllPhotos() {
         _ = try? database?.writer.write { db in
             try db.execute(sql: """
                 INSERT OR IGNORE INTO photoOutbox (fileName, enqueuedAt)
                 SELECT photoFileName, updatedAt FROM wish WHERE photoFileName <> '' AND deletedAt IS NULL
+                UNION ALL
+                SELECT finishPhotoFileName, updatedAt FROM wish WHERE finishPhotoFileName <> '' AND deletedAt IS NULL
                 """)
         }
     }
@@ -139,10 +141,14 @@ final class SyncStore {
         }
     }
 
-    /// 살아 있는 위시가 가리키는 사진 이름 (이 기기에 파일이 있는지는 부르는 쪽이 본다)
+    /// 살아 있는 위시가 가리키는 사진 이름(위시 사진·이룬 날 사진 GH-153). 이 기기에 파일이 있는지는 부르는 쪽이 본다
     func referencedPhotoFileNames() -> [String] {
         (try? database?.writer.read { db in
-            try String.fetchAll(db, sql: "SELECT DISTINCT photoFileName FROM wish WHERE photoFileName <> '' AND deletedAt IS NULL")
+            try String.fetchAll(db, sql: """
+                SELECT photoFileName FROM wish WHERE photoFileName <> '' AND deletedAt IS NULL
+                UNION
+                SELECT finishPhotoFileName FROM wish WHERE finishPhotoFileName <> '' AND deletedAt IS NULL
+                """)
         }) ?? []
     }
 

@@ -1,0 +1,213 @@
+import PhotosUI
+import SwiftUI
+
+/// 이룬 싶 상세 "담을 때 → 이룬 날" 섹션 (GH-153 R-6~R-8).
+/// 이룬 날 사진이 있으면 두 칸(4:5, 라운드 12, 사이 10) + 캡션 + 기간 문장, 없으면 "＋ 이룬 날 사진 남기기" 한 줄
+struct DetailFinishPhotoSection: View {
+    let finishPhoto: WishFinishPhotoViewModel
+
+    private let spacing: CGFloat = 10
+
+    var body: some View {
+        let state = finishPhoto.state
+        if finishPhoto.hasFinishPhoto {
+            DocumentSection(
+                title: Strings.Detail.FinishPhoto.title,
+                actionTitle: state.isFinished ? Strings.Detail.Photo.change : nil,
+                action: { finishPhoto.send(.tapChange) }
+            ) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top, spacing: spacing) {
+                        column(
+                            side: .before,
+                            url: state.wishPhotoURL,
+                            caption: Strings.Detail.FinishPhoto.before,
+                            date: state.createdDateText,
+                            emoji: state.emoji
+                        )
+                        column(
+                            side: .after,
+                            url: state.finishPhotoURL,
+                            caption: Strings.Detail.FinishPhoto.after,
+                            date: state.finishedDateText,
+                            emoji: state.emoji
+                        )
+                    }
+                    if let duration = state.duration {
+                        Text(Self.attributed(duration))
+                            .font(.appleRegular(size: 15))
+                            .foregroundStyle(Color.gray5)
+                    }
+                }
+            }
+            .onAppear { finishPhoto.send(.onAppear) }
+        } else if state.isFinished {
+            TextActionButton(title: Strings.Detail.FinishPhoto.add) {
+                finishPhoto.send(.tapAdd)
+            }
+        }
+    }
+
+    private func column(
+        side: WishFinishPhotoViewModel.Side,
+        url: URL?,
+        caption: String,
+        date: String,
+        emoji: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                finishPhoto.send(.tapPhoto(side))
+            } label: {
+                FinishPhotoTile(url: url, emoji: emoji)
+            }
+            .buttonStyle(.plain)
+            .disabled(url == nil)
+            .accessibilityLabel(Text(verbatim: "\(caption) \(date)"))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: caption)
+                    .font(.appleMedium(size: 12))
+                    .foregroundStyle(Color.gray4)
+                Text(verbatim: date)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray5)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 기간만 seep-blue 굵게. 문장은 번역 키 하나로 만들고, 그 안에서 기간 범위만 찾아 꾸민다
+    private static func attributed(_ duration: FinishDuration) -> AttributedString {
+        var text = AttributedString(duration.text)
+        if let period = duration.period, let range = text.range(of: period) {
+            text[range].font = .appleBold(size: 15)
+            text[range].foregroundColor = .seepBlue
+        }
+        return text
+    }
+}
+
+/// 4:5 사진 칸. 사진이 없으면 `gray2` 바탕에 위시 이모지를 크게 보인다 (R-6)
+private struct FinishPhotoTile: View {
+    let url: URL?
+    let emoji: String
+
+    var body: some View {
+        Color.gray2
+            .aspectRatio(4 / 5, contentMode: .fit)
+            .overlay {
+                if let image = url.flatMap({ DetailImageDecoder.cgImage(url: $0, maxPixelSize: 900) }) {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .allowsHitTesting(false)
+                } else {
+                    Text(verbatim: emoji)
+                        .font(.system(size: 56))
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// 이룬 날 사진 섹션의 화면 전환: 바꾸기 선택지 · 사진 고르기 · 전체 화면 보기 · 오류 (GH-153 R-7)
+struct DetailFinishPhotoEvents: ViewModifier {
+    let finishPhoto: WishFinishPhotoViewModel?
+    @Binding var errorMessage: String?
+    @State private var isChangeMenuPresented = false
+    @State private var isPickerPresented = false
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var viewerPhoto: ViewerPhoto?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: finishPhoto?.route) { _, route in handle(route) }
+            .onChange(of: pickedPhoto) { _, item in load(item) }
+            .confirmationDialog("", isPresented: $isChangeMenuPresented, titleVisibility: .hidden) {
+                Button {
+                    finishPhoto?.send(.selectPickAnother)
+                } label: {
+                    Text(Strings.Detail.FinishPhoto.pickAnother)
+                }
+                Button(role: .destructive) {
+                    finishPhoto?.send(.selectDelete)
+                } label: {
+                    Text(Strings.Detail.FinishPhoto.delete)
+                }
+                Button(role: .cancel) {} label: { Text(Strings.detailActionSheetCancel) }
+            }
+            .photosPicker(isPresented: $isPickerPresented, selection: $pickedPhoto, matching: .images)
+            .seepFullScreenCover(item: $viewerPhoto) { photo in
+                FinishPhotoViewer(url: photo.url)
+            }
+    }
+
+    private func handle(_ route: WishFinishPhotoViewModel.Route?) {
+        guard let route, let finishPhoto else { return }
+        switch route {
+        case .changeMenu:
+            isChangeMenuPresented = true
+        case .photoPicker:
+            isPickerPresented = true
+        case .viewer(let url):
+            viewerPhoto = ViewerPhoto(url: url)
+        case .errorAlert(let message):
+            errorMessage = message
+        }
+        finishPhoto.send(.routeHandled)
+    }
+
+    /// 원본 데이터를 넘기고, 줄이기·저장은 저장소가 메인 스레드 밖에서 한다 (GH-36 R-3)
+    private func load(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        pickedPhoto = nil
+        Task { @MainActor in
+            if let data = try? await item.loadTransferable(type: Data.self) {
+                finishPhoto?.send(.pickPhoto(data))
+            } else {
+                finishPhoto?.send(.pickFailed)
+            }
+        }
+    }
+}
+
+/// 전체 화면 사진 보기를 `seepFullScreenCover(item:)`로 띄우기 위한 감싸개
+private struct ViewerPhoto: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+/// 사진 한 장을 검은 바탕에 화면에 맞춰 보여 준다 (R-7). 앱에 기존 사진 보기가 없어 새로 둔다
+private struct FinishPhotoViewer: View {
+    let url: URL
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Color.black.ignoresSafeArea()
+            if let image = DetailImageDecoder.cgImage(url: url) {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityHidden(true)
+            }
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(Strings.Detail.FinishPhoto.viewerClose))
+            .padding(.trailing, 12)
+        }
+    }
+}

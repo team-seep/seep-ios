@@ -46,6 +46,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var previousWishId: String?
     /// "시작했어요"를 누른(또는 단계 체크·저금으로 자동 시작한) 시각. nil 이면 시작 전. 이뤄도 남긴다 (GH-143, 마이그레이션 v12)
     var startedAt: Date?
+    /// 이룬 날 사진 파일 이름(`Application Support/WishPhotos/` 안, 위시 사진과 같은 꼴). 비어 있으면 없음 (GH-153, 마이그레이션 v13)
+    var finishPhotoFileName: String
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -197,6 +199,7 @@ extension WishRecord {
         self.manualOrder = wish.manualOrder
         self.previousWishId = wish.previousWishId
         self.startedAt = wish.startedAt
+        self.finishPhotoFileName = wish.finishPhotoFileName
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -341,6 +344,7 @@ extension Wish {
             manualOrder: record.manualOrder,
             previousWishId: record.previousWishId,
             startedAt: record.startedAt,
+            finishPhotoFileName: record.finishPhotoFileName,
             createdAt: record.createdAt
         )
     }

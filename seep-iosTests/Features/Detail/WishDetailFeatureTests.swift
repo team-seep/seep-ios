@@ -328,7 +328,7 @@ final class WishDetailFeatureTests: ViewModelTestCase {
         XCTAssertEqual(viewModel.route, .confirmDelete)
         XCTAssertTrue(mockRepository.deleteWishCalledIds.isEmpty)
         viewModel.send(.selectMoreItem(.cancelFinish))
-        XCTAssertEqual(viewModel.route, .confirmCancelFinish)
+        XCTAssertEqual(viewModel.route, .confirmCancelFinish(deletesFinishPhoto: false))
         XCTAssertTrue(mockRepository.cancelFinishCalledIds.isEmpty)
     }
 

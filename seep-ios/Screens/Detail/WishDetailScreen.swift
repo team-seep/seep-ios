@@ -52,6 +52,7 @@ private struct WishDetailContent: View {
     @State private var isMoreMenuPresented = false
     @State private var isDeleteAlertPresented = false
     @State private var isCancelFinishAlertPresented = false
+    @State private var cancelFinishDeletesPhoto = false
     /// 수정 중이면 문서가 제자리에서 편집 상태로 바뀐다 (GH-70 R-14)
     @State private var editingViewModel: WishFormViewModel?
     @State private var sharingWish: SharingWish?
@@ -94,6 +95,7 @@ private struct WishDetailContent: View {
         .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
         .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
         .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
+        .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
         .confirmationDialog("", isPresented: $isMoreMenuPresented, titleVisibility: .hidden) {
             ForEach(moreMenuItems, id: \.title) { item in
                 Button(role: item.isDestructive ? .destructive : nil) {
@@ -114,7 +116,7 @@ private struct WishDetailContent: View {
             Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
             Button { viewModel.send(.confirmCancelFinish) } label: { Text(Strings.detailCancelFinishOk) }
         } message: {
-            Text(Strings.detailCancelFinishDescription)
+            Text(cancelFinishDeletesPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
         }
         .alert(Text(Strings.Detail.Saving.DeleteAlert.title), isPresented: deletingSavingBinding) {
             Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
@@ -289,6 +291,10 @@ private struct WishDetailContent: View {
             }
         case .letter:
             DetailLetterSection(letter: viewModel.state.letter)
+        case .finishPhoto, .finishPhotoAdd:
+            if let finishPhoto = viewModel.finishPhoto {
+                DetailFinishPhotoSection(finishPhoto: finishPhoto)
+            }
         case .photo:
             if let photo = viewModel.photo {
                 // 바꾸기·빈 자리는 이룬 싶 탭 상세에만 (GH-61 R-12)
@@ -320,7 +326,8 @@ private struct WishDetailContent: View {
             isMoreMenuPresented = true
         case .confirmDelete:
             isDeleteAlertPresented = true
-        case .confirmCancelFinish:
+        case .confirmCancelFinish(let deletesFinishPhoto):
+            cancelFinishDeletesPhoto = deletesFinishPhoto
             isCancelFinishAlertPresented = true
         case .sharePhoto(let wish):
             sharingWish = SharingWish(wish: wish)

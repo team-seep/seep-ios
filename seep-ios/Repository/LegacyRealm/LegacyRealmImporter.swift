@@ -193,6 +193,8 @@ struct LegacyRealmImporter {
                 previousWishId: nil,
                 // Realm 시절에는 '시작했어요'가 없었다. 옮긴 싶은 시작 전이다 (GH-143 R-7)
                 startedAt: nil,
+                // Realm 시절에는 이룬 날 사진이 없었다 (GH-153)
+                finishPhotoFileName: "",
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

@@ -99,6 +99,56 @@ final class DetailSectionBuilderTests: XCTestCase {
         // When
         let sections = DetailSectionBuilder.sections(for: wish, hasPhoto: false, isPhotoEditable: true)
 
+        // Then: 이룬 싶에 붙는 "＋ 이룬 날 사진 남기기"(GH-153 R-8)는 사진 빈자리 바로 아래에 따로 온다
+        XCTAssertEqual(sections, [.photo, .finishPhotoAdd])
+    }
+
+    // MARK: GH-153 TC-6
+
+    func test_GH153_TC6_이룬날사진이있는이룬싶은_담을때이룬날섹션이사진자리를대신한다() {
+        // Given
+        let wish = Wish(category: .wantToGo, isSuccess: true, photoFileName: "w-p.jpg", finishPhotoFileName: "w-a.jpg")
+
+        // When
+        let sections = DetailSectionBuilder.sections(for: wish, isPhotoEditable: true)
+
+        // Then
+        XCTAssertTrue(sections.contains(.finishPhoto))
+        XCTAssertFalse(sections.contains(.photo))
+        XCTAssertFalse(sections.contains(.finishPhotoAdd))
+        XCTAssertEqual(sections, [.place, .finishPhoto])
+    }
+
+    func test_GH153_TC6_이룬날사진이없는이룬싶은_사진섹션그대로고_남기기한줄이아래에온다() {
+        // Given
+        let wish = Wish(category: .wantToGo, isSuccess: true, photoFileName: "w-p.jpg")
+
+        // When
+        let sections = DetailSectionBuilder.sections(for: wish)
+
+        // Then
+        XCTAssertFalse(sections.contains(.finishPhoto))
+        XCTAssertEqual(sections, [.place, .photo, .finishPhotoAdd])
+    }
+
+    func test_GH153_TC6_파일이없으면_이룬날사진이없는것으로본다() {
+        // Given: 이름만 받고 파일은 아직 없는 상태
+        let wish = Wish(isSuccess: true, finishPhotoFileName: "w-a.jpg")
+
+        // When
+        let sections = DetailSectionBuilder.sections(for: wish, hasFinishPhoto: false)
+
+        // Then
+        XCTAssertEqual(sections, [.finishPhotoAdd])
+    }
+
+    func test_GH153_TC6_안이룬싶은_이룬날사진섹션이둘다없다() {
+        // Given
+        let wish = Wish(isSuccess: false, photoFileName: "w-p.jpg", finishPhotoFileName: "w-a.jpg")
+
+        // When
+        let sections = DetailSectionBuilder.sections(for: wish)
+
         // Then
         XCTAssertEqual(sections, [.photo])
     }

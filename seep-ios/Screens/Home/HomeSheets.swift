@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// 정렬 시트: 완료일 가까운순 / 최근 생성순 / 내가 정한 순서 (높이 56 세 줄, 사이 gray2 선).
@@ -42,11 +43,14 @@ struct SortOrderSheet: View {
     }
 }
 
-/// 완료 소감 시트: 이모지 40 · "{제목}, / **이루고 나니 어때요?**" · 설명 · 입력 칸 · 글자 수 · 남기기 · 다음에 할게요 (GH-25)
+/// 완료 소감 시트: 이모지 40 · "{제목}, / **이루고 나니 어때요?**" · 설명 · 이룬 날 사진 칸 · 입력 칸 · 글자 수 · 남기기 · 다음에 할게요
+/// (GH-25, GH-153 R-3)
 struct FinishNoteSheet: View {
     @Bindable var viewModel: FinishNoteViewModel
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isFocused: Bool
+    @State private var isPhotoPickerPresented = false
+    @State private var pickedPhoto: PhotosPickerItem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -66,6 +70,15 @@ struct FinishNoteSheet: View {
                     .foregroundStyle(Color.gray4)
                     .padding(.top, 6)
             }
+
+            // 편지가 열린 시트에서는 편지 아래에 온다 (GH-153 R-4)
+            FinishPhotoField(
+                photoURL: viewModel.state.photoURL,
+                onAdd: { viewModel.send(.tapAddPhoto) },
+                onChange: { viewModel.send(.tapChangePhoto) },
+                onDelete: { viewModel.send(.tapDeletePhoto) }
+            )
+            .padding(.top, 20)
 
             TextField(
                 "",
@@ -115,9 +128,20 @@ struct FinishNoteSheet: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
         .onAppear { viewModel.send(.onAppear) }
+        .onDisappear { viewModel.send(.onDisappear) }
         .onChange(of: viewModel.route) { _, route in
-            if route == .dismiss { dismiss() }
+            switch route {
+            case .dismiss:
+                dismiss()
+            case .photoPicker:
+                isPhotoPickerPresented = true
+                viewModel.send(.routeHandled)
+            case .errorAlert, nil:
+                break
+            }
         }
+        .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
+        .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
         .alert(
             errorMessage ?? "",
             isPresented: Binding(get: { errorMessage != nil }, set: { _ in }),
@@ -130,6 +154,90 @@ struct FinishNoteSheet: View {
     private var errorMessage: String? {
         if case .errorAlert(let message) = viewModel.route { return message }
         return nil
+    }
+
+    /// 원본 데이터를 넘기고, 줄이기·저장은 저장소가 메인 스레드 밖에서 한다 (상세 사진과 같음, GH-36 R-3)
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        pickedPhoto = nil
+        Task { @MainActor in
+            if let data = try? await item.loadTransferable(type: Data.self) {
+                viewModel.send(.pickPhoto(data))
+            } else {
+                viewModel.send(.pickFailed)
+            }
+        }
+    }
+}
+
+/// 소감 시트의 이룬 날 사진 칸 (GH-153 R-3). "이룬 날 사진 · 선택" 줄 아래
+/// 비어 있으면 `gray2` 상자 + 카메라 심볼 + "＋ 앨범에서 고르기"(seep-blue) + 보조 문구, 고르면 썸네일 + "바꾸기 · 지우기"
+private struct FinishPhotoField: View {
+    let photoURL: URL?
+    let onAdd: () -> Void
+    let onChange: () -> Void
+    let onDelete: () -> Void
+
+    private let boxHeight: CGFloat = 148
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(Strings.Home.FinishNote.photoTitle)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray5)
+                Spacer(minLength: 12)
+                Text(Strings.Home.FinishNote.photoOptional)
+                    .font(.appleMedium(size: 12))
+                    .foregroundStyle(Color.gray4)
+            }
+            if let image = photoURL.flatMap({ DetailImageDecoder.cgImage(url: $0, maxPixelSize: 800) }) {
+                Color.gray2
+                    .frame(height: boxHeight)
+                    .overlay {
+                        Image(decorative: image, scale: 1)
+                            .resizable()
+                            .scaledToFill()
+                            .allowsHitTesting(false)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(Strings.Home.FinishNote.photoTitle))
+                HStack(spacing: 4) {
+                    Spacer(minLength: 0)
+                    TextActionButton(title: Strings.Home.FinishNote.photoChange, action: onChange)
+                    Text(verbatim: "·")
+                        .font(.appleMedium(size: 14))
+                        .foregroundStyle(Color.gray3)
+                        .accessibilityHidden(true)
+                    TextActionButton(title: Strings.Home.FinishNote.photoDelete, action: onDelete)
+                }
+                .frame(height: 28)
+            } else {
+                Button(action: onAdd) {
+                    VStack(spacing: 6) {
+                        Image(systemName: "camera")
+                            .font(.system(size: 22, weight: .regular))
+                            .foregroundStyle(Color.gray3)
+                            .accessibilityHidden(true)
+                        Text(Strings.Home.FinishNote.photoAdd)
+                            .font(.appleSemiBold(size: 15))
+                            .foregroundStyle(Color.seepBlue)
+                            .padding(.top, 4)
+                        Text(Strings.Home.FinishNote.photoCaption)
+                            .font(.appleRegular(size: 12))
+                            .foregroundStyle(Color.gray4)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: boxHeight)
+                    .background(Color.gray2, in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 

@@ -645,6 +645,7 @@ extension HomeViewModel {
             config: .init(wish: wish),
             dependency: .init(
                 wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
                 logManager: dependency.logManager,
                 now: dependency.now,
                 calendar: dependency.calendar

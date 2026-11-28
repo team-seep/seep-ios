@@ -37,7 +37,8 @@ extension WishDetailViewModel {
         case edit(Wish)
         case moreMenu([DetailMoreMenu.Item])
         case confirmDelete
-        case confirmCancelFinish
+        /// 이룬 날 사진이 있으면 확인 문구에 "이룬 날 사진도 지워져요"를 넣는다 (GH-153 R-9)
+        case confirmCancelFinish(deletesFinishPhoto: Bool)
         case sharePhoto(Wish)
         /// 이룬 위시에 이어서 작성 화면을 연다 (GH-84 R-3)
         case chainedWrite(Wish)
@@ -126,6 +127,7 @@ final class WishDetailViewModel {
     private(set) var link: DetailLinkViewModel?
     private(set) var place: DetailPlaceViewModel?
     private(set) var photo: WishPhotoViewModel?
+    private(set) var finishPhoto: WishFinishPhotoViewModel?
 
     private let config: Config
     private let dependency: Dependency
@@ -217,7 +219,7 @@ final class WishDetailViewModel {
         case .delete:
             route = .confirmDelete
         case .cancelFinish:
-            route = .confirmCancelFinish
+            route = .confirmCancelFinish(deletesFinishPhoto: finishPhoto?.hasFinishPhoto ?? false)
         }
     }
 
@@ -240,6 +242,10 @@ final class WishDetailViewModel {
         guard let wish = state.wish else { return }
         switch dependency.wishRepository.cancelFinish(wishId: wish.id) {
         case .success(let restoredWish):
+            // 저장소는 이룬 날 사진 이름만 지운다. 파일은 여기서 지운다 (GH-153 R-9)
+            if !wish.finishPhotoFileName.isEmpty {
+                dependency.photoStorage.deletePhoto(fileName: wish.finishPhotoFileName)
+            }
             // 완료하면서 취소한 D-day 알림을 다시 예약한다 (GH-64 TC-605)
             dependency.notificationManager.reserveNotifications(wish: restoredWish)
             apply(wish: restoredWish)
@@ -349,7 +355,8 @@ final class WishDetailViewModel {
             hasPhoto: dependency.photoStorage.photoURL(fileName: wish.photoFileName) != nil,
             isPhotoEditable: config.mode == .fromFinish,
             hasChain: state.chain != nil,
-            isJournalEditable: config.mode == .fromHome
+            isJournalEditable: config.mode == .fromHome,
+            hasFinishPhoto: dependency.photoStorage.photoURL(fileName: wish.finishPhotoFileName) != nil
         )
         if sections != state.sections {
             state.sections = sections
@@ -449,9 +456,26 @@ final class WishDetailViewModel {
             )
         )
         photo.onUpdate = { [weak self] fileName in
-            self?.update { $0.photoFileName = fileName }
+            guard let self else { return }
+            update { $0.photoFileName = fileName }
+            // 왼쪽 "담을 때" 칸도 같은 사진이다
+            if let wish = state.wish { finishPhoto?.send(.reload(wish)) }
         }
         self.photo = photo
+
+        let finishPhoto = WishFinishPhotoViewModel(
+            config: .init(wish: wish),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                logManager: dependency.logManager,
+                calendar: dependency.calendar
+            )
+        )
+        finishPhoto.onUpdate = { [weak self] fileName in
+            self?.update { $0.finishPhotoFileName = fileName }
+        }
+        self.finishPhoto = finishPhoto
     }
 
     private func reloadSections(wish: Wish) {
@@ -462,6 +486,7 @@ final class WishDetailViewModel {
         link?.send(.reload(wish))
         place?.send(.reload(wish))
         photo?.send(.reload(wish))
+        finishPhoto?.send(.reload(wish))
     }
 
     private func sendClickLog(objectId: LogObjectId) {

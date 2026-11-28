@@ -44,6 +44,9 @@ final class MockWishRepository: WishRepository {
     /// nil 이면 호출된 위시 id·파일 이름으로 만든 위시를 성공으로 돌려준다
     var updatePhotoResult: Result<Wish, RepositoryError>?
     private(set) var updatePhotoCalls: [(wishId: String, fileName: String)] = []
+    /// nil 이면 `fetchWishResult`의 같은 위시(없으면 새 위시)에 이룬 날 사진 이름을 바꿔 돌려준다 (GH-153)
+    var updateFinishPhotoResult: Result<Wish, RepositoryError>?
+    private(set) var updateFinishPhotoCalls: [(wishId: String, fileName: String)] = []
 
     var fetchAllFinishedWishesResult: [Wish] = []
     /// id 가 같은 위시를 돌려준다. 없으면 nil (지워진 위시)
@@ -161,6 +164,14 @@ final class MockWishRepository: WishRepository {
         return updatePhotoResult ?? .success(Wish(id: wishId, photoFileName: fileName))
     }
 
+    func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
+        updateFinishPhotoCalls.append((wishId, fileName))
+        if let updateFinishPhotoResult { return updateFinishPhotoResult }
+        var wish = fetchWishResult.first { $0.id == wishId } ?? Wish(id: wishId, isSuccess: true)
+        wish.finishPhotoFileName = fileName
+        return .success(wish)
+    }
+
     func fetchWish(id: String) -> Wish? {
         fetchWishCalledIds.append(id)
         return fetchWishResult.first { $0.id == id }
@@ -199,6 +210,7 @@ final class MockWishRepository: WishRepository {
         wish.isSuccess = false
         wish.finishDate = nil
         wish.finishNote = ""
+        wish.finishPhotoFileName = ""
         return .success(wish)
     }
 
