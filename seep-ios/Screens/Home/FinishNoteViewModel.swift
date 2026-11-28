@@ -97,6 +97,8 @@ final class FinishNoteViewModel {
     private var pickedPhotoFileName: String?
     /// 이 시트가 위시에 붙인 사진 파일. 소감 저장만 실패해 시트가 열려 있을 때 다시 붙이거나 지우지 않으려고 기억한다
     private var attachedPhotoFileName: String?
+    /// 시트가 닫혔는지. 닫힌 뒤 끝난 사진 저장은 붙일 곳이 없어 파일을 지운다
+    private var isDismissed = false
 
     init(config: Config, dependency: Dependency = Dependency()) {
         self.wish = config.wish
@@ -146,6 +148,7 @@ final class FinishNoteViewModel {
         case .pickFailed:
             route = .errorAlert(message: WishPhotoStorageError.invalidImage.localizedDescription)
         case .onDisappear:
+            isDismissed = true
             discardUnattachedPhoto()
             pickedPhotoFileName = attachedPhotoFileName
         case .routeHandled:
@@ -197,6 +200,8 @@ final class FinishNoteViewModel {
                 }
                 attachedPhotoFileName = pickedPhotoFileName
                 savedWish = saved
+                // 소감 저장이 실패한 채 닫혀도 홈 목록이 붙인 사진을 알게 바로 넘긴다
+                onSave?(saved)
                 if !fileName.isEmpty {
                     sendClickLog(objectId: .saveFinishPhoto)
                 }
@@ -216,14 +221,20 @@ final class FinishNoteViewModel {
                 return nil
             }
         }
-        return savedWish
+        // 사진은 앞서 붙였고 소감이 비어 새로 쓸 것이 없으면, 저장된 위시로 닫는다
+        return savedWish ?? dependency.wishRepository.fetchWish(id: wish.id) ?? wish
     }
 
     // MARK: 이룬 날 사진 (GH-153)
 
     private func savePickedPhoto(imageData: Data) {
-        dependency.photoStorage.savePhoto(imageData: imageData, wishId: wish.id) { [weak self] result in
-            guard let self else { return }
+        let photoStorage = dependency.photoStorage
+        photoStorage.savePhoto(imageData: imageData, wishId: wish.id) { [weak self] result in
+            // 저장이 끝나기 전에 시트가 닫혔으면(ViewModel 이 해제됐어도) 붙일 곳이 없는 파일이라 지운다
+            guard let self, !isDismissed else {
+                if case .success(let fileName) = result { photoStorage.deletePhoto(fileName: fileName) }
+                return
+            }
             switch result {
             case .success(let fileName):
                 // 바꾸기: 아직 붙이지 않은 앞 사진은 남기지 않는다

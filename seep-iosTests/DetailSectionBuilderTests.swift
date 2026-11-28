@@ -131,15 +131,15 @@ final class DetailSectionBuilderTests: XCTestCase {
         XCTAssertEqual(sections, [.place, .photo, .finishPhotoAdd])
     }
 
-    func test_GH153_TC6_파일이없으면_이룬날사진이없는것으로본다() {
-        // Given: 이름만 받고 파일은 아직 없는 상태
+    func test_GH153_TC6_이름만받고파일은아직없어도_두칸섹션이고_남기기한줄은없다() {
+        // Given: 다른 기기에서 이름만 받고 파일은 아직 없는 상태. 빈 자리로 보여 덮어쓰면 서버의 원래 사진이 지워진다
         let wish = Wish(isSuccess: true, finishPhotoFileName: "w-a.jpg")
 
         // When
-        let sections = DetailSectionBuilder.sections(for: wish, hasFinishPhoto: false)
+        let sections = DetailSectionBuilder.sections(for: wish, hasPhoto: false, isPhotoEditable: true)
 
         // Then
-        XCTAssertEqual(sections, [.finishPhotoAdd])
+        XCTAssertEqual(sections, [.finishPhoto])
     }
 
     func test_GH153_TC6_안이룬싶은_이룬날사진섹션이둘다없다() {

@@ -355,8 +355,7 @@ final class WishDetailViewModel {
             hasPhoto: dependency.photoStorage.photoURL(fileName: wish.photoFileName) != nil,
             isPhotoEditable: config.mode == .fromFinish,
             hasChain: state.chain != nil,
-            isJournalEditable: config.mode == .fromHome,
-            hasFinishPhoto: dependency.photoStorage.photoURL(fileName: wish.finishPhotoFileName) != nil
+            isJournalEditable: config.mode == .fromHome
         )
         if sections != state.sections {
             state.sections = sections

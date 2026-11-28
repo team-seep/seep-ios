@@ -97,6 +97,23 @@ final class WidgetCheckRepositoryTests: XCTestCase {
         XCTAssertEqual(store.actionLogs.map(\.action), [.finishWish, .unfinishWish])
     }
 
+    // MARK: GH-153 TC-8 (위젯)
+
+    func test_GH153_TC8_위젯에서완료를취소해도_이룬날사진이름을지운다() throws {
+        // Given
+        try save(Wish(id: "wish-1", title: "제주"))
+        _ = sut.finishWish(wishId: "wish-1", lastStepId: nil)
+        _ = try WishRepositoryImpl(database: database).updateFinishPhoto(wishId: "wish-1", fileName: "wish-1-a.jpg").get()
+
+        // When
+        let result = sut.unfinishWish(wishId: "wish-1")
+
+        // Then
+        guard case .success(let unfinished) = result else { return XCTFail("완료 취소에 실패했다") }
+        XCTAssertEqual(unfinished.finishPhotoFileName, "")
+        XCTAssertEqual(try database.snapshot().wishes.first?.finishPhotoFileName, "")
+    }
+
     // MARK: GH-48 R-1, R-4 (TC10~12 자동화의 목록 기준)
 
     func test_GH48_TC11_오늘위젯에서완료한위시는목록에남고_다른완료위시는빠진다() throws {

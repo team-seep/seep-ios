@@ -92,6 +92,9 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 record.finishDate = nil
                 // 다시 완료하면 소감을 새로 묻는다 (앱의 완료 취소와 같은 규칙, GH-25 R-6)
                 record.finishNote = ""
+                // 이룬 날 사진 이름도 지운다 (GH-153 R-9). 위젯은 앱 컨테이너의 파일을 못 지워 파일은 위시를 지울 때
+                // `deletePhotos(wishId:)`가 정리하고, 서버 사본은 이름이 바뀌어 Cloud Function 이 지운다
+                record.finishPhotoFileName = ""
             }
         }
         if case .success = result {

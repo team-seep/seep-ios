@@ -242,4 +242,55 @@ final class FinishPhotoSheetFeatureTests: ViewModelTestCase {
         XCTAssertEqual(viewModel.route, .dismiss)
         XCTAssertTrue(photoStorage.deletedFileNames.isEmpty)
     }
+
+    func test_GH153_TC16_사진저장이끝나기전에_시트가닫히면_끝난뒤파일을지운다() {
+        // Given
+        photoStorage.defersSaveCompletion = true
+        let viewModel = makeViewModel()
+        viewModel.send(.pickPhoto(Data([0x01])))
+
+        // When
+        viewModel.send(.tapSkip)
+        viewModel.send(.onDisappear)
+        photoStorage.finishPendingSaves()
+
+        // Then
+        XCTAssertEqual(photoStorage.deletedFileNames, ["wish-1-a.jpg"])
+        XCTAssertNil(viewModel.state.photoURL)
+    }
+
+    func test_GH153_TC16_ViewModel이해제된뒤_사진저장이끝나도_파일을지운다() {
+        // Given
+        photoStorage.defersSaveCompletion = true
+        var viewModel: FinishNoteViewModel? = makeViewModel()
+        viewModel?.send(.pickPhoto(Data([0x01])))
+
+        // When
+        viewModel = nil
+        photoStorage.finishPendingSaves()
+
+        // Then
+        XCTAssertNil(viewModel)
+        XCTAssertEqual(photoStorage.deletedFileNames, ["wish-1-a.jpg"])
+    }
+
+    func test_GH153_TC3_사진은붙였고소감저장만실패한뒤_소감을비우고저장하면_닫힌다() {
+        // Given
+        repository.updateFinishNoteResult = .failure(.noDatabase)
+        let viewModel = makeViewModel()
+        var savedCount = 0
+        viewModel.onSave = { _ in savedCount += 1 }
+        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.inputNote("좋았다"))
+        viewModel.send(.tapSave)
+
+        // When
+        viewModel.send(.inputNote(""))
+        viewModel.send(.tapSave)
+
+        // Then: 붙인 순간 홈에 한 번, 닫을 때 한 번 알린다
+        XCTAssertEqual(viewModel.route, .dismiss)
+        XCTAssertEqual(repository.updateFinishPhotoCalls.count, 1)
+        XCTAssertEqual(savedCount, 2)
+    }
 }

@@ -44,7 +44,7 @@ extension WishFinishPhotoViewModel {
         var isFinished = false
         /// 담을 때 붙인 사진. 없으면 왼쪽 칸에 이모지를 크게 보인다 (R-6)
         var wishPhotoURL: URL?
-        /// 이룬 날 사진. 파일이 없으면 nil — 섹션을 숨기고 "＋ 이룬 날 사진 남기기"를 보인다 (R-7, R-8)
+        /// 이룬 날 사진 파일. 이름은 있는데 아직 안 받았으면 nil — 칸은 자리만 보인다
         var finishPhotoURL: URL?
         var emoji = ""
         /// 담은 날 (`DisplayDate.yearMonthDay`)
@@ -91,8 +91,10 @@ final class WishFinishPhotoViewModel {
     /// 노출 로그는 상세를 연 동안 한 번만 보낸다 (TC-15)
     private var hasSentImpression = false
 
+    /// 이름으로 본다. 다른 기기에서 받은 이름만 있고 파일은 아직 안 받았어도 사진이 있는 것이다 —
+    /// 빈 자리로 보여 새 사진을 붙이면 서버의 원래 사진이 지워진다 (R-10과 같은 이유)
     var hasFinishPhoto: Bool {
-        state.finishPhotoURL != nil
+        !fileName.isEmpty
     }
 
     init(config: Config, dependency: Dependency = Dependency()) {

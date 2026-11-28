@@ -164,6 +164,23 @@ final class WishFinishPhotoFeatureTests: ViewModelTestCase {
         XCTAssertEqual(viewModel.route, viewModel.state.finishPhotoURL.map { .viewer($0) })
     }
 
+    func test_GH153_TC6_이름만있고파일을아직못받았으면_사진이있는것으로보고_오른쪽칸은자리만보인다() {
+        // Given: 파일 없음
+        let viewModel = makeViewModel(wish: makeWish())
+
+        // When
+        viewModel.send(.tapAdd)
+        let addRoute = viewModel.route
+        viewModel.send(.routeHandled)
+        viewModel.send(.tapPhoto(.after))
+
+        // Then: 남기기가 아니라 바꾸기 대상이고, 아직 볼 사진이 없다
+        XCTAssertTrue(viewModel.hasFinishPhoto)
+        XCTAssertNil(viewModel.state.finishPhotoURL)
+        XCTAssertEqual(addRoute, .photoPicker)
+        XCTAssertNil(viewModel.route)
+    }
+
     // MARK: TC-7
 
     func test_GH153_TC7_2025년3월2일에담아_2026년11월22일에이루면_1년8개월이다() {

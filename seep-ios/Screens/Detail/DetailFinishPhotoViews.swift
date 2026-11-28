@@ -59,7 +59,7 @@ struct DetailFinishPhotoSection: View {
             Button {
                 finishPhoto.send(.tapPhoto(side))
             } label: {
-                FinishPhotoTile(url: url, emoji: emoji)
+                FinishPhotoTile(url: url, placeholder: side == .before ? .emoji(emoji) : .pending)
             }
             .buttonStyle(.plain)
             .disabled(url == nil)
@@ -90,10 +90,15 @@ struct DetailFinishPhotoSection: View {
     }
 }
 
-/// 4:5 사진 칸. 사진이 없으면 `gray2` 바탕에 위시 이모지를 크게 보인다 (R-6)
+/// 4:5 사진 칸. 담을 때 사진이 없으면 `gray2` 바탕에 위시 이모지를 크게(R-6), 이룬 날 사진을 아직 못 받았으면 사진 심볼을 보인다
 private struct FinishPhotoTile: View {
+    enum Placeholder {
+        case emoji(String)
+        case pending
+    }
+
     let url: URL?
-    let emoji: String
+    let placeholder: Placeholder
 
     var body: some View {
         Color.gray2
@@ -105,8 +110,15 @@ private struct FinishPhotoTile: View {
                         .scaledToFill()
                         .allowsHitTesting(false)
                 } else {
-                    Text(verbatim: emoji)
-                        .font(.system(size: 56))
+                    switch placeholder {
+                    case .emoji(let emoji):
+                        Text(verbatim: emoji)
+                            .font(.system(size: 56))
+                    case .pending:
+                        Image(systemName: "photo")
+                            .font(.system(size: 28))
+                            .foregroundStyle(Color.gray3)
+                    }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -188,6 +200,7 @@ private struct FinishPhotoViewer: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
+            // 사진 보기는 라이트·다크와 상관없이 검은 바탕이 관례라 토큰(라이트/다크 쌍) 대신 고정색을 쓴다
             Color.black.ignoresSafeArea()
             if let image = DetailImageDecoder.cgImage(url: url) {
                 Image(decorative: image, scale: 1)
@@ -201,7 +214,7 @@ private struct FinishPhotoViewer: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.onAccent)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
