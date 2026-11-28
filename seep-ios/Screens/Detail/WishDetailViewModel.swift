@@ -458,7 +458,7 @@ final class WishDetailViewModel {
             guard let self else { return }
             update { $0.photoFileName = fileName }
             // 왼쪽 "담을 때" 칸도 같은 사진이다
-            if let wish = state.wish { finishPhoto?.send(.reload(wish)) }
+            if let wish = state.wish { self.finishPhoto?.send(.reload(wish)) }
         }
         self.photo = photo
 
