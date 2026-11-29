@@ -38,7 +38,7 @@ final class FinishPhotoRepositoryTests: XCTestCase {
             "INSERT INTO wish (id, category, title, createdAt, updatedAt, deletedAt) VALUES ('C', 'category_want_to_get', '에어팟', 300, 30, 40)"
         ])
 
-        // When: 앱 업데이트 — 남은 마이그레이션(v13)이 돈 뒤 읽는다
+        // When: 앱 업데이트 — 남은 마이그레이션(v18)이 돈 뒤 읽는다
         let wishes = try database.snapshot().wishes.sorted { $0.id < $1.id }
 
         // Then
