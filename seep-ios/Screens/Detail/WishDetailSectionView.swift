@@ -94,6 +94,10 @@ struct WishDetailSectionView: View {
                     )
                 }
             }
+        case .nearby:
+            if let nearby = viewModel.nearby, nearby.state.isVisible {
+                DetailNearbySection(nearby: nearby)
+            }
         case .letter:
             DetailLetterSection(letter: viewModel.state.letter)
         case .finishPhoto, .finishPhotoAdd:

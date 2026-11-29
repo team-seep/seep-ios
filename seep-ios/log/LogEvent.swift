@@ -314,4 +314,10 @@ enum LogObjectId: String {
     case shareNewyearChallenge = "share_newyear_challenge"
     /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
     case newyearChallengeEvent = "newyear_challenge_event"
+    /// 상세 "가는 김에" 섹션 노출 (+count) (GH-134)
+    case nearbyWishes = "nearby_wishes"
+    /// "가는 김에" 캐러셀의 위시 카드 → 상세 (GH-134)
+    case nearbyWishCard = "nearby_wish_card"
+    /// "가는 김에" "지도에서 보기" (GH-134)
+    case nearbyWishMap = "nearby_wish_map"
 }

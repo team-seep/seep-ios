@@ -880,6 +880,22 @@ internal enum Strings {
       /// 더보기
       internal static var more: String { Strings.tr("Localization", "detail.nav.more", fallback: "더보기") }
     }
+    internal enum Nearby {
+      /// %@ 안에 있는 다른 가고 싶은 곳이에요.
+      internal static func captionFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "detail.nearby.caption_format", String(describing: p1), fallback: "%@ 안에 있는 다른 가고 싶은 곳이에요.")
+      }
+      /// 여기서 %@
+      internal static func distanceFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "detail.nearby.distance_format", String(describing: p1), fallback: "여기서 %@")
+      }
+      /// 지도에서 보기
+      internal static var map: String { Strings.tr("Localization", "detail.nearby.map", fallback: "지도에서 보기") }
+      /// 같은 곳이에요
+      internal static var samePlace: String { Strings.tr("Localization", "detail.nearby.same_place", fallback: "같은 곳이에요") }
+      /// 가는 김에
+      internal static var title: String { Strings.tr("Localization", "detail.nearby.title", fallback: "가는 김에") }
+    }
     internal enum Photo {
       /// ＋ 사진 붙이기
       internal static var add: String { Strings.tr("Localization", "detail.photo.add", fallback: "＋ 사진 붙이기") }

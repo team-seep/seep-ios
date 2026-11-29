@@ -13,6 +13,8 @@ enum DetailSection: CaseIterable, Equatable {
     case savings
     case link
     case place
+    /// "가는 김에" — 장소 바로 아래 (GH-134 R-1)
+    case nearby
     case photo
     /// "담을 때 → 이룬 날" — 이룬 날 사진이 있으면 `photo` 자리를 대신한다 (GH-153 R-6)
     case finishPhoto
@@ -31,12 +33,14 @@ enum DetailSectionBuilder {
     ///   - isPhotoEditable: 수정 버튼이 없는 이룬 싶 탭 상세는 사진 빈 자리를 그대로 둔다 (GH-61 R-12)
     ///   - hasChain: 이어진 싶이 하나라도 있는지 (GH-84 R-4, R-6)
     ///   - isJournalEditable: 홈에서 연 상세는 일지가 없어도 "＋ 오늘 한 줄 남기기"를 보인다. 이룬 싶 상세는 일지가 있을 때만 (GH-95 R-3)
+    ///   - hasNearby: 장소 1km 안에 다른 가고 싶은 곳이 하나라도 있는지 (GH-134 R-1, R-3)
     static func sections(
         for wish: Wish,
         hasPhoto: Bool? = nil,
         isPhotoEditable: Bool = false,
         hasChain: Bool = false,
-        isJournalEditable: Bool = false
+        isJournalEditable: Bool = false,
+        hasNearby: Bool = false
     ) -> [DetailSection] {
         let hasPhoto = hasPhoto ?? !wish.photoFileName.isEmpty
         // 이룬 날 사진은 이룬 싶에만. 완료를 취소하면 이름도 지워지지만, 동기화로 어긋난 값이 와도 보이지 않게 한 번 더 막는다.
@@ -48,6 +52,7 @@ enum DetailSectionBuilder {
             if section == .photo { return !showsFinishPair && (hasPhoto || isPhotoEditable) }
             if section == .chain { return hasChain }
             if section == .journal { return isJournalEditable || !wish.journals.isEmpty }
+            if section == .nearby { return hasNearby && NearbyWishFinder.isEligible(wish) }
             return isVisible(section, wish: wish)
         }
     }
@@ -66,7 +71,7 @@ enum DetailSectionBuilder {
             return wish.category == .wantToGet && WishLinkInput(text: wish.link).link != nil
         case .place:
             return wish.category == .wantToGo
-        case .photo, .chain, .journal, .finishPhoto, .finishPhotoAdd:
+        case .photo, .chain, .journal, .finishPhoto, .finishPhotoAdd, .nearby:
             return false
         case .letter:
             return wish.hasFutureLetter
