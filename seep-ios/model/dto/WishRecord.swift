@@ -24,6 +24,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var isSuccess: Bool
     /// 완료 소감 한 줄. 비어 있으면 소감 없음 (GH-25)
     var finishNote: String
+    /// 기대 비교 `FinishFeeling` rawValue. 비어 있으면 기록 없음 (GH-139, 마이그레이션 v13)
+    var finishFeeling: String
     /// 홈 맨 위에 고정한 시각. nil 이면 고정 아님 (GH-33)
     var pinnedAt: Date?
     /// 갖고 싶어요의 상품 링크. 비어 있으면 링크 없음 (GH-29)
@@ -46,6 +48,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var previousWishId: String?
     /// "시작했어요"를 누른(또는 단계 체크·저금으로 자동 시작한) 시각. nil 이면 시작 전. 이뤄도 남긴다 (GH-143, 마이그레이션 v12)
     var startedAt: Date?
+    /// 기한 종류. "" · "date" = 날짜, "month" · "year" · "next_year" = 기간이고 `date`가 그 기간의 마지막 날 (GH-118, 마이그레이션 v14)
+    var deadlineKind: String
     /// 적금 계획 주기. "" 없음 / "weekly" / "monthly" (GH-121, 마이그레이션 v15)
     var savingPlanCycle: String
     /// 매주면 요일(`Calendar` weekday 1=일요일 … 7=토요일), 매달이면 날짜(1~31). 계획이 없으면 0
@@ -190,6 +194,7 @@ extension WishRecord {
         self.hashtag = wish.hashtag
         self.isSuccess = wish.isSuccess
         self.finishNote = wish.finishNote
+        self.finishFeeling = wish.finishFeeling?.rawValue ?? ""
         self.pinnedAt = wish.pinnedAt
         self.link = wish.link
         self.lastCheckedAt = wish.lastCheckedAt
@@ -203,6 +208,7 @@ extension WishRecord {
         self.manualOrder = wish.manualOrder
         self.previousWishId = wish.previousWishId
         self.startedAt = wish.startedAt
+        self.deadlineKind = wish.deadlineKind.rawValue
         self.savingPlanCycle = wish.savingPlan?.cycle.rawValue ?? ""
         self.savingPlanDay = wish.savingPlan?.day ?? 0
         self.savingPlanAmount = wish.savingPlan?.amount ?? 0
@@ -313,12 +319,15 @@ extension Wish {
         journals: [WishJournalRecord] = [],
         tags: [WishTagRecord] = []
     ) {
+        // 기기 달력(Calendar.current)으로 맞춘다. 화면(SoftDeadline 등)도 실제 앱에서는 같은 달력을 쓴다
+        let deadline = Self.deadline(stored: record.deadlineKind, endDate: record.date)
         self.init(
             id: record.id,
             emoji: record.emoji,
             category: Category(rawValue: record.category) ?? .wantToDo,
             title: record.title,
-            endDate: record.date,
+            endDate: deadline.endDate,
+            deadlineKind: deadline.kind,
             finishDate: record.finishDate,
             notifications: notifications
                 .sorted { $0.order < $1.order }
@@ -335,6 +344,7 @@ extension Wish {
             tags: tags.sorted { $0.order < $1.order }.map(\.name),
             isSuccess: record.isSuccess,
             finishNote: record.finishNote,
+            finishFeeling: FinishFeeling(rawValue: record.finishFeeling),
             pinnedAt: record.pinnedAt,
             link: record.link,
             lastCheckedAt: record.lastCheckedAt,
@@ -353,5 +363,14 @@ extension Wish {
             savingPlan: SavingPlan(storedCycle: record.savingPlanCycle, day: record.savingPlanDay, amount: record.savingPlanAmount),
             createdAt: record.createdAt
         )
+    }
+}
+
+extension Wish {
+    /// 기간 기한은 이 기기의 기간 마지막 날로 맞추고, 기간 마지막 날이 아닌 마감은 날짜 기한으로 읽는다 (GH-118 R-11)
+    fileprivate static func deadline(stored: String, endDate: Date?) -> (endDate: Date?, kind: DeadlineKind) {
+        let kind = DeadlineKind(stored: stored)
+        guard kind.isPeriod, let normalized = kind.normalizedEnd(endDate) else { return (endDate, .date) }
+        return (normalized, kind)
     }
 }
