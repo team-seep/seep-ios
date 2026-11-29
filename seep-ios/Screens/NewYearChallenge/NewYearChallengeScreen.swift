@@ -6,6 +6,7 @@ struct NewYearChallengeScreen: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toastCenter
     @State private var errorMessage: String?
+    @State private var gridWidth: CGFloat = 0
 
     private let horizontalInset: CGFloat = 20
 
@@ -49,6 +50,10 @@ struct NewYearChallengeScreen: View {
         }
         .onChange(of: router.wishesChangedToken) { _, _ in
             // 직접 적기로 저장하고 돌아오면 진행도를 다시 읽는다 (R-9)
+            viewModel.send(.reload)
+        }
+        .onChange(of: router.padHomeUsesGrid) { _, _ in
+            // 아이패드는 홈 목록 옆에 이 화면이 같이 보여 홈에서 보기 방식을 바꾸면 바로 따른다 (TC-28)
             viewModel.send(.reload)
         }
         .onChange(of: viewModel.route) { _, route in handle(route) }
@@ -142,10 +147,34 @@ struct NewYearChallengeScreen: View {
                 }
                 .buttonStyle(.plain)
             }
-            ForEach(viewModel.state.rows) { row in
-                templateRow(row)
+            // 홈 보기 방식을 그대로 따른다. 이 화면엔 전환 버튼이 없다 (검수 피드백, TC-28)
+            switch viewModel.state.viewType {
+            case .list:
+                ForEach(viewModel.state.rows) { row in
+                    templateRow(row)
+                }
+            case .grid:
+                templateGrid
             }
         }
+    }
+
+    /// 홈 그리드와 같은 열 수·간격 (`HomeGridLayout`)
+    private var templateGrid: some View {
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.flexible(), spacing: HomeGridLayout.spacing),
+                count: HomeGridLayout.columnCount(availableWidth: gridWidth)
+            ),
+            spacing: HomeGridLayout.spacing
+        ) {
+            ForEach(viewModel.state.rows) { row in
+                NewYearChallengeTemplateTile(row: row) {
+                    viewModel.send(.tapAddTemplate(id: row.id))
+                }
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
     }
 
     private func templateRow(_ row: NewYearChallengeViewModel.TemplateRow) -> some View {

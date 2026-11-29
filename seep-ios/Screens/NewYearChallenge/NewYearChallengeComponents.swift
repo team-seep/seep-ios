@@ -21,6 +21,56 @@ struct NewYearChallengeProgressBar: View {
     }
 }
 
+/// 그리드 보기의 예시 타일 (검수 피드백, TC-28). 홈 그리드 셀 틀을 쓰고, 체크 자리에 "담기"·"담았어요"를 둔다
+struct NewYearChallengeTemplateTile: View {
+    let row: NewYearChallengeViewModel.TemplateRow
+    let onAdd: () -> Void
+
+    var body: some View {
+        HomeGridTileContent(emoji: row.template.emoji) {
+            Text(verbatim: row.template.title)
+                .font(.appleSemiBold(size: 16))
+                .foregroundStyle(row.isAdded ? Color.gray4 : Color.gray5)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+        } bottom: {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                status
+            }
+        }
+        .homeGridTileFrame()
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if row.isAdded {
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Color.tennisGreen)
+                Text(Strings.Challenge.Newyear.added)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray4)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Button(action: onAdd) {
+                Text(Strings.Challenge.Newyear.add)
+                    .font(.appleBold(size: 15))
+                    .foregroundStyle(Color.seepBlue)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // 터치 영역 44 를 지키면서 글자는 카드 안쪽 여백(14)에 맞춘다
+            .padding(.vertical, -12)
+            .padding(.trailing, -8)
+        }
+    }
+}
+
 /// 챌린지·완료 화면 헤드라인: 첫 줄 Light, 둘째 줄 Bold, 개수만 색 (R-6, R-11)
 enum NewYearChallengeHeadline {
     static func text(full: String, bold: String, highlight: String, highlightColor: Color, size: CGFloat = 22) -> Text {

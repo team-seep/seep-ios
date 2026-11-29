@@ -7,12 +7,14 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
     private var repository: MockWishRepository!
     private var store: StubNewYearChallengeStore!
     private var now = NewYearChallengeFixture.inPeriod
+    private var homeViewType: ViewType = .list
 
     override func setUp() {
         super.setUp()
         repository = MockWishRepository()
         store = StubNewYearChallengeStore()
         now = NewYearChallengeFixture.inPeriod
+        homeViewType = .list
     }
 
     override func tearDown() {
@@ -28,7 +30,8 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
             store: store,
             logManager: logManager,
             now: { [unowned self] in self.now },
-            calendar: NewYearChallengeFixture.calendar
+            calendar: NewYearChallengeFixture.calendar,
+            viewType: { [unowned self] in self.homeViewType }
         ))
     }
 
@@ -362,5 +365,35 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         XCTAssertEqual(share.first?.screen, .newyearChallengeComplete)
         XCTAssertEqual(share.first?.name, .click)
         XCTAssertEqual(share.first?.parameters["object_type"] as? String, "button")
+    }
+
+    // MARK: GH-166 TC28 (검수 피드백)
+
+    func test_GH166_TC28_홈이그리드면_챌린지예시도그리드_목록이면목록() {
+        homeViewType = .grid
+        let sut = makeSut()
+
+        sut.send(.onAppear)
+
+        XCTAssertEqual(sut.state.viewType, .grid)
+        XCTAssertEqual(sut.state.rows.count, NewYearChallengeTemplate.pageSize)
+
+        homeViewType = .list
+        let listSut = makeSut()
+        listSut.send(.onAppear)
+
+        XCTAssertEqual(listSut.state.viewType, .list)
+    }
+
+    func test_GH166_TC28_홈에서보기방식을바꾸고돌아오면_챌린지화면도바뀐방식을따른다() {
+        let sut = makeSut()
+        sut.send(.onAppear)
+        XCTAssertEqual(sut.state.viewType, .list)
+
+        homeViewType = .grid
+        sut.send(.onDisappear)
+        sut.send(.onAppear)
+
+        XCTAssertEqual(sut.state.viewType, .grid)
     }
 }

@@ -30,6 +30,8 @@ extension NewYearChallengeViewModel {
         /// 진행 표시(목표에서 멈춤, R-10)
         var displayCount = 0
         var rows: [TemplateRow] = []
+        /// 예시를 홈과 같은 목록/그리드로 보여 준다. 화면에 전환 버튼은 없고 홈 설정을 따른다 (검수 피드백, TC-28)
+        var viewType: ViewType = .list
         var completePresentation: NewYearChallengeCompletePresentation?
 
         var goal: Int { challenge?.goal ?? 0 }
@@ -57,6 +59,8 @@ extension NewYearChallengeViewModel {
         let logManager: LogManagerProtocol
         let now: () -> Date
         let calendar: Calendar
+        /// 홈 보기 방식(목록/그리드). 홈에서 바꾸고 돌아와도 맞게 읽을 때마다 묻는다
+        let viewType: () -> ViewType
 
         init(
             wishRepository: WishRepository = WishRepositoryImpl(),
@@ -64,7 +68,8 @@ extension NewYearChallengeViewModel {
             store: NewYearChallengeStoring = Preference.shared,
             logManager: LogManagerProtocol = LogManager.shared,
             now: @escaping () -> Date = Date.init,
-            calendar: Calendar = .current
+            calendar: Calendar = .current,
+            viewType: @escaping () -> ViewType = { Preference.shared.viewType }
         ) {
             self.wishRepository = wishRepository
             self.remoteConfigRepository = remoteConfigRepository
@@ -72,6 +77,7 @@ extension NewYearChallengeViewModel {
             self.logManager = logManager
             self.now = now
             self.calendar = calendar
+            self.viewType = viewType
         }
     }
 }
@@ -143,6 +149,7 @@ final class NewYearChallengeViewModel {
     }
 
     private func reload() {
+        state.viewType = dependency.viewType()
         guard let challenge = NewYearChallenge.active(
             remoteConfigRepository: dependency.remoteConfigRepository,
             now: dependency.now(),
