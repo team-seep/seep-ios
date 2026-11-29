@@ -15,23 +15,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "870E43F99FC01BCF487F621B"
-               BuildableName = "seep-ios.app"
-               BlueprintName = "seep-ios"
-               ReferencedContainer = "container:seep-ios.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "NO"
-            buildForProfiling = "NO"
-            buildForArchiving = "NO"
-            buildForAnalyzing = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "05A9405EA5329A306B4E30E8"
-               BuildableName = "seep-iosTests.xctest"
-               BlueprintName = "seep-iosTests"
+               BlueprintIdentifier = "93ABE62AAEB2065B724A8267"
+               BuildableName = "seep-ios-dev.app"
+               BlueprintName = "seep-ios-dev"
                ReferencedContainer = "container:seep-ios.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -41,34 +27,19 @@
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
-      language = "ko"
       shouldUseLaunchSchemeArgsEnv = "YES"
-      region = "KR"
       onlyGenerateCoverageForSpecifiedTargets = "NO">
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "870E43F99FC01BCF487F621B"
-            BuildableName = "seep-ios.app"
-            BlueprintName = "seep-ios"
+            BlueprintIdentifier = "93ABE62AAEB2065B724A8267"
+            BuildableName = "seep-ios-dev.app"
+            BlueprintName = "seep-ios-dev"
             ReferencedContainer = "container:seep-ios.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "05A9405EA5329A306B4E30E8"
-               BuildableName = "seep-iosTests.xctest"
-               BlueprintName = "seep-iosTests"
-               ReferencedContainer = "container:seep-ios.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
-      <CommandLineArguments>
-      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
@@ -84,9 +55,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "870E43F99FC01BCF487F621B"
-            BuildableName = "seep-ios.app"
-            BlueprintName = "seep-ios"
+            BlueprintIdentifier = "93ABE62AAEB2065B724A8267"
+            BuildableName = "seep-ios-dev.app"
+            BlueprintName = "seep-ios-dev"
             ReferencedContainer = "container:seep-ios.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -103,9 +74,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "870E43F99FC01BCF487F621B"
-            BuildableName = "seep-ios.app"
-            BlueprintName = "seep-ios"
+            BlueprintIdentifier = "93ABE62AAEB2065B724A8267"
+            BuildableName = "seep-ios-dev.app"
+            BlueprintName = "seep-ios-dev"
             ReferencedContainer = "container:seep-ios.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -116,7 +87,7 @@
       buildConfiguration = "Debug">
    </AnalyzeAction>
    <ArchiveAction
-      buildConfiguration = "Debug"
+      buildConfiguration = "Release"
       revealArchiveInOrganizer = "YES">
    </ArchiveAction>
 </Scheme>

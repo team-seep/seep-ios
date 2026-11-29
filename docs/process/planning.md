@@ -69,7 +69,7 @@ seep은 사이드 프로젝트라 기획은 가볍게 둔다. **AI가 기획안�
 
 | 사람이 Seep에게 | Seep이 하는 일 | 보드 |
 |---|---|---|
-| "개발 배포해줘" | '리뷰' PR들을 `temp/` 통합 브랜치로 합쳐 Xcode Cloud "개발앱 배포"로 TestFlight 배포. 이슈별 "🧪 검수 때 확인"을 모아 보여준다 | 리뷰 |
+| "개발 배포해줘" | '리뷰' PR들을 `temp/` 통합 브랜치로 합쳐 Xcode Cloud "Dev앱 배포"(아래 "개발 빌드")로 개발 앱 TestFlight 배포. 이슈별 "🧪 검수 때 확인"을 모아 보여준다 | 리뷰 |
 | 검수 피드백 | 해당 PR(같은 워크트리)에서 고치고 CI·TC 증거를 다시 통과시킨다. 필요하면 다시 개발 배포 | 리뷰 |
 | "검수 끝"·"검수 완료" (PR 지정 또는 전부) | develop 머지(`--merge`), 다음 릴리즈 마일스톤 지정 (스킬 9단계) | 출시 대기 |
 | "출시하자" | 마일스톤의 '출시 대기' 이슈로 release 브랜치·버전 → 앱스토어 빌드 → App Store 버전(`releaseType` `AFTER_APPROVAL`)·빌드 연결·새 기능 문구 → 심사 요청. 아래 "App Store 심사 제출" | 출시 대기 |
@@ -78,6 +78,17 @@ seep은 사이드 프로젝트라 기획은 가볍게 둔다. **AI가 기획안�
 풀코스 PR(`schema-change`·`baseline-change`·`verification-change`)은 검수 때 라벨이 가리키는 파일부터 본다(작업자가 PR 코멘트로 짚어 둔다).
 - 구현 중 디자인 시스템에 영향이 있으면 PR 전에 디자인 시스템도 갱신한다(스킬 4-1단계). 개발 전에는 반영이 밀린 `design-system-update` PR을 먼저 반영한다(실패해도 개발은 진행, 라벨을 남겨 다음 실행에 재시도).
 - 절차는 기존과 같다: 테크스펙(TC) 구체화 → 규칙 R1~R9 안에서 구현 → `make lint` → `make test` → `simulator-test` → PR(`Closes #n`).
+
+### 개발 빌드 — Xcode Cloud "Dev앱 배포" (`seep-ios-dev` 타깃)
+
+Xcode Cloud는 앱 타깃 하나당 프로덕트 하나를 만들고, 타깃 번들로 App Store Connect 앱을 잡는다. 그래서 개발 전용 앱 타깃 `seep-ios-dev`(번들 `macgongmon.seep-ios.dev`, 위젯 `widgetExtension-dev` = `macgongmon.seep-ios.dev.widget`)를 따로 둔다. 이 타깃은 Debug·Release 어느 쪽이든 개발 앱·Dev Firebase(`seep-dev`)라, Release로 아카이브해도 운영 앱으로 올라가지 않는다.
+
+처음 한 번(오너, Xcode):
+1. Integrate(Report navigator ☁︎) → Create Workflow → Select Product에서 **`seep-ios-dev`** 고르기
+2. App Store Connect 앱이 **싶-개발버전**(6737729467)으로 잡혔는지 확인
+3. 워크플로 "Dev앱 배포": 수동 시작·모든 브랜치, Archive 액션 스킴 `seep-ios-dev`(iOS, 배포 준비 TestFlight Internal Testing), Post-Action TestFlight 내부 테스트 그룹
+
+그 뒤 "개발 배포해줘"는 이 워크플로를 ASC API(`POST /v1/ciBuildRuns`)로 `temp/` 브랜치에 실행한다. 빌드 번호는 Xcode Cloud가 매기고, 버전은 develop의 `MARKETING_VERSION` 그대로 둔다(예전처럼 temp 브랜치에서 아카이브 구성·버전을 바꾸지 않는다). 운영 앱 프로덕트(`seep-ios`)의 예전 "개발앱 배포" 워크플로(Release·운영 번들로 우회)는 새 워크플로가 돌면 지운다.
 
 ### App Store 심사 제출 — 심사 통과 즉시 자동 출시
 
