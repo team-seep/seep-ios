@@ -197,6 +197,10 @@ struct LegacyRealmImporter {
                 startedAt: nil,
                 // Realm 시절 기한은 모두 날짜였다 (GH-118)
                 deadlineKind: DeadlineKind.date.rawValue,
+                // Realm 시절에는 적금 계획이 없었다 (GH-121)
+                savingPlanCycle: "",
+                savingPlanDay: 0,
+                savingPlanAmount: 0,
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

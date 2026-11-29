@@ -50,6 +50,12 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var startedAt: Date?
     /// 기한 종류. "" · "date" = 날짜, "month" · "year" · "next_year" = 기간이고 `date`가 그 기간의 마지막 날 (GH-118, 마이그레이션 v14)
     var deadlineKind: String
+    /// 적금 계획 주기. "" 없음 / "weekly" / "monthly" (GH-121, 마이그레이션 v15)
+    var savingPlanCycle: String
+    /// 매주면 요일(`Calendar` weekday 1=일요일 … 7=토요일), 매달이면 날짜(1~31). 계획이 없으면 0
+    var savingPlanDay: Int
+    /// 한 번 넣는 금액(통화의 최소 단위). 0 이면 계획 없음
+    var savingPlanAmount: Int
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -203,6 +209,9 @@ extension WishRecord {
         self.previousWishId = wish.previousWishId
         self.startedAt = wish.startedAt
         self.deadlineKind = wish.deadlineKind.rawValue
+        self.savingPlanCycle = wish.savingPlan?.cycle.rawValue ?? ""
+        self.savingPlanDay = wish.savingPlan?.day ?? 0
+        self.savingPlanAmount = wish.savingPlan?.amount ?? 0
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -351,6 +360,7 @@ extension Wish {
             manualOrder: record.manualOrder,
             previousWishId: record.previousWishId,
             startedAt: record.startedAt,
+            savingPlan: SavingPlan(storedCycle: record.savingPlanCycle, day: record.savingPlanDay, amount: record.savingPlanAmount),
             createdAt: record.createdAt
         )
     }
