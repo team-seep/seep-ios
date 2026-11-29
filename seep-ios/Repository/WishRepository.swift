@@ -7,6 +7,7 @@ protocol WishRepository {
     
     func fetchNotFinishCount(category: Category) -> Int
     
+    /// 완료한다. 지난 완료가 남긴 이룬 날 사진 이름은 지운다(파일은 부르는 쪽이 지운다, GH-153)
     func finishWish(wish: Wish) -> Result<Wish, RepositoryError>
     
     func deleteWish(id: String)
@@ -29,8 +30,9 @@ protocol WishRepository {
     /// 일지 한 줄에 삭제 표시를 하고, 갱신된 일지 목록(최신순)을 돌려준다 (GH-95 R-2, R-7).
     func deleteJournal(wishId: String, journalId: String) -> Result<[WishJournal], RepositoryError>
 
-    /// 완료 소감을 저장하고, 소감이 반영된 위시를 돌려준다 (GH-25 R-3).
-    func updateFinishNote(wishId: String, note: String) -> Result<Wish, RepositoryError>
+    /// 완료 소감과 기대 비교를 함께 저장하고, 반영된 위시를 돌려준다 (GH-25 R-3, GH-139 R-3).
+    /// `feeling`이 nil 이면 기대 비교 기록 없음으로 저장한다
+    func updateFinishNote(wishId: String, note: String, feeling: FinishFeeling?) -> Result<Wish, RepositoryError>
     
     /// 세 카테고리 전체에서 제목·메모·해시태그에 검색어가 들어간 위시를 돌려준다. 정렬·묶음은 화면이 정한다 (GH-32 R-3).
     func searchWishes(keyword: String) -> [Wish]
@@ -38,11 +40,21 @@ protocol WishRepository {
     /// 살아 있는 위시에 붙은 직접 입력 태그(기본 태그 제외), 최근에 쓴 것부터. 태그 시트 추천용 (GH-136 R-2)
     func fetchRecentCustomTags() -> [String]
 
+    /// 살아 있는 위시에 붙은 함께할 사람, 최근에 쓴 사람부터. "누구랑" 시트 "전에 적은 사람"용 (GH-122 R-3)
+    func fetchRecentCompanions() -> [WishCompanion]
+
+    /// 그 사람(`personId`, 같은 이름의 다른 id 포함)이 붙은 살아 있는 위시, 세 카테고리 전부. 사람별 모아보기용 (GH-122 R-5).
+    /// `name`을 주면 그 id 의 줄이 모두 대표 id 로 합쳐진 뒤에도 이름으로 찾는다
+    func fetchCompanionWishes(personId: String, name: String?) -> [Wish]
+
     /// 카테고리와 무관하게 `finishDate`가 [from, to) 안인 완료 위시를 돌려준다 (GH-34 R-3).
     func fetchFinishedWishes(from: Date, to: Date) -> [Wish]
     
     /// 카테고리와 무관하게 완료한 위시 전체. 배지 계산용 (GH-35 R-3)
     func fetchAllFinishedWishes() -> [Wish]
+
+    /// 카테고리·완료 여부와 무관하게 `createdAt`이 [from, to) 안인 살아 있는 위시, 먼저 담은 순. 새해 챌린지 진행도용 (GH-166)
+    func fetchWishesCreated(from: Date, to: Date) -> [Wish]
     
     /// [from, to) 안에 싶에 다가간 행동(담음·단계 체크·모은 돈·일지·이룸). 이룬 싶 탭 잔디용 (GH-146 R-2)
     func fetchActivities(from: Date, to: Date) -> [WishActivity]
@@ -55,12 +67,27 @@ protocol WishRepository {
 
     /// '시작했어요'(지금 시각) / 되돌리기(nil). 단계·저금 등 다른 값은 건드리지 않는다 (GH-143 R-1)
     func updateStarted(wishId: String, isStarted: Bool) -> Result<Wish, RepositoryError>
+
+    /// 적금 계획을 저장(nil 이면 지우기)하고, 반영된 위시를 돌려준다. 모은 돈 기록은 건드리지 않는다 (GH-121 R-2, R-8)
+    func updateSavingPlan(wishId: String, plan: SavingPlan?) -> Result<Wish, RepositoryError>
     
     /// 장소를 저장(nil 이면 지우기)하고, 장소가 반영된 위시를 돌려준다 (GH-31 R-4).
     func updatePlace(wishId: String, place: WishPlace?) -> Result<Wish, RepositoryError>
+
+    /// 기한을 바꾸고 반영된 위시를 돌려준다. 상세의 "다음 기간으로 미루기"·"기한 없애기" (GH-118 R-6, R-7).
+    /// 기한을 없애면(`endDate` nil) 알림도 같이 지운다 — 알림은 날짜가 있어야 한다(작성 문서와 같은 규칙)
+    func updateDeadline(wishId: String, endDate: Date?, kind: DeadlineKind) -> Result<Wish, RepositoryError>
+    /// "근처에 가면 알려줘요" 켬/끔 (GH-126 R-1)
+    func updateNearbyAlert(wishId: String, isOn: Bool) -> Result<Wish, RepositoryError>
+
+    /// 근처 알림을 켠 살아 있고 못 이룬 위시. 개수 제한·다시 걸기에 쓴다 (GH-126 R-5, R-6)
+    func fetchNearbyAlertWishes() -> [Wish]
     
     /// 사진 파일 이름을 저장하고(빈 값이면 사진 없음), 반영된 위시를 돌려준다 (GH-36 R-9).
     func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
+
+    /// 이룬 날 사진 파일 이름을 저장하고(빈 값이면 없음), 반영된 위시를 돌려준다. 위시 사진은 건드리지 않는다 (GH-153 R-2)
+    func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
     
     /// id 로 위시 하나를 읽는다. 없으면(지워졌으면) nil. 잠금화면 위젯 링크로 상세를 열 때 쓴다 (GH-47 R-14)
     func fetchWish(id: String) -> Wish?
@@ -75,7 +102,7 @@ protocol WishRepository {
     /// (모은 돈 기록·장소·완료 상태는 건드리지 않는다) (GH-64 P2). 사진·편지는 수정 문서 블록 값으로 저장한다 (GH-61 R-11)
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError>
     
-    /// 완료를 취소하고(완료일·소감도 지운다), 반영된 위시를 돌려준다. 상세 ⋯ "완료 취소하기" (GH-64 TC-605, GH-25 R-6)
+    /// 완료를 취소하고(완료일·소감·기대 비교·이룬 날 사진 이름도 지운다 GH-139, GH-153 R-9), 반영된 위시를 돌려준다. 사진 파일은 부르는 쪽이 지운다. 상세 ⋯ "완료 취소하기" (GH-64 TC-605, GH-25 R-6)
     func cancelFinish(wishId: String) -> Result<Wish, RepositoryError>
 
     /// "내가 정한 순서"에서 위시를 옮긴다. `orderedIds`는 옮긴 뒤 화면의 순서(고정 위시 제외).
@@ -89,6 +116,12 @@ protocol WishRepository {
     /// 로그아웃·계정 삭제에서 "이 기기에서 싶 지우기" (GH-93 R-28, R-29).
     /// 삭제 표시가 아니라 줄을 지운다(동기화로 서버에 지움이 퍼지지 않게). 지우기 전 살아 있던 위시를 돌려줘 알림·사진을 정리하게 한다
     func eraseAllLocalWishes() -> Result<[Wish], RepositoryError>
+}
+
+extension WishRepository {
+    func fetchCompanionWishes(personId: String) -> [Wish] {
+        fetchCompanionWishes(personId: personId, name: nil)
+    }
 }
 
 /// `observeChanges` 구독. GRDB 타입을 화면 쪽에 드러내지 않으려고 감싼다
@@ -143,11 +176,21 @@ final class WishRepositoryImpl: WishRepository {
                 record.finishDate = finishDate
                 // 완료하면 고정을 푼다. 완료를 취소해도 돌아오지 않는다 (GH-33 R-6)
                 record.pinnedAt = nil
+                // 기대 비교는 이번 완료에 대한 답이다. v13 전 앱이 완료를 취소하면 merge 쓰기가 이 필드를 남겨
+                // 옛 답이 돌아올 수 있어 완료할 때마다 비운다 (GH-139 R-9)
+                record.finishFeeling = ""
+                // 이룬 곳 근처 알림은 끈다. 완료를 취소해도 돌아오지 않는다 (GH-126 R-7)
+                record.nearbyAlertOn = false
+                // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
+                record.finishPhotoFileName = ""
             }
             var finishedWish = wish
             finishedWish.isSuccess = true
             finishedWish.finishDate = finishDate
             finishedWish.pinnedAt = nil
+            finishedWish.finishFeeling = nil
+            finishedWish.nearbyAlertOn = false
+            finishedWish.finishPhotoFileName = ""
             return finishedWish
         }
     }
@@ -170,9 +213,10 @@ final class WishRepositoryImpl: WishRepository {
     func eraseAllLocalWishes() -> Result<[Wish], RepositoryError> {
         return write { db, _ in
             let wishes = try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: db)
-            // 일지·태그는 외래키가 없어 따로 지운다. 단계·저금·알림은 CASCADE
+            // 일지·태그·함께할 사람은 외래키가 없어 따로 지운다. 단계·저금·알림은 CASCADE
             try WishJournalRecord.deleteAll(db)
             try WishTagRecord.deleteAll(db)
+            try WishCompanionRecord.deleteAll(db)
             try WishRecord.deleteAll(db)
             return wishes
         }
@@ -229,8 +273,11 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
-    func updateFinishNote(wishId: String, note: String) -> Result<Wish, RepositoryError> {
-        return updateAndFetch(wishId: wishId) { $0.finishNote = note }
+    func updateFinishNote(wishId: String, note: String, feeling: FinishFeeling?) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { record in
+            record.finishNote = note
+            record.finishFeeling = feeling?.rawValue ?? ""
+        }
     }
 
     func searchWishes(keyword: String) -> [Wish] {
@@ -245,11 +292,29 @@ final class WishRepositoryImpl: WishRepository {
         return names.filter { HashtagType(rawValue: $0) == nil }
     }
 
+    func fetchRecentCompanions() -> [WishCompanion] {
+        read { try WishRecordStore.recentCompanions(in: $0) } ?? []
+    }
+
+    func fetchCompanionWishes(personId: String, name: String?) -> [Wish] {
+        read { db in
+            let ids = try WishRecordStore.wishIds(personId: personId, name: name, in: db)
+            return try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes().filter(ids.contains(WishRecord.Columns.id)), in: db)
+        } ?? []
+    }
+
     func fetchFinishedWishes(from: Date, to: Date) -> [Wish] {
         return fetchAllFinishedWishes().filter { wish in
             guard let finishDate = wish.finishDate else { return false }
             return finishDate >= from && finishDate < to
         }
+    }
+
+    func fetchWishesCreated(from: Date, to: Date) -> [Wish] {
+        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) } ?? []
+        return wishes
+            .filter { $0.createdAt >= from && $0.createdAt < to }
+            .sorted { $0.createdAt < $1.createdAt }
     }
 
     func fetchAllFinishedWishes() -> [Wish] {
@@ -281,17 +346,58 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
+    func updateSavingPlan(wishId: String, plan: SavingPlan?) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { record in
+            record.savingPlanCycle = plan?.cycle.rawValue ?? ""
+            record.savingPlanDay = plan?.day ?? 0
+            record.savingPlanAmount = plan?.amount ?? 0
+        }
+    }
+
     func updatePlace(wishId: String, place: WishPlace?) -> Result<Wish, RepositoryError> {
         return updateAndFetch(wishId: wishId) { record in
             record.placeName = place?.name ?? ""
             record.placeAddress = place?.address ?? ""
             record.latitude = place?.latitude ?? 0
             record.longitude = place?.longitude ?? 0
+            // 장소를 지우면 근처 알림도 끈다 (GH-126 R-7)
+            if place == nil { record.nearbyAlertOn = false }
         }
+    }
+
+    func updateDeadline(wishId: String, endDate: Date?, kind: DeadlineKind) -> Result<Wish, RepositoryError> {
+        return write { db, now in
+            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { record in
+                record.date = endDate
+                record.deadlineKind = endDate == nil ? DeadlineKind.date.rawValue : kind.rawValue
+            }
+            if endDate == nil {
+                try WishRecordStore.replaceNotifications(wishId: wishId, with: [], now: now, in: db)
+            }
+            return try Self.fetchExisting(id: wishId, in: db)
+        }
+    }
+
+    func updateNearbyAlert(wishId: String, isOn: Bool) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { record in
+            // 권한 팝업을 기다리는 사이 위젯·동기화로 이뤘거나 장소가 빠졌으면 켜지 않는다 (R-2, R-7). 끄기는 언제나 된다
+            let canTurnOn = !record.isSuccess && record.category == Category.wantToGo.rawValue && !record.placeName.isEmpty
+            record.nearbyAlertOn = isOn && canTurnOn
+        }
+    }
+
+    func fetchNearbyAlertWishes() -> [Wish] {
+        let request = WishRecordStore.aliveWishes()
+            .filter(WishRecord.Columns.nearbyAlertOn == true && WishRecord.Columns.isSuccess == false)
+        return read { try WishRecordStore.fetchWishes(request, in: $0) } ?? []
     }
 
     func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
         return updateAndFetch(wishId: wishId) { $0.photoFileName = fileName }
+    }
+
+    func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { $0.finishPhotoFileName = fileName }
     }
 
     func fetchWish(id: String) -> Wish? {
@@ -309,8 +415,13 @@ final class WishRepositoryImpl: WishRepository {
         return updateAndFetch(wishId: wishId) { record in
             record.isSuccess = false
             record.finishDate = nil
-            // 다시 완료하면 소감을 새로 묻는다 (GH-25 R-6)
+            // 다시 완료하면 소감·기대 비교를 새로 묻는다 (GH-25 R-6, GH-139 R-9)
             record.finishNote = ""
+            record.finishFeeling = ""
+            // 근처 알림은 꺼진 채로 돌아온다. 완료 때 껐지만 다른 기기·구버전이 쓴 값도 맞춘다 (GH-126 R-7)
+            record.nearbyAlertOn = false
+            // 이룬 날 사진도 그 완료의 기록이라 같이 지운다 (GH-153 R-9)
+            record.finishPhotoFileName = ""
         }
     }
 
@@ -356,10 +467,15 @@ final class WishRepositoryImpl: WishRepository {
                 if record.category != wish.category.rawValue {
                     record.manualOrder = newCategoryTop
                 }
+                // 장소는 가고 싶어요에서만 보인다. 다른 카테고리로 옮기면 근처 알림을 끈다 (GH-126 R-10)
+                if wish.category != .wantToGo {
+                    record.nearbyAlertOn = false
+                }
                 record.emoji = wish.emoji
                 record.category = wish.category.rawValue
                 record.title = wish.title
                 record.date = wish.endDate
+                record.deadlineKind = wish.deadlineKind.rawValue
                 record.memo = wish.memo
                 record.hashtag = wish.hashtag
                 // 목표 금액만 바꾸고 모은 돈 기록(savings)은 건드리지 않는다 (GH-16 R-7)
@@ -378,6 +494,7 @@ final class WishRepositoryImpl: WishRepository {
             try WishRecordStore.replaceNotifications(wishId: wish.id, with: wish.notifications, now: now, in: db)
             try WishRecordStore.replaceSteps(wishId: wish.id, with: wish.steps, now: now, in: db)
             try WishRecordStore.replaceTags(wishId: wish.id, with: wish.tags, now: now, in: db)
+            try WishRecordStore.replaceCompanions(wishId: wish.id, with: wish.companions, now: now, in: db)
             return try Self.fetchExisting(id: wish.id, in: db)
         }
     }
@@ -447,72 +564,6 @@ final class WishRepositoryImpl: WishRepository {
         WishJournal.latestFirst(
             try WishRecordStore.aliveJournals(wishId: wishId, in: db)
                 .map { WishJournal(id: $0.id, text: $0.text, createdAt: $0.createdAt) }
-        )
-    }
-}
-
-/// 상세 "이어지는 싶" 섹션에 보일 체인 (GH-84 R-4, R-6~R-8)
-struct WishChain: Equatable {
-    /// 앞 위시 최대 개수. 지금 위시까지 10개를 넘으면 맨 앞을 접는다 (R-7)
-    static let maxPreviousCount = 9
-
-    /// 앞 → 뒤 순서. 지금 위시는 빠진다
-    let previous: [Wish]
-    let current: Wish
-    /// 지금 위시 바로 다음으로 이어 적은 위시들(갈래 허용, 만든 순서)
-    let next: [Wish]
-    /// 접어 둔 앞선 싶 수
-    let hiddenPreviousCount: Int
-
-    /// 지금 위시가 체인에서 몇 번째인지
-    var position: Int { hiddenPreviousCount + previous.count + 1 }
-    /// 지금 위시 하나만 남으면 섹션을 숨긴다 (R-6)
-    var isEmpty: Bool { previous.isEmpty && next.isEmpty }
-
-    init(previous: [Wish], current: Wish, next: [Wish], hiddenPreviousCount: Int = 0) {
-        self.previous = previous
-        self.current = current
-        self.next = next
-        self.hiddenPreviousCount = hiddenPreviousCount
-    }
-
-    /// 지운 위시는 건너뛰고 앞뒤를 바로 잇는다(R-6). 한 번 본 id 를 다시 만나면 멈춘다(R-7 순환 참조)
-    init?(records: [WishRecord], currentId: String) {
-        let byId = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        guard let currentRecord = byId[currentId], currentRecord.deletedAt == nil else { return nil }
-
-        func alivePrevious(of id: String) -> String? {
-            var candidate = byId[id]?.previousWishId
-            var visited: Set<String> = [id]
-            while let candidateId = candidate, let record = byId[candidateId], !visited.contains(candidateId) {
-                guard record.deletedAt != nil else { return candidateId }
-                visited.insert(candidateId)
-                candidate = record.previousWishId
-            }
-            return nil
-        }
-
-        var chain: [WishRecord] = []
-        var seen: Set<String> = [currentId]
-        var cursor = alivePrevious(of: currentId)
-        while let id = cursor, !seen.contains(id), let record = byId[id] {
-            chain.insert(record, at: 0)
-            seen.insert(id)
-            cursor = alivePrevious(of: id)
-        }
-        let nextRecords = records
-            .filter { $0.deletedAt == nil && !seen.contains($0.id) && alivePrevious(of: $0.id) == currentId }
-            .sorted { $0.createdAt < $1.createdAt }
-
-        func wish(_ record: WishRecord) -> Wish {
-            Wish(record: record, steps: [], savings: [], notifications: [])
-        }
-        let shown = chain.suffix(Self.maxPreviousCount)
-        self.init(
-            previous: shown.map(wish),
-            current: wish(currentRecord),
-            next: nextRecords.map(wish),
-            hiddenPreviousCount: chain.count - shown.count
         )
     }
 }

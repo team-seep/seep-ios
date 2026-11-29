@@ -21,12 +21,12 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         XCTAssertFalse(viewModel.state.isDeadlineEnabled)
         XCTAssertFalse(viewModel.state.isNotificationEnabled)
         XCTAssertTrue(viewModel.visibleBlocks.isEmpty)
-        XCTAssertEqual(viewModel.chips, [.date, .memo, .steps, .photo, .letter])
+        XCTAssertEqual(viewModel.chips, [.date, .memo, .companion, .steps, .photo, .letter])
     }
 
     func test_GH70_TC1_갖고싶어요는_링크·목표금액칩이_가고싶어요는_장소칩이더있다() {
-        XCTAssertEqual(makeViewModel(mode: .add(.wantToGet)).chips, [.date, .memo, .steps, .link, .targetAmount, .photo, .letter])
-        XCTAssertEqual(makeViewModel(mode: .add(.wantToGo)).chips, [.date, .memo, .steps, .place, .photo, .letter])
+        XCTAssertEqual(makeViewModel(mode: .add(.wantToGet)).chips, [.date, .memo, .companion, .steps, .link, .targetAmount, .photo, .letter])
+        XCTAssertEqual(makeViewModel(mode: .add(.wantToGo)).chips, [.date, .memo, .companion, .steps, .place, .photo, .letter])
     }
 
     // MARK: GH-70 TC2
@@ -60,7 +60,7 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         XCTAssertTrue(viewModel.state.isDeadlineEnabled)
         XCTAssertEqual(viewModel.state.deadline, now.endOfDay)
         XCTAssertEqual(viewModel.state.sheet, .date)
-        XCTAssertEqual(viewModel.chips, [.memo, .steps, .notification, .photo, .letter])
+        XCTAssertEqual(viewModel.chips, [.memo, .companion, .steps, .notification, .photo, .letter])
     }
 
     // MARK: GH-70 TC4
@@ -94,7 +94,7 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         XCTAssertNil(viewModel.state.deadline)
         XCTAssertFalse(viewModel.state.isNotificationEnabled)
         XCTAssertTrue(viewModel.visibleBlocks.isEmpty)
-        XCTAssertEqual(viewModel.chips, [.date, .memo, .steps, .photo, .letter])
+        XCTAssertEqual(viewModel.chips, [.date, .memo, .companion, .steps, .photo, .letter])
     }
 
     // MARK: GH-70 TC5
@@ -113,7 +113,7 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
             XCTAssertEqual(viewModel.route, .focus(field))
             viewModel.send(.routeHandled)
         }
-        XCTAssertEqual(viewModel.chips, [.date, .steps, .photo, .letter])
+        XCTAssertEqual(viewModel.chips, [.date, .companion, .steps, .photo, .letter])
     }
 
     func test_GH70_TC5_지우기를누르면_값이비고_블록이닫히며_칩이돌아온다() {
@@ -137,7 +137,7 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(viewModel.state.linkPreview, .hidden)
         XCTAssertEqual(viewModel.state.targetAmount, 0)
         XCTAssertTrue(viewModel.visibleBlocks.isEmpty)
-        XCTAssertEqual(viewModel.chips, [.date, .memo, .steps, .link, .targetAmount, .photo, .letter])
+        XCTAssertEqual(viewModel.chips, [.date, .memo, .companion, .steps, .link, .targetAmount, .photo, .letter])
     }
 
     // MARK: GH-70 TC6
@@ -209,7 +209,7 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         // Then
         XCTAssertEqual(viewModel.visibleBlocks, [.memo, .steps, .notification])
         XCTAssertTrue(viewModel.isRevealed(.date))
-        XCTAssertEqual(viewModel.chips, [.photo, .letter])
+        XCTAssertEqual(viewModel.chips, [.companion, .photo, .letter])
     }
 
     // MARK: GH-70 TC10
@@ -309,5 +309,64 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(events[0].extraParameters?[.block] as? String, "memo")
         XCTAssertEqual(events[1].screen, .wishEdit)
         XCTAssertEqual(events[1].extraParameters?[.block] as? String, "date")
+    }
+
+    // MARK: GH-171 TC3 끝낸 뒤 또 누르기
+
+    func test_GH171_TC3_작성을저장해끝낸뒤_저장을또눌러도_위시가하나만생긴다() {
+        // Given 저장해 끝났다(편집기가 키보드가 내려가길 기다리는 중)
+        let viewModel = makeWrite(category: .wantToDo)
+        viewModel.send(.tapSave)
+        XCTAssertNotNil(finishedWish(viewModel))
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.tapSave)
+        viewModel.send(.tapClose)
+
+        // Then
+        XCTAssertEqual(wishRepository.addedWishes.count, 1)
+        XCTAssertNil(viewModel.route)
+    }
+
+    func test_GH171_TC3_수정을완료해끝낸뒤_완료를또눌러도_다시저장하지않는다() {
+        // Given
+        let wish = Wish(id: "wish-1", emoji: "🏄", title: "서핑 배우기")
+        let viewModel = makeEdit(wish)
+        viewModel.send(.inputTitle("서핑 강습 받기"))
+        viewModel.send(.tapSave)
+        XCTAssertEqual(finishedWish(viewModel)?.title, "서핑 강습 받기")
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(wishRepository.updatedWishes.count, 1)
+        XCTAssertNil(viewModel.route)
+    }
+
+    func test_GH171_TC3_버리기로끝낸뒤_취소를또눌러도_버리기확인이다시나오지않는다() {
+        // Given
+        let wish = Wish(id: "wish-1", emoji: "🏄", title: "서핑 배우기")
+        let viewModel = makeEdit(wish)
+        viewModel.send(.inputTitle("서핑 강습 받기"))
+        viewModel.send(.tapClose)
+        viewModel.send(.routeHandled)
+        viewModel.send(.confirmDiscard)
+        XCTAssertEqual(viewModel.route, .finish(nil))
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.tapClose)
+        viewModel.send(.confirmDiscard)
+
+        // Then
+        XCTAssertNil(viewModel.route)
+        XCTAssertTrue(wishRepository.updatedWishes.isEmpty)
+        let discards = logManager.sentEvents
+            .compactMap { $0 as? ClickEvent }
+            .filter { ($0.extraParameters?[.objectId] as? LogObjectId) == .discardWrite }
+        XCTAssertEqual(discards.count, 1)
     }
 }

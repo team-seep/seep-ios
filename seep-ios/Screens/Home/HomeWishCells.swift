@@ -5,6 +5,8 @@ import SwiftUI
 struct HomeWishRow: View {
     let item: HomeWishItem
     let onToggle: () -> Void
+    /// 다음 단계 칩 (GH-142 R-3)
+    let onCheckNextStep: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
@@ -44,7 +46,10 @@ struct HomeWishRow: View {
                 .foregroundStyle(Color.gray4)
                 .lineLimit(1)
         } else {
-            if item.inProgressDays == nil {
+            if item.nextStep != nil {
+                // 다음 단계 칩이 있으면 태그 뱃지를 빼고 칩 제목이 남은 폭에서 말줄임된다 (GH-142 R-7)
+                badgeRow(showsTag: false, showsProgress: true)
+            } else if item.inProgressDays == nil {
                 badgeRow(showsTag: true, showsProgress: true)
             } else {
                 // 하는 중 싶은 "n일째"가 붙어 폭이 모자랄 수 있다. 태그 뱃지가 먼저 빠진다 (GH-143 R-5)
@@ -59,7 +64,7 @@ struct HomeWishRow: View {
 
     private func badgeRow(showsTag: Bool, showsProgress: Bool) -> some View {
         HStack(spacing: 7) {
-            HomeDdayBadge(endDate: item.wish.endDate)
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
             if let days = item.inProgressDays {
                 HomeInProgressDays(days: days)
             }
@@ -67,8 +72,12 @@ struct HomeWishRow: View {
                 TagBadges(text: tag, extraCount: item.extraTagCount)
             }
             if showsProgress, let progress = item.stepProgress {
-                HomeStepProgress(progress: progress)
-                    .padding(.leading, 2)
+                if let nextStep = item.nextStep {
+                    HomeNextStepChip(step: nextStep, progress: progress, action: onCheckNextStep)
+                } else {
+                    HomeStepProgress(progress: progress)
+                        .padding(.leading, 2)
+                }
             }
         }
     }
@@ -79,6 +88,8 @@ struct HomeWishTile: View {
     let item: HomeWishItem
     let thumbnail: CGImage?
     let onToggle: () -> Void
+    /// 다음 단계 칩 (GH-142 R-6)
+    let onCheckNextStep: () -> Void
     let onNeedThumbnail: (Int) -> Void
 
     @Environment(\.displayScale) private var displayScale
@@ -124,14 +135,11 @@ struct HomeWishTile: View {
     }
 
     private var defaultLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: item.wish.emoji)
-                .font(.system(size: 36))
+        HomeGridTileContent(emoji: item.wish.emoji) {
             HomeWishTitle(wish: item.wish, lineLimit: 2)
-            Spacer(minLength: 0)
+        } bottom: {
             bottomBadges
         }
-        .padding(14)
         .opacity(contentOpacity)
     }
 
@@ -167,10 +175,12 @@ struct HomeWishTile: View {
 
     @ViewBuilder
     private var bottomBadges: some View {
-        if item.inProgressDays == nil {
+        if let nextStep = item.nextStep, let progress = item.stepProgress {
+            nextStepBadges(nextStep: nextStep, progress: progress)
+        } else if item.inProgressDays == nil {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 9) {
-                    HomeDdayBadge(endDate: item.wish.endDate)
+                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
                     if let progress = item.stepProgress {
                         HomeStepProgress(progress: progress)
                     }
@@ -183,6 +193,21 @@ struct HomeWishTile: View {
         } else {
             inProgressBadges
         }
+    }
+
+    /// 칸이 좁아 D-day 옆에 두면 단계 제목이 거의 안 보인다. 칩에 한 줄을 주고 태그는 D-day 줄로 올린다(모자라면 빠진다) (GH-142 R-6)
+    private func nextStepBadges(nextStep: WishStep, progress: WishStepProgress) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 9) {
+                    ddayAndDays
+                    tagBadges
+                }
+                ddayAndDays
+            }
+            HomeNextStepChip(step: nextStep, progress: progress, action: onCheckNextStep)
+        }
+        .padding(.trailing, 36)
     }
 
     /// D-day + "n일째" · 단계 진행도 / 태그. 칸이 좁으면 진행도를 둘째 줄로 내리고, 그래도 모자라면 태그가 빠진다 (GH-143 R-5)
@@ -212,7 +237,7 @@ struct HomeWishTile: View {
 
     private var ddayAndDays: some View {
         HStack(spacing: 9) {
-            HomeDdayBadge(endDate: item.wish.endDate)
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
             if let days = item.inProgressDays {
                 HomeInProgressDays(days: days)
             }
@@ -234,6 +259,36 @@ struct HomeWishTile: View {
             TagBadges(text: tag, extraCount: item.extraTagCount)
                 .fixedSize(horizontal: true, vertical: false)
         }
+    }
+}
+
+/// 사진 없는 그리드 셀 내용: 이모지 36 → 제목 → 아래 뱃지, 안쪽 14.
+/// 홈 위시 타일과 새해 챌린지 예시 타일(GH-166 검수 피드백)이 같이 쓴다
+struct HomeGridTileContent<Title: View, Bottom: View>: View {
+    let emoji: String
+    @ViewBuilder let title: Title
+    @ViewBuilder let bottom: Bottom
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: emoji)
+                .font(.system(size: 36))
+            title
+            Spacer(minLength: 0)
+            bottom
+        }
+        .padding(14)
+    }
+}
+
+extension View {
+    /// 홈 그리드 셀 틀: 높이 = 폭 × 1.09, 흰 카드 라운드 12 (`HomeWishTile`과 같은 크기)
+    func homeGridTileFrame() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.gray1)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .aspectRatio(1 / HomeGridLayout.heightRatio, contentMode: .fit)
+            .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -262,13 +317,15 @@ struct HomePinIcon: View {
     }
 }
 
-/// D-day 뱃지(앱 문구)
+/// D-day 뱃지(앱 문구). 기간 기한이면 기간 이름 (GH-118 R-4).
+/// `Wish`를 통째로 받지 않는다 — `Wish ==`는 id 만 비교해 기한을 바꿔도 SwiftUI 가 뱃지를 다시 그리지 않는다
 struct HomeDdayBadge: View {
     let endDate: Date?
+    let deadlineKind: DeadlineKind
 
     var body: some View {
         DdayBadge(
-            style: DdayBadgeStyle(endDate: endDate),
+            style: DdayBadgeStyle(endDate: endDate, deadlineKind: deadlineKind),
             farFutureText: Strings.homeInFarFurture,
             noDateText: Strings.homeNoDeanline
         )
@@ -311,6 +368,62 @@ struct HomeStepProgress: View {
                 .font(.appleBold(size: 11))
                 .foregroundStyle(Color.gray4)
         }
+    }
+}
+
+/// 다음 단계 칩: 체크 원 + 단계 제목(한 줄 말줄임) + "n/m". 누르면 그 단계만 체크한다 (GH-142 R-1, R-3)
+/// 보이는 칩은 높이 20이고, 터치 영역은 위아래로 넓혀 44를 맞춘다
+struct HomeNextStepChip: View {
+    let step: WishStep
+    let progress: WishStepProgress
+    let action: () -> Void
+
+    private static let height: CGFloat = 20
+    /// 바로 위가 제목 줄이라 위로는 넓히지 않는다(제목 탭은 상세로, R-3). 아래로만 넓혀 약 44를 맞춘다.
+    /// 리스트 셀(70) 아래 간격(10)을 넘어 다음 셀까지 닿지 않게 23에서 멈춘다
+    private static let touchBottomExtension: CGFloat = 23
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Circle()
+                    .strokeBorder(Color.gray3, lineWidth: 1.5)
+                    .frame(width: 12, height: 12)
+                Text(verbatim: step.title)
+                    .font(.appleSemiBold(size: 12))
+                    .foregroundStyle(Color.gray5)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(verbatim: Strings.Home.stepProgressFormat(progress.doneCount, progress.totalCount))
+                    .font(.appleBold(size: 11))
+                    .foregroundStyle(Color.gray4)
+                    .fixedSize()
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 8)
+            .frame(height: Self.height)
+            .background(Color.gray2, in: Capsule())
+            .contentShape(HitArea(bottom: Self.touchBottomExtension))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: Strings.Home.NextStep.accessibilityFormat(
+            step.title,
+            progress.doneCount,
+            progress.totalCount
+        )))
+        .accessibilityAddTraits(.isButton)
+        // 폭이 모자라면 D-day·n일째 뱃지보다 칩 제목이 먼저 줄어든다 (R-7)
+        .layoutPriority(-1)
+    }
+}
+
+/// 보이는 칩보다 아래로 넓힌 터치 영역
+private struct HitArea: Shape {
+    let bottom: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + bottom))
     }
 }
 
