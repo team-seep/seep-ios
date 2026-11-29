@@ -343,6 +343,25 @@ final class AppDatabase {
             }
         }
 
+        // GH-153: 이룬 날 사진. 기존 위시는 모두 없음(''). 기본값이 있어 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않는다(설계 §6.4).
+        // 문서는 wish 아웃박스 트리거가 새 컬럼도 실어 나른다. 사진 파일 업로드 큐는 v8 트리거가 photoFileName 만 보므로
+        // 배포된 v8 을 고치지 않고 이 컬럼용 트리거를 여기서 더한다
+        migrator.registerMigration("v18") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "finishPhotoFileName", .text).notNull().defaults(to: "")
+            }
+            for event in ["INSERT", "UPDATE OF finishPhotoFileName"] {
+                let name = event == "INSERT" ? "insert" : "update"
+                try db.execute(sql: """
+                    CREATE TRIGGER wish_after_\(name)_finish_photo_outbox AFTER \(event) ON wish
+                    WHEN NEW.finishPhotoFileName <> ''
+                    BEGIN
+                      INSERT OR IGNORE INTO photoOutbox (fileName, enqueuedAt) VALUES (NEW.finishPhotoFileName, NEW.updatedAt);
+                    END
+                    """)
+            }
+        }
+
         return migrator
     }
 

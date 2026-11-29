@@ -664,12 +664,18 @@ extension HomeViewModel {
 extension HomeViewModel {
     private func finish(_ wish: Wish) {
         guard let targetIndex = wishes.firstIndex(where: { $0.id == wish.id }) else { return }
+        // 목록이 들고 있던 값은 오래됐을 수 있어(동기화로 들어온 지난 이룬 날 사진 이름) 저장된 값으로 정리한다 (GH-153)
+        let staleFinishPhoto = (dependency.wishRepository.fetchWish(id: wish.id) ?? wish).finishPhotoFileName
 
         switch dependency.wishRepository.finishWish(wish: wish) {
         case .success(let result):
             // 목록이 들고 있던 값은 상세에서 바뀌기 전일 수 있어(예: 방금 봉인한 편지) 저장소에서 다시 읽는다 (GH-61 R-5)
             let finishedWish = dependency.wishRepository.fetchWish(id: result.id).flatMap { $0.isSuccess ? $0 : nil } ?? result
             dependency.notificationManager.cancelNotifications(wish: finishedWish)
+            // 지난 완료가 남긴 이룬 날 사진 파일 (GH-153). 저장소는 이름만 지운다
+            if !staleFinishPhoto.isEmpty {
+                dependency.photoStorage.deletePhoto(fileName: staleFinishPhoto)
+            }
             finishingWishIds.insert(finishedWish.id)
             isHomeFinishFlow = true
             wishes[targetIndex] = finishedWish
@@ -688,6 +694,7 @@ extension HomeViewModel {
             config: .init(wish: wish),
             dependency: .init(
                 wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
                 logManager: dependency.logManager,
                 now: dependency.now,
                 calendar: dependency.calendar

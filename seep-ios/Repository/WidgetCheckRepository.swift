@@ -81,6 +81,8 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 record.finishFeeling = ""
                 // 앱의 완료처럼 근처 알림을 끈다. 예약은 앱이 열릴 때 `HomeWidgetCheckSync`가 지운다 (GH-126 R-7)
                 record.nearbyAlertOn = false
+                // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
+                record.finishPhotoFileName = ""
             }
         }
         if case .success = result {
@@ -98,6 +100,9 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 record.finishNote = ""
                 record.finishFeeling = ""
                 record.nearbyAlertOn = false
+                // 이룬 날 사진 이름도 지운다 (GH-153 R-9). 위젯은 앱 컨테이너의 파일을 못 지워 파일은 위시를 지울 때
+                // `deletePhotos(wishId:)`가 정리하고, 서버 사본은 이름이 바뀌어 Cloud Function 이 지운다
+                record.finishPhotoFileName = ""
             }
         }
         if case .success = result {

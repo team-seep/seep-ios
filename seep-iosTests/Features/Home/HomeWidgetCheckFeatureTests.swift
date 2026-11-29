@@ -128,6 +128,33 @@ final class HomeWidgetCheckFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(store.finishedWishIds, [])
     }
 
+    // MARK: GH-153 TC-9
+
+    func test_GH153_TC9_소감은없지만_이룬날사진이있으면_소감시트를다시띄우지않는다() {
+        // Given
+        repository.fetchWishResult = [Wish(id: "wish-1", title: "제주", isSuccess: true, finishPhotoFileName: "wish-1-a.jpg")]
+        store.recordFinish(wishId: "wish-1", at: now)
+
+        // When
+        sut.send(.syncWidgetChanges)
+
+        // Then
+        XCTAssertNil(sheetWishId)
+        XCTAssertEqual(notificationManager.cancelledWishes.map(\.id), ["wish-1"])
+    }
+
+    func test_GH153_TC9_소감과이룬날사진이둘다없으면_소감시트를띄운다() {
+        // Given
+        repository.fetchWishResult = [Wish(id: "wish-1", title: "제주", isSuccess: true)]
+        store.recordFinish(wishId: "wish-1", at: now)
+
+        // When
+        sut.send(.syncWidgetChanges)
+
+        // Then
+        XCTAssertEqual(sheetWishId, "wish-1")
+    }
+
     // MARK: GH-48 TC15
 
     func test_GH48_TC15_위젯에서단계체크와위시완료가기록돼있으면_앱활성화때실행횟수만큼클릭로그를보낸다() {

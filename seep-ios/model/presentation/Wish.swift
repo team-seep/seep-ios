@@ -54,6 +54,8 @@ struct Wish: Equatable, Hashable {
     var savingPlan: SavingPlan?
     /// "근처에 가면 알려줘요"를 켰는지. 장소 300m 안에 들어오면 로컬 알림 한 번 (GH-126)
     var nearbyAlertOn: Bool
+    /// 이룬 날 사진 파일 이름. 비어 있으면 없음. 위시 사진(`photoFileName`)과 따로 둔다 (GH-153)
+    var finishPhotoFileName: String
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)
@@ -144,6 +146,7 @@ struct Wish: Equatable, Hashable {
         startedAt: Date? = nil,
         savingPlan: SavingPlan? = nil,
         nearbyAlertOn: Bool = false,
+        finishPhotoFileName: String = "",
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -178,6 +181,7 @@ struct Wish: Equatable, Hashable {
         self.startedAt = startedAt
         self.savingPlan = savingPlan
         self.nearbyAlertOn = nearbyAlertOn
+        self.finishPhotoFileName = finishPhotoFileName
         self.createdAt = createdAt
     }
 }
