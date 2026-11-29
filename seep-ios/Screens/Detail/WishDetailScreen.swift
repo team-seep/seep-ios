@@ -84,6 +84,10 @@ private struct WishDetailContent: View {
         // 편집 중에는 뒤로 버튼·밀어서 뒤로 가기를 막는다 (GH-70 R-14)
         .navigationBarBackButtonHidden(editingViewModel != nil)
         .onAppear { viewModel.send(.onAppear) }
+        // 아이패드 옆 열에 떠 있는 동안 홈 칩(GH-142) 등 다른 곳에서 이 위시를 바꾸면 다시 읽는다. 편집 중이면 건드리지 않는다
+        .onChange(of: router?.wishesChangedToken) { _, _ in
+            if editingViewModel == nil { viewModel.send(.onAppear) }
+        }
         .trackScreen(viewModel.screenName)
         .onChange(of: viewModel.route) { _, route in handle(route) }
         .onChange(of: viewModel.steps?.route) { _, route in handleSteps(route) }

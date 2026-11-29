@@ -161,6 +161,56 @@ final class HomeNextStepFeatureTests: HomeFeatureTestCase {
         XCTAssertNil(sut.state.sheet)
     }
 
+    func test_GH142_TC5_마지막단계체크뒤완료저장이실패하면_에러알럿이나오고_셀은저장된단계를보인다() {
+        // Given
+        let wish = tripWish(doneCount: 3)
+        load(sut, wishes: [wish])
+        repository.toggleStepResult = .success(toggled(wish, stepId: "step-3"))
+        repository.finishWishResult = .failure(.writeFailed)
+
+        // When
+        sut.send(.tapNextStep(wish))
+
+        // Then
+        XCTAssertNotNil(sut.state.errorMessage)
+        XCTAssertNil(item("wish-trip")?.nextStep)
+        XCTAssertEqual(item("wish-trip")?.stepProgress?.doneCount, 4)
+        XCTAssertEqual(item("wish-trip")?.wish.isSuccess, false)
+        XCTAssertNil(sut.state.sheet)
+    }
+
+    // MARK: TC-9
+
+    func test_GH142_TC9_아이패드옆상세열이같은위시면_칩체크뒤상세가다시읽도록알린다() {
+        // Given
+        let wish = tripWish(doneCount: 1)
+        load(sut, wishes: [wish])
+        repository.toggleStepResult = .success(toggled(wish, stepId: "step-1"))
+        router.padSelection = PadWishSelection(id: "wish-trip", isFinished: false)
+        let tokenBefore = router.wishesChangedToken
+
+        // When
+        sut.send(.tapNextStep(wish))
+
+        // Then
+        XCTAssertEqual(router.wishesChangedToken, tokenBefore + 1)
+    }
+
+    func test_GH142_TC9_옆상세열이다른위시면_알리지않는다() {
+        // Given
+        let wish = tripWish(doneCount: 1)
+        load(sut, wishes: [wish])
+        repository.toggleStepResult = .success(toggled(wish, stepId: "step-1"))
+        router.padSelection = PadWishSelection(id: "other", isFinished: false)
+        let tokenBefore = router.wishesChangedToken
+
+        // When
+        sut.send(.tapNextStep(wish))
+
+        // Then
+        XCTAssertEqual(router.wishesChangedToken, tokenBefore)
+    }
+
     // MARK: TC-6
 
     func test_GH142_TC6_칩을누르면_check_next_step클릭로그가_category와함께1건전송된다() {

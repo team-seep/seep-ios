@@ -350,7 +350,8 @@ struct HomeNextStepChip: View {
     let action: () -> Void
 
     private static let height: CGFloat = 20
-    private static let touchHeight: CGFloat = 44
+    /// 바로 위가 제목 줄이라 위로는 넓히지 않는다(제목 탭은 상세로, R-3). 아래로만 넓혀 44를 맞춘다
+    private static let touchBottomExtension: CGFloat = 44 - 20
 
     var body: some View {
         Button(action: action) {
@@ -372,7 +373,7 @@ struct HomeNextStepChip: View {
             .padding(.trailing, 8)
             .frame(height: Self.height)
             .background(Color.gray2, in: Capsule())
-            .contentShape(Rectangle().inset(by: -(Self.touchHeight - Self.height) / 2))
+            .contentShape(HitArea(bottom: Self.touchBottomExtension))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -384,6 +385,15 @@ struct HomeNextStepChip: View {
         .accessibilityAddTraits(.isButton)
         // 폭이 모자라면 D-day·n일째 뱃지보다 칩 제목이 먼저 줄어든다 (R-7)
         .layoutPriority(-1)
+    }
+}
+
+/// 보이는 칩보다 아래로 넓힌 터치 영역
+private struct HitArea: Shape {
+    let bottom: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + bottom))
     }
 }
 
