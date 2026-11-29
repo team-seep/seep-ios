@@ -31,6 +31,7 @@ struct WishDetailScreen: View {
     }
 }
 
+// swiftlint:disable:next type_body_length - 개발 빌드 통합(temp/dev-20261129): 리뷰 중 PR 11개를 합쳐 길어짐. develop에는 PR별로 들어가며 그때 나눈다
 private struct WishDetailContent: View {
     private enum Layout {
         static let horizontalInset: CGFloat = 24
@@ -67,7 +68,12 @@ private struct WishDetailContent: View {
     @State private var isPhotoPickerPresented = false
     @State private var pickedPhoto: PhotosPickerItem?
 
+    // 수식이 길어 타입 검사가 끝나지 않으므로 이벤트·확인창·시트 묶음을 나눠 붙인다
     var body: some View {
+        sheets(alerts(dialogs(events(mainContent))))
+    }
+
+    private var mainContent: some View {
         ZStack {
             if let editingViewModel {
                 // 편집기는 키보드·확인창이 다 내려간 뒤에 끝났다고 알린다 (GH-171)
@@ -87,98 +93,114 @@ private struct WishDetailContent: View {
         .toolbar { toolbarContent }
         // 편집 중에는 뒤로 버튼·밀어서 뒤로 가기를 막는다 (GH-70 R-14)
         .navigationBarBackButtonHidden(editingViewModel != nil)
-        .onAppear { viewModel.send(.onAppear) }
-        // 아이패드 옆 열에 떠 있는 동안 홈 칩(GH-142) 등 다른 곳에서 이 위시를 바꾸면 다시 읽는다. 편집 중이면 건드리지 않는다
-        .onChange(of: router?.wishesChangedToken) { _, _ in
-            if editingViewModel == nil { viewModel.send(.onAppear) }
-        }
-        .trackScreen(viewModel.screenName)
-        .onChange(of: viewModel.route) { _, route in handle(route) }
-        .onChange(of: viewModel.steps?.route) { _, route in handleSteps(route) }
-        .onChange(of: viewModel.savings?.route) { _, route in handleSavings(route) }
-        .onChange(of: viewModel.calendar?.route) { _, route in handleCalendar(route) }
-        .onChange(of: viewModel.link?.route) { _, route in handleLink(route) }
-        .onChange(of: viewModel.place?.route) { _, route in handlePlace(route) }
-        .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
-        .onChange(of: viewModel.nearby?.route) { _, route in handleNearby(route) }
-        .onChange(of: router?.wishesChangedToken) { _, _ in viewModel.send(.wishesChanged) }
-        .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
-        .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
-        .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
-        .confirmationDialog("", isPresented: $isMoreMenuPresented, titleVisibility: .hidden) {
-            ForEach(moreMenuItems, id: \.title) { item in
-                Button(role: item.isDestructive ? .destructive : nil) {
-                    viewModel.send(.selectMoreItem(item))
-                } label: {
-                    Text(verbatim: item.title)
+    }
+
+    private func events<Content: View>(_ content: Content) -> some View {
+        content
+            .onAppear { viewModel.send(.onAppear) }
+            // 아이패드 옆 열에 떠 있는 동안 홈 칩(GH-142) 등 다른 곳에서 이 위시를 바꾸면 다시 읽는다. 편집 중이면 건드리지 않는다
+            .onChange(of: router?.wishesChangedToken) { _, _ in
+                if editingViewModel == nil { viewModel.send(.onAppear) }
+            }
+            .trackScreen(viewModel.screenName)
+            .onChange(of: viewModel.route) { _, route in handle(route) }
+            .onChange(of: viewModel.steps?.route) { _, route in handleSteps(route) }
+            .onChange(of: viewModel.savings?.route) { _, route in handleSavings(route) }
+            .onChange(of: viewModel.calendar?.route) { _, route in handleCalendar(route) }
+            .onChange(of: viewModel.link?.route) { _, route in handleLink(route) }
+            .onChange(of: viewModel.place?.route) { _, route in handlePlace(route) }
+            .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
+            .onChange(of: viewModel.nearby?.route) { _, route in handleNearby(route) }
+            .onChange(of: router?.wishesChangedToken) { _, _ in viewModel.send(.wishesChanged) }
+            .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
+            .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
+            .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
+    }
+
+    private func dialogs<Content: View>(_ content: Content) -> some View {
+        content
+            .confirmationDialog("", isPresented: $isMoreMenuPresented, titleVisibility: .hidden) {
+                ForEach(moreMenuItems, id: \.title) { item in
+                    Button(role: item.isDestructive ? .destructive : nil) {
+                        viewModel.send(.selectMoreItem(item))
+                    } label: {
+                        Text(verbatim: item.title)
+                    }
+                }
+                Button(role: .cancel) {} label: { Text(Strings.detailActionSheetCancel) }
+            }
+            .alert(Text(verbatim: ""), isPresented: $isDeleteAlertPresented) {
+                Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
+                Button { viewModel.send(.confirmDelete) } label: { Text(Strings.commonOk) }
+            } message: {
+                Text(Strings.detailDeleteMessage)
+            }
+            .alert(Text(Strings.detailCancelFinishTitle), isPresented: $isCancelFinishAlertPresented) {
+                Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
+                Button { viewModel.send(.confirmCancelFinish) } label: { Text(Strings.detailCancelFinishOk) }
+            } message: {
+                Text(cancelFinishDeletesPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
+            }
+    }
+
+    private func alerts<Content: View>(_ content: Content) -> some View {
+        content
+            .alert(Text(Strings.Detail.Saving.DeleteAlert.title), isPresented: deletingSavingBinding) {
+                Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
+                Button {
+                    if let savingId = deletingSavingId {
+                        viewModel.savings?.send(.confirmDelete(savingId: savingId))
+                    }
+                } label: { Text(Strings.Detail.Saving.DeleteAlert.confirm) }
+            }
+            .alert(Text(Strings.Detail.Calendar.AgainAlert.title), isPresented: $isAddAgainAlertPresented) {
+                Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
+                Button { viewModel.calendar?.send(.confirmAddAgain) } label: {
+                    Text(Strings.Detail.Calendar.AgainAlert.confirm)
+                }
+            } message: {
+                Text(Strings.Detail.Calendar.AgainAlert.message)
+            }
+            .alert(Text(Strings.Detail.Calendar.DeniedAlert.title), isPresented: $isCalendarDeniedAlertPresented) {
+                Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
+                Button {
+                    // UIApplication.openSettingsURLString 과 같은 값 (UIKit 없이 앱 설정 열기)
+                    if let url = URL(string: "app-settings:") { openURL(url) }
+                } label: { Text(Strings.Detail.Calendar.DeniedAlert.settings) }
+            } message: {
+                Text(Strings.Detail.Calendar.DeniedAlert.message)
+            }
+            .alert(Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.title), isPresented: $isNearbyAlertDeniedAlertPresented) {
+                Button(role: .cancel) {} label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.close) }
+                Button {
+                    // UIApplication.openSettingsURLString 과 같은 값 (UIKit 없이 앱 설정 열기)
+                    if let url = URL(string: "app-settings:") { openURL(url) }
+                } label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.settings) }
+            }
+            .alert(Text(verbatim: ""), isPresented: errorBinding) {
+                Button {} label: { Text(Strings.commonOk) }
+            } message: {
+                Text(verbatim: errorMessage ?? "")
+            }
+    }
+
+    private func sheets<Content: View>(_ content: Content) -> some View {
+        content
+            .seepSheet(item: $savingInput) { inputViewModel in
+                SavingInputSheet(viewModel: inputViewModel)
+            }
+            .seepSheet(item: $savingPlanInput) { inputViewModel in
+                SavingPlanInputSheet(viewModel: inputViewModel)
+            }
+            .seepSheet(isPresented: $isPlaceSearchPresented, detent: .large) {
+                PlaceSearchSheet { place in
+                    viewModel.place?.send(.selectPlace(place))
                 }
             }
-            Button(role: .cancel) {} label: { Text(Strings.detailActionSheetCancel) }
-        }
-        .alert(Text(verbatim: ""), isPresented: $isDeleteAlertPresented) {
-            Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
-            Button { viewModel.send(.confirmDelete) } label: { Text(Strings.commonOk) }
-        } message: {
-            Text(Strings.detailDeleteMessage)
-        }
-        .alert(Text(Strings.detailCancelFinishTitle), isPresented: $isCancelFinishAlertPresented) {
-            Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
-            Button { viewModel.send(.confirmCancelFinish) } label: { Text(Strings.detailCancelFinishOk) }
-        } message: {
-            Text(cancelFinishDeletesPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
-        }
-        .alert(Text(Strings.Detail.Saving.DeleteAlert.title), isPresented: deletingSavingBinding) {
-            Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
-            Button {
-                if let savingId = deletingSavingId {
-                    viewModel.savings?.send(.confirmDelete(savingId: savingId))
-                }
-            } label: { Text(Strings.Detail.Saving.DeleteAlert.confirm) }
-        }
-        .alert(Text(Strings.Detail.Calendar.AgainAlert.title), isPresented: $isAddAgainAlertPresented) {
-            Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
-            Button { viewModel.calendar?.send(.confirmAddAgain) } label: {
-                Text(Strings.Detail.Calendar.AgainAlert.confirm)
+            .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
+            .seepFullScreenCover(item: $sharingWish) { sharing in
+                SharePhotoScreen(wish: sharing.wish)
             }
-        } message: {
-            Text(Strings.Detail.Calendar.AgainAlert.message)
-        }
-        .alert(Text(Strings.Detail.Calendar.DeniedAlert.title), isPresented: $isCalendarDeniedAlertPresented) {
-            Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
-            Button {
-                // UIApplication.openSettingsURLString 과 같은 값 (UIKit 없이 앱 설정 열기)
-                if let url = URL(string: "app-settings:") { openURL(url) }
-            } label: { Text(Strings.Detail.Calendar.DeniedAlert.settings) }
-        } message: {
-            Text(Strings.Detail.Calendar.DeniedAlert.message)
-        }
-        .alert(Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.title), isPresented: $isNearbyAlertDeniedAlertPresented) {
-            Button(role: .cancel) {} label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.close) }
-            Button {
-                // UIApplication.openSettingsURLString 과 같은 값 (UIKit 없이 앱 설정 열기)
-                if let url = URL(string: "app-settings:") { openURL(url) }
-            } label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.settings) }
-        }
-        .alert(Text(verbatim: ""), isPresented: errorBinding) {
-            Button {} label: { Text(Strings.commonOk) }
-        } message: {
-            Text(verbatim: errorMessage ?? "")
-        }
-        .seepSheet(item: $savingInput) { inputViewModel in
-            SavingInputSheet(viewModel: inputViewModel)
-        }
-        .seepSheet(item: $savingPlanInput) { inputViewModel in
-            SavingPlanInputSheet(viewModel: inputViewModel)
-        }
-        .seepSheet(isPresented: $isPlaceSearchPresented, detent: .large) {
-            PlaceSearchSheet { place in
-                viewModel.place?.send(.selectPlace(place))
-            }
-        }
-        .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
-        .seepFullScreenCover(item: $sharingWish) { sharing in
-            SharePhotoScreen(wish: sharing.wish)
-        }
     }
 
     /// 읽기 상태 문서. 장소·사진·모은 돈은 여기서만 고친다 (GH-70 R-16)

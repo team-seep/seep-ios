@@ -1,8 +1,10 @@
+// swiftlint:disable file_length - 개발 빌드 통합(temp/dev-20261129): 리뷰 중 PR 11개를 합쳐 길어짐. develop에는 PR별로 들어가며 그때 나눈다
 import XCTest
 
 @testable import seep_ios
 
 /// 동기화 v1 (GH-93 R-32 ~ R-39, 설계 §5·§6). 기기 두 대 = 메모리 DB 두 개 + 메모리 서버 하나
+// swiftlint:disable:next type_body_length - 개발 빌드 통합(temp/dev-20261129): 리뷰 중 PR 11개를 합쳐 길어짐. develop에는 PR별로 들어가며 그때 나눈다
 final class SyncEngineTests: XCTestCase {
     private var server: FakeSyncServer!
     private var photoServer: FakePhotoServer!

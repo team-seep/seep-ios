@@ -1,3 +1,4 @@
+// swiftlint:disable file_length - 개발 빌드 통합(temp/dev-20261129): 리뷰 중 PR 11개를 합쳐 길어짐. develop에는 PR별로 들어가며 그때 나눈다
 import Foundation
 
 import GRDB

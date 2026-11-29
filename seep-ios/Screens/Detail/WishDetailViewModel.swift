@@ -1,3 +1,4 @@
+// swiftlint:disable file_length - 개발 빌드 통합(temp/dev-20261129): 리뷰 중 PR 11개를 합쳐 길어짐. develop에는 PR별로 들어가며 그때 나눈다
 import Foundation
 import Observation
 
@@ -142,6 +143,7 @@ extension WishDetailViewModel {
 /// 문서 머리(제목·D-day·메타·메모)와 섹션 구성·상단 바·⋯ 메뉴·삭제·완료 취소를 맡고,
 /// 섹션별 동작(단계 체크·모은 돈·링크·장소·사진·캘린더)은 섹션 ViewModel 이 맡아 바뀐 값을 돌려준다.
 @Observable
+// swiftlint:disable:next type_body_length - 개발 빌드 통합(temp/dev-20261129): 리뷰 중 PR 11개를 합쳐 길어짐. develop에는 PR별로 들어가며 그때 나눈다
 final class WishDetailViewModel {
     let screenName: ScreenName = .wishDetail
     private(set) var state = State()
