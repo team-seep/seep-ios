@@ -290,4 +290,10 @@ enum LogObjectId: String {
     case postponeDeadline = "postpone_deadline"
     /// 상세 기간 지난 카드 "기한 없애기" (+type) (GH-118)
     case clearDeadline = "clear_deadline"
+    /// "누구랑" 시트 "정했어요" (+count: 고른 인원 수) (GH-122)
+    case companionSave = "companion_save"
+    /// 상세 "누구랑" 사람 칩 → 사람별 모아보기 (GH-122)
+    case companionChip = "companion_chip"
+    /// 사람별 모아보기 "공유" (GH-122)
+    case companionShare = "companion_share"
 }
