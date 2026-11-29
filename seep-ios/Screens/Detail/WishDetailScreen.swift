@@ -236,7 +236,7 @@ private struct WishDetailContent: View {
             }
             VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                 ForEach(sections.filter { $0 != .memo }, id: \.self) { section in
-                    sectionView(section)
+                    WishDetailSectionView(section: section, viewModel: viewModel)
                 }
             }
             .padding(.top, Layout.sectionSpacing)
@@ -244,94 +244,6 @@ private struct WishDetailContent: View {
         .padding(.horizontal, Layout.horizontalInset)
         .padding(.top, 8)
         .padding(.bottom, 40)
-    }
-
-    @ViewBuilder
-    private func sectionView(_ section: DetailSection) -> some View {
-        switch section {
-        case .memo:
-            EmptyView()
-        case .chain:
-            if let chain = viewModel.state.chain {
-                DetailChainSection(chain: chain) { viewModel.send(.tapChainWish(id: $0)) }
-            }
-        case .steps:
-            if let steps = viewModel.steps {
-                DocumentSection(
-                    title: Strings.Detail.Step.title,
-                    count: steps.state.progress.map {
-                        Strings.Detail.Section.stepCountFormat($0.doneCount, $0.totalCount)
-                    }
-                ) {
-                    DetailStepsBody(steps: steps.state.steps) { steps.send(.tapStep($0)) }
-                }
-            }
-        case .journal:
-            if let journal = viewModel.journal {
-                DetailJournalSection(journal: journal)
-            }
-        case .savings:
-            if let savings = viewModel.savings, savings.state.isVisible, let progress = savings.state.progress {
-                DocumentSection(
-                    title: Strings.Detail.Section.savings,
-                    actionTitle: Strings.Detail.Section.savingsAdd,
-                    action: { savings.send(.tapAdd) }
-                ) {
-                    DetailSavingsBody(
-                        progress: progress,
-                        savings: savings.state.savings,
-                        planRow: savings.state.planRow,
-                        onPlan: { savings.send(.tapPlan) },
-                        onDelete: { savings.send(.tapDelete(savingId: $0)) }
-                    )
-                }
-            }
-        case .link:
-            if let link = viewModel.link, link.state.isVisible {
-                DocumentSection(
-                    title: Strings.Detail.Link.title,
-                    actionTitle: Strings.Detail.Section.linkOpen,
-                    action: { link.send(.tapCard) }
-                ) {
-                    DetailLinkBody(preview: link.state.preview) { link.send(.tapCard) }
-                        .onAppear { link.send(.load) }
-                }
-            }
-        case .place:
-            if let place = viewModel.place {
-                DocumentSection(
-                    title: Strings.Detail.Place.title,
-                    actionTitle: place.state.place == nil ? nil : Strings.Detail.Section.placeChange,
-                    action: { place.send(.tapPlace) }
-                ) {
-                    DetailPlaceBody(
-                        place: place.state.place,
-                        nearbyAlert: place.isNearbyAlertVisible ? .init(
-                            isOn: place.state.isNearbyAlertOn,
-                            onChange: { place.send(.toggleNearbyAlert($0)) }
-                        ) : nil,
-                        onAdd: { place.send(.tapPlace) },
-                        onDelete: { place.send(.tapDelete) }
-                    )
-                }
-            }
-        case .letter:
-            DetailLetterSection(letter: viewModel.state.letter)
-        case .photo:
-            if let photo = viewModel.photo {
-                // 바꾸기·빈 자리는 이룬 싶 탭 상세에만 (GH-61 R-12)
-                DocumentSection(
-                    title: Strings.Detail.Photo.title,
-                    actionTitle: photo.isEditable && photo.hasPhoto ? Strings.Detail.Photo.change : nil,
-                    action: { photo.send(.tapChange) }
-                ) {
-                    DetailPhotoBody(
-                        photoURL: photo.state.photoURL,
-                        onAdd: photo.isEditable ? { photo.send(.tapAdd) } : nil
-                    )
-                }
-            }
-        }
     }
 
     // MARK: Route
