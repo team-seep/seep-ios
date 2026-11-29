@@ -201,7 +201,7 @@ final class HomeWishItemFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(placeMapEvents.count, 1)
         XCTAssertEqual(placeMapEvents.first?.screen, .home)
         XCTAssertEqual(placeMapEvents.first?.extraParameters?[.objectType] as? LogObjectType, .button)
-        XCTAssertEqual(router.wishPath, [.placeMap])
+        XCTAssertEqual(router.wishPath, [.placeMap()])
     }
 }
 

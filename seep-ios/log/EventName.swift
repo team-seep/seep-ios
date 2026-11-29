@@ -22,4 +22,6 @@ enum EventName: String {
     case openNearbyAlert = "open_nearby_alert"
     /// 새해 챌린지 목표 도달 (+count). 기기·챌린지당 1회 (GH-166)
     case newyearChallengeComplete = "newyear_challenge_complete"
+    /// 상세 "가는 김에" 캐러셀을 처음 옆으로 넘김 (상세가 나타날 때마다 1번) (GH-134)
+    case nearbyWishesScroll = "nearby_wishes_scroll"
 }

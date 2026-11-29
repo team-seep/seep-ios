@@ -428,7 +428,7 @@ final class HomeViewModel {
 
         case .tapPlaceMap:
             sendClickLog(objectId: .placeMap)
-            dependency.router?.push(.placeMap)
+            dependency.router?.push(.placeMap())
 
         case .loadThumbnail(let wishId, let maxPixelSize):
             loadThumbnail(wishId: wishId, maxPixelSize: maxPixelSize)

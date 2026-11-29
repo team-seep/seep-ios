@@ -100,6 +100,8 @@ private struct WishDetailContent: View {
         .onChange(of: viewModel.link?.route) { _, route in handleLink(route) }
         .onChange(of: viewModel.place?.route) { _, route in handlePlace(route) }
         .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
+        .onChange(of: viewModel.nearby?.route) { _, route in handleNearby(route) }
+        .onChange(of: router?.wishesChangedToken) { _, _ in viewModel.send(.wishesChanged) }
         .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
         .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
         .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
@@ -358,6 +360,10 @@ private struct WishDetailContent: View {
                     )
                 }
             }
+        case .nearby:
+            if let nearby = viewModel.nearby, nearby.state.isVisible {
+                DetailNearbySection(nearby: nearby)
+            }
         case .letter:
             DetailLetterSection(letter: viewModel.state.letter)
         case .finishPhoto, .finishPhotoAdd:
@@ -504,6 +510,17 @@ private struct WishDetailContent: View {
             errorMessage = message
         }
         viewModel.photo?.send(.routeHandled)
+    }
+
+    private func handleNearby(_ route: DetailNearbyViewModel.Route?) {
+        guard let route else { return }
+        switch route {
+        case .wishDetail(let id, let isFinished):
+            router?.push(.wishDetail(id: id, isFinished: isFinished))
+        case .placeMap(let focusWishId):
+            router?.push(.placeMap(focusWishId: focusWishId))
+        }
+        viewModel.nearby?.send(.routeHandled)
     }
 
     /// 원본 데이터(HEIC·JPEG 등)를 넘기고, 줄이기·저장은 저장소가 메인 스레드 밖에서 한다 (GH-36 R-3)

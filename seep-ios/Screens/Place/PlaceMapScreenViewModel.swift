@@ -44,6 +44,11 @@ extension PlaceMapScreenViewModel {
         case wishDetail(id: String)
     }
 
+    struct Config {
+        /// 처음 열 때 이 핀을 골라 카메라를 옮긴다. 상세 "가는 김에"의 "지도에서 보기" (GH-134 R-6)
+        var focusWishId: String?
+    }
+
     struct Dependency {
         let wishRepository: WishRepository
         let logManager: LogManagerProtocol
@@ -65,11 +70,13 @@ final class PlaceMapScreenViewModel {
     private(set) var state = State()
     private(set) var route: Route?
 
+    private let config: Config
     private let dependency: Dependency
     private var fitCount = 0
     private var focusCount = 0
 
-    init(dependency: Dependency = Dependency()) {
+    init(config: Config = Config(), dependency: Dependency = Dependency()) {
+        self.config = config
         self.dependency = dependency
     }
 
@@ -87,10 +94,7 @@ final class PlaceMapScreenViewModel {
         case .tapCard:
             pushSelectedWishDetail()
         case .selectListWish(let wishId):
-            guard state.wishes.contains(where: { $0.id == wishId }) else { return }
-            state.selectedWishId = wishId
-            focusCount += 1
-            state.cameraFocus = CameraFocus(id: focusCount, wishId: wishId)
+            focus(wishId: wishId)
         case .routeHandled:
             route = nil
         }
@@ -111,8 +115,22 @@ final class PlaceMapScreenViewModel {
 
         if fitCount == 0 {
             fitCount += 1
+            // 맞출 핀이 있으면 전체 영역 대신 그 핀으로 연다 (GH-134 R-6)
+            if let focusWishId = config.focusWishId, focus(wishId: focusWishId) {
+                return
+            }
             state.cameraFit = CameraFit(id: fitCount, wishIds: wishes.map(\.id))
         }
+    }
+
+    /// 핀을 골라 카메라를 그 핀으로 옮긴다. 지도에 없는 위시면 false
+    @discardableResult
+    private func focus(wishId: String) -> Bool {
+        guard state.wishes.contains(where: { $0.id == wishId }) else { return false }
+        state.selectedWishId = wishId
+        focusCount += 1
+        state.cameraFocus = CameraFocus(id: focusCount, wishId: wishId)
+        return true
     }
 
     private func select(wishId: String?) {
