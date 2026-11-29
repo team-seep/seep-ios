@@ -426,6 +426,58 @@ internal enum Strings {
       internal static var title: String { Strings.tr("Localization", "control_guide.shortcut.title", fallback: "단축어 · Siri") }
     }
   }
+  internal enum Deadline {
+    /// 👏 %@까지로 미뤘어요
+    internal static func postponedToastFormat(_ p1: Any) -> String {
+      return Strings.tr("Localization", "deadline.postponed_toast_format", String(describing: p1), fallback: "👏 %@까지로 미뤘어요")
+    }
+    internal enum OverCard {
+      /// 기간을 한 번 더 늘려 두면 다시 알려드려요.
+      internal static var message: String { Strings.tr("Localization", "deadline.over_card.message", fallback: "기간을 한 번 더 늘려 두면 다시 알려드려요.") }
+      /// 이번 달 안으로 미루기
+      internal static var postponeThisMonth: String { Strings.tr("Localization", "deadline.over_card.postpone_this_month", fallback: "이번 달 안으로 미루기") }
+      /// 올해 안으로 미루기
+      internal static var postponeThisYear: String { Strings.tr("Localization", "deadline.over_card.postpone_this_year", fallback: "올해 안으로 미루기") }
+      /// 기한 없애기
+      internal static var remove: String { Strings.tr("Localization", "deadline.over_card.remove", fallback: "기한 없애기") }
+      /// 아직 하고 싶어요?
+      internal static var title: String { Strings.tr("Localization", "deadline.over_card.title", fallback: "아직 하고 싶어요?") }
+    }
+    internal enum Period {
+      /// 이번 달이 지났어요
+      internal static var monthOver: String { Strings.tr("Localization", "deadline.period.month_over", fallback: "이번 달이 지났어요") }
+      /// 내년까지
+      internal static var nextYear: String { Strings.tr("Localization", "deadline.period.next_year", fallback: "내년까지") }
+      /// %@ 안에 하기로 했어요
+      internal static func promiseFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "deadline.period.promise_format", String(describing: p1), fallback: "%@ 안에 하기로 했어요")
+      }
+      /// 이번 달 안에
+      internal static var thisMonth: String { Strings.tr("Localization", "deadline.period.this_month", fallback: "이번 달 안에") }
+      /// 이번 달 안
+      internal static var thisMonthBadge: String { Strings.tr("Localization", "deadline.period.this_month_badge", fallback: "이번 달 안") }
+      /// 올해 안에
+      internal static var thisYear: String { Strings.tr("Localization", "deadline.period.this_year", fallback: "올해 안에") }
+      /// 올해 안
+      internal static var thisYearBadge: String { Strings.tr("Localization", "deadline.period.this_year_badge", fallback: "올해 안") }
+      /// 올해가 지났어요
+      internal static var yearOver: String { Strings.tr("Localization", "deadline.period.year_over", fallback: "올해가 지났어요") }
+    }
+    internal enum Sheet {
+      /// 날짜를 몰라도 괜찮아요. 대략 정해 두면 기간이 끝나기 전에 알려드려요.
+      internal static var description: String { Strings.tr("Localization", "deadline.sheet.description", fallback: "날짜를 몰라도 괜찮아요. 대략 정해 두면 기간이 끝나기 전에 알려드려요.") }
+      /// 날짜 정하기
+      internal static var pickDate: String { Strings.tr("Localization", "deadline.sheet.pick_date", fallback: "날짜 정하기") }
+      /// 달력에서 고르기
+      internal static var pickDateDetail: String { Strings.tr("Localization", "deadline.sheet.pick_date_detail", fallback: "달력에서 고르기") }
+      /// 언젠가
+      internal static var someday: String { Strings.tr("Localization", "deadline.sheet.someday", fallback: "언젠가") }
+      /// 정하지 않을래요
+      internal static var somedayDetail: String { Strings.tr("Localization", "deadline.sheet.someday_detail", fallback: "정하지 않을래요") }
+      /// 언제까지 이루고 싶어요?
+      internal static var title: String { Strings.tr("Localization", "deadline.sheet.title", fallback: "언제까지 이루고 싶어요?") }
+    }
+  }
   internal enum Detail {
     internal enum Calendar {
       /// 캘린더에 추가
@@ -463,6 +515,10 @@ internal enum Strings {
     internal enum Chain {
       /// 지금 이 싶
       internal static var current: String { Strings.tr("Localization", "detail.chain.current", fallback: "지금 이 싶") }
+      /// %1$@ 이뤘어요 · %2$@
+      internal static func finishedFeelingFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.chain.finished_feeling_format", String(describing: p1), String(describing: p2), fallback: "%1$@ 이뤘어요 · %2$@")
+      }
       /// %@ 이뤘어요
       internal static func finishedFormat(_ p1: Any) -> String {
         return Strings.tr("Localization", "detail.chain.finished_format", String(describing: p1), fallback: "%@ 이뤘어요")
@@ -690,6 +746,77 @@ internal enum Strings {
         internal static var completed: String { Strings.tr("Localization", "detail.saving.toast.completed", fallback: "👏 목표 금액을 다 모았어요!") }
       }
     }
+    internal enum SavingPlan {
+      /// ＋ 계획 세우기
+      internal static var add: String { Strings.tr("Localization", "detail.saving_plan.add", fallback: "＋ 계획 세우기") }
+      /// 변경
+      internal static var change: String { Strings.tr("Localization", "detail.saving_plan.change", fallback: "변경") }
+      /// 기한보다 %d일 먼저예요
+      internal static func deadlineEarlierFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.deadline_earlier_format", p1, fallback: "기한보다 %d일 먼저예요")
+      }
+      /// 기한보다 %d일 늦어요
+      internal static func deadlineLaterFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.deadline_later_format", p1, fallback: "기한보다 %d일 늦어요")
+      }
+      /// 기한에 딱 맞춰요
+      internal static var deadlineOnTime: String { Strings.tr("Localization", "detail.saving_plan.deadline_on_time", fallback: "기한에 딱 맞춰요") }
+      /// %1$d번 넣으면 %2$@에 다 모여요
+      internal static func forecastFormat(_ p1: Int, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.forecast_format", p1, String(describing: p2), fallback: "%1$d번 넣으면 %2$@에 다 모여요")
+      }
+      /// %1$@ · %2$@
+      internal static func metaJoinFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.meta_join_format", String(describing: p1), String(describing: p2), fallback: "%1$@ · %2$@")
+      }
+      /// 매달 %1$d일 %2$@씩
+      internal static func monthlyFormat(_ p1: Int, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.monthly_format", p1, String(describing: p2), fallback: "매달 %1$d일 %2$@씩")
+      }
+      /// 다음 넣는 날 %@
+      internal static func nextFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.next_format", String(describing: p1), fallback: "다음 넣는 날 %@")
+      }
+      /// 오늘은 %1$@에 %2$@ 넣는 날이에요
+      internal static func notificationBodyFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.notification_body_format", String(describing: p1), String(describing: p2), fallback: "오늘은 %1$@에 %2$@ 넣는 날이에요")
+      }
+      /// 지금 속도라면 %@쯤 다 모여요
+      internal static func paceFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.pace_format", String(describing: p1), fallback: "지금 속도라면 %@쯤 다 모여요")
+      }
+      /// 적금 계획
+      internal static var title: String { Strings.tr("Localization", "detail.saving_plan.title", fallback: "적금 계획") }
+      /// 매주 %1$@ %2$@씩
+      internal static func weeklyFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.saving_plan.weekly_format", String(describing: p1), String(describing: p2), fallback: "매주 %1$@ %2$@씩")
+      }
+      internal enum Sheet {
+        /// 한 번에 얼마씩
+        internal static var amountLabel: String { Strings.tr("Localization", "detail.saving_plan.sheet.amount_label", fallback: "한 번에 얼마씩") }
+        /// 얼마나 자주
+        internal static var cycleLabel: String { Strings.tr("Localization", "detail.saving_plan.sheet.cycle_label", fallback: "얼마나 자주") }
+        /// 계획 지우기
+        internal static var delete: String { Strings.tr("Localization", "detail.saving_plan.sheet.delete", fallback: "계획 지우기") }
+        /// 다음에 할게요
+        internal static var later: String { Strings.tr("Localization", "detail.saving_plan.sheet.later", fallback: "다음에 할게요") }
+        /// 그 날짜가 없는 달은 마지막 날로 셀게요
+        internal static var monthEndNotice: String { Strings.tr("Localization", "detail.saving_plan.sheet.month_end_notice", fallback: "그 날짜가 없는 달은 마지막 날로 셀게요") }
+        /// 매달
+        internal static var monthly: String { Strings.tr("Localization", "detail.saving_plan.sheet.monthly", fallback: "매달") }
+        /// 넣는 날 오전 11시에 알려드릴게요
+        internal static var notice: String { Strings.tr("Localization", "detail.saving_plan.sheet.notice", fallback: "넣는 날 오전 11시에 알려드릴게요") }
+        /// 계획 세우기
+        internal static var save: String { Strings.tr("Localization", "detail.saving_plan.sheet.save", fallback: "계획 세우기") }
+        /// 적금처럼 넣는 날을 정하면
+        /// 다 모이는 날을 알려줘요
+        internal static var title: String { Strings.tr("Localization", "detail.saving_plan.sheet.title", fallback: "적금처럼 넣는 날을 정하면\n다 모이는 날을 알려줘요") }
+        /// 다 모이는 날을 알려줘요
+        internal static var titleBold: String { Strings.tr("Localization", "detail.saving_plan.sheet.title_bold", fallback: "다 모이는 날을 알려줘요") }
+        /// 매주
+        internal static var weekly: String { Strings.tr("Localization", "detail.saving_plan.sheet.weekly", fallback: "매주") }
+      }
+    }
     internal enum Section {
       /// 열기
       internal static var linkOpen: String { Strings.tr("Localization", "detail.section.link_open", fallback: "열기") }
@@ -777,6 +904,29 @@ internal enum Strings {
       internal static var travel: String { Strings.tr("Localization", "emoji_picker.category.travel", fallback: "여행") }
     }
   }
+  internal enum FinishFeeling {
+    /// 기대보다 좋았어요
+    internal static var better: String { Strings.tr("Localization", "finish_feeling.better", fallback: "기대보다 좋았어요") }
+    /// 딱 기대만큼
+    internal static var same: String { Strings.tr("Localization", "finish_feeling.same", fallback: "딱 기대만큼") }
+    /// %1$@ · “%2$@”
+    internal static func withNoteFormat(_ p1: Any, _ p2: Any) -> String {
+      return Strings.tr("Localization", "finish_feeling.with_note_format", String(describing: p1), String(describing: p2), fallback: "%1$@ · “%2$@”")
+    }
+    /// 기대보다 아쉬웠어요
+    internal static var worse: String { Strings.tr("Localization", "finish_feeling.worse", fallback: "기대보다 아쉬웠어요") }
+    internal enum Button {
+      /// 기대보다
+      /// 좋았어요
+      internal static var better: String { Strings.tr("Localization", "finish_feeling.button.better", fallback: "기대보다\n좋았어요") }
+      /// 딱
+      /// 기대만큼
+      internal static var same: String { Strings.tr("Localization", "finish_feeling.button.same", fallback: "딱\n기대만큼") }
+      /// 기대보다
+      /// 아쉬웠어요
+      internal static var worse: String { Strings.tr("Localization", "finish_feeling.button.worse", fallback: "기대보다\n아쉬웠어요") }
+    }
+  }
   internal enum Finished {
     /// 모였어요!
     internal static var headlineBold: String { Strings.tr("Localization", "finished.headline_bold", fallback: "모였어요!") }
@@ -858,12 +1008,38 @@ internal enum Strings {
       }
     }
     internal enum Empty {
+      /// 기대보다 좋았던 싶이 아직 없어요
+      internal static var betterFiltered: String { Strings.tr("Localization", "finished.empty.better_filtered", fallback: "기대보다 좋았던 싶이 아직 없어요") }
       /// 싶 탭에서 체크하면 여기 모여요
       internal static var description: String { Strings.tr("Localization", "finished.empty.description", fallback: "싶 탭에서 체크하면 여기 모여요") }
       /// 이 카테고리에서 이룬 싶이 아직 없어요
       internal static var filtered: String { Strings.tr("Localization", "finished.empty.filtered", fallback: "이 카테고리에서 이룬 싶이 아직 없어요") }
       /// 아직 이룬 싶이 없어요
       internal static var title: String { Strings.tr("Localization", "finished.empty.title", fallback: "아직 이룬 싶이 없어요") }
+    }
+    internal enum Expectation {
+      /// 기대랑 비교해 본 싶 %d개 기준
+      internal static func captionFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.expectation.caption_format", p1, fallback: "기대랑 비교해 본 싶 %d개 기준")
+      }
+      /// %d개
+      internal static func countFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.expectation.count_format", p1, fallback: "%d개")
+      }
+      /// 모아 보기
+      internal static var more: String { Strings.tr("Localization", "finished.expectation.more", fallback: "모아 보기") }
+      /// 기록 없음
+      internal static var noRecord: String { Strings.tr("Localization", "finished.expectation.no_record", fallback: "기록 없음") }
+      /// %1$@, 기대보다 좋았어요 %2$d/%3$d
+      internal static func rowAccessibilityFormat(_ p1: Any, _ p2: Int, _ p3: Int) -> String {
+        return Strings.tr("Localization", "finished.expectation.row_accessibility_format", String(describing: p1), p2, p3, fallback: "%1$@, 기대보다 좋았어요 %2$d/%3$d")
+      }
+      /// 전체 보기
+      internal static var showAll: String { Strings.tr("Localization", "finished.expectation.show_all", fallback: "전체 보기") }
+      /// 이뤄 보니 %d개가 기대보다 좋았어요
+      internal static func titleFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.expectation.title_format", p1, fallback: "이뤄 보니 %d개가 기대보다 좋았어요")
+      }
     }
     internal enum Filter {
       /// 전체
@@ -879,6 +1055,10 @@ internal enum Strings {
       /// %d일 이룸
       internal static func dayFormat(_ p1: Int) -> String {
         return Strings.tr("Localization", "finished.row.day_format", p1, fallback: "%d일 이룸")
+      }
+      /// %1$@ · %2$@
+      internal static func detailFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "finished.row.detail_format", String(describing: p1), String(describing: p2), fallback: "%1$@ · %2$@")
       }
       /// “%@”
       internal static func noteFormat(_ p1: Any) -> String {
@@ -985,14 +1165,23 @@ internal enum Strings {
       internal static func countFormat(_ p1: Int, _ p2: Int) -> String {
         return Strings.tr("Localization", "home.finish_note.count_format", p1, p2, fallback: "%d/%d")
       }
-      /// 지금 기분을 한 줄로 남겨두면 나중에 다시 볼 수 있어요.
-      internal static var description: String { Strings.tr("Localization", "home.finish_note.description", fallback: "지금 기분을 한 줄로 남겨두면 나중에 다시 볼 수 있어요.") }
+      /// 기대했던 것과 비교하면
+      /// 어땠어요?
+      internal static var feelingTitle: String { Strings.tr("Localization", "home.finish_note.feeling_title", fallback: "기대했던 것과 비교하면\n어땠어요?") }
+      /// 어땠어요?
+      internal static var feelingTitleBold: String { Strings.tr("Localization", "home.finish_note.feeling_title_bold", fallback: "어땠어요?") }
       /// 완료 소감
       internal static var field: String { Strings.tr("Localization", "home.finish_note.field", fallback: "완료 소감") }
+      /// %@ · 이뤘어요!
+      internal static func finishedCaptionFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "home.finish_note.finished_caption_format", String(describing: p1), fallback: "%@ · 이뤘어요!")
+      }
       /// %@ · %@에 씀
       internal static func letterCardFormat(_ p1: Any, _ p2: Any) -> String {
         return Strings.tr("Localization", "home.finish_note.letter_card_format", String(describing: p1), String(describing: p2), fallback: "%@ · %@에 씀")
       }
+      /// 기대했던 것과 비교하면 어땠어요?
+      internal static var letterFeelingQuestion: String { Strings.tr("Localization", "home.finish_note.letter_feeling_question", fallback: "기대했던 것과 비교하면 어땠어요?") }
       /// 이루고 나니 어때요?
       internal static var letterQuestion: String { Strings.tr("Localization", "home.finish_note.letter_question", fallback: "이루고 나니 어때요?") }
       /// 편지를 보냈어요
@@ -1005,19 +1194,14 @@ internal enum Strings {
       /// 오늘의 내가
       /// 편지를 보냈어요
       internal static var letterTitleToday: String { Strings.tr("Localization", "home.finish_note.letter_title_today", fallback: "오늘의 내가\n편지를 보냈어요") }
+      /// 한 줄 소감 (선택)
+      internal static var noteLabel: String { Strings.tr("Localization", "home.finish_note.note_label", fallback: "한 줄 소감 (선택)") }
       /// 예) 생각보다 훨씬 좋았어요!
       internal static var placeholder: String { Strings.tr("Localization", "home.finish_note.placeholder", fallback: "예) 생각보다 훨씬 좋았어요!") }
-      /// 남기기
-      internal static var save: String { Strings.tr("Localization", "home.finish_note.save", fallback: "남기기") }
+      /// 저장할게요
+      internal static var save: String { Strings.tr("Localization", "home.finish_note.save", fallback: "저장할게요") }
       /// 다음에 할게요
       internal static var skip: String { Strings.tr("Localization", "home.finish_note.skip", fallback: "다음에 할게요") }
-      /// 이루고 나니 어때요?
-      internal static var titleBold: String { Strings.tr("Localization", "home.finish_note.title_bold", fallback: "이루고 나니 어때요?") }
-      /// %@,
-      /// 이루고 나니 어때요?
-      internal static func titleFormat(_ p1: Any) -> String {
-        return Strings.tr("Localization", "home.finish_note.title_format", String(describing: p1), fallback: "%@,\n이루고 나니 어때요?")
-      }
     }
     internal enum InProgress {
       /// 하는 중, %d일째

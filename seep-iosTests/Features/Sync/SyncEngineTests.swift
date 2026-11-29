@@ -4,11 +4,12 @@ import XCTest
 
 /// 동기화 v1 (GH-93 R-32 ~ R-39, 설계 §5·§6). 기기 두 대 = 메모리 DB 두 개 + 메모리 서버 하나
 final class SyncEngineTests: XCTestCase {
-    private var server: FakeSyncServer!
-    private var photoServer: FakePhotoServer!
-    private var deviceA: SyncTestDevice!
-    private var deviceB: SyncTestDevice!
-    private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    // 확장 파일(SyncEngineTests+MultiDevice)에서도 쓰므로 private 이 아니다
+    var server: FakeSyncServer!
+    var photoServer: FakePhotoServer!
+    var deviceA: SyncTestDevice!
+    var deviceB: SyncTestDevice!
+    let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -26,7 +27,7 @@ final class SyncEngineTests: XCTestCase {
         super.tearDown()
     }
 
-    private func signInBoth(uid: String = "uid-1") async {
+    func signInBoth(uid: String = "uid-1") async {
         let outcomeA = await deviceA.engine.startSession(uid: uid) { _, _ in }
         let outcomeB = await deviceB.engine.startSession(uid: uid) { _, _ in }
         XCTAssertEqual(outcomeA, .merged)
@@ -93,218 +94,6 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(succeeded.pushed, 1)
         XCTAssertEqual(deviceA.store.pendingCount(), 0)
         XCTAssertNotNil(server.documents[.wish]?["w1"])
-    }
-
-    // MARK: TC-25
-
-    func test_GH93_TC25_A에서만든위시가_B에서받아진다() async throws {
-        // Given
-        await signInBoth()
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "제주", steps: [WishStep(id: "s1", title: "항공권", order: 0)], tags: ["여행", "봄"])).get()
-        await deviceA.engine.sync(trigger: .manual)
-
-        // When
-        let report = await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        let wish = deviceB.repository.fetchWish(id: "w1")
-        XCTAssertEqual(wish?.title, "제주")
-        XCTAssertEqual(wish?.steps.map(\.title), ["항공권"])
-        XCTAssertEqual(wish?.tags, ["여행", "봄"])
-        XCTAssertEqual(report.changedWishIds, ["w1"])
-        XCTAssertEqual(deviceB.widgetReloadCount, 1)
-    }
-
-    // MARK: TC-26
-
-    func test_GH93_TC26_두기기에서같은위시를고치면_나중에고친쪽이이긴다() async throws {
-        // Given
-        await signInBoth()
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "제주")).get()
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // When: A 가 먼저, B 가 나중에 고친다(오프라인), 그다음 A·B 순으로 올린다
-        deviceA.tick(60)
-        var fromA = try XCTUnwrap(deviceA.repository.fetchWish(id: "w1"))
-        fromA.title = "A 제목"
-        _ = try deviceA.repository.updateWish(fromA).get()
-        deviceB.tick(120)
-        var fromB = try XCTUnwrap(deviceB.repository.fetchWish(id: "w1"))
-        fromB.title = "B 제목"
-        _ = try deviceB.repository.updateWish(fromB).get()
-        await deviceB.engine.sync(trigger: .manual)
-        await deviceA.engine.sync(trigger: .manual) // A 의 옛 값이 서버의 B 값을 덮는다
-        await deviceB.engine.sync(trigger: .manual) // B 는 받은 옛 값보다 자기 값이 새것이라 다시 올릴 줄을 쌓는다
-        await deviceB.engine.sync(trigger: .localChange)
-
-        // Then: 두 기기 모두 나중에 고친 B 값으로 맞춰진다
-        await deviceA.engine.sync(trigger: .manual)
-        XCTAssertEqual(deviceA.repository.fetchWish(id: "w1")?.title, "B 제목")
-        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.title, "B 제목")
-    }
-
-    // MARK: TC-27
-
-    func test_GH93_TC27_한쪽이지우고다른쪽이나중에고쳐도_삭제가이긴다() async throws {
-        // Given
-        await signInBoth()
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "제주")).get()
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // When: A 가 지우고, B 가 더 나중에 고친다
-        deviceA.tick(60)
-        deviceA.repository.deleteWish(id: "w1")
-        deviceB.tick(600)
-        var fromB = try XCTUnwrap(deviceB.repository.fetchWish(id: "w1"))
-        fromB.title = "고침"
-        _ = try deviceB.repository.updateWish(fromB).get()
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual) // B 의 고친 값이 서버의 삭제 표시를 덮는다
-        await deviceA.engine.sync(trigger: .manual) // A 는 지운 줄이 서버에 살아 있으면 삭제를 다시 올릴 줄을 쌓는다
-        await deviceA.engine.sync(trigger: .localChange)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        XCTAssertNil(deviceA.repository.fetchWish(id: "w1"))
-        XCTAssertNil(deviceB.repository.fetchWish(id: "w1"))
-        XCTAssertFalse(server.documents[.wish]?["w1"]?.fields["deletedAt"]?.isNull ?? true)
-    }
-
-    // MARK: TC-28
-
-    func test_GH93_TC28_받아서적용한줄은_다시올리지않는다() async throws {
-        // Given
-        await signInBoth()
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "제주")).get()
-        await deviceA.engine.sync(trigger: .manual)
-        let pushesBefore = server.pushCallCount
-
-        // When
-        await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        XCTAssertEqual(deviceB.store.pendingCount(), 0)
-        let again = await deviceB.engine.sync(trigger: .manual)
-        XCTAssertEqual(again.pushed, 0)
-        XCTAssertEqual(server.pushCallCount, pushesBefore)
-    }
-
-    // MARK: TC-29
-
-    func test_GH93_TC29_하위줄이부모보다먼저와도_다음사이클에적용된다() async throws {
-        // Given: 서버에 단계만 먼저 있다
-        await signInBoth()
-        let stepFields: [String: SyncValue] = [
-            "wishId": .text("w9"), "title": .text("항공권"), "isDone": .integer(0), "order": .integer(0),
-            "updatedAt": .double(800_000_100), "deletedAt": .null
-        ]
-        server.put(.wishStep, id: "s9", fields: stepFields)
-        let first = await deviceB.engine.sync(trigger: .manual)
-        XCTAssertNil(first.failedStage)
-        XCTAssertNil(deviceB.repository.fetchWish(id: "w9"))
-
-        // When: 부모 위시가 나중에 온다
-        _ = try deviceA.repository.addWish(Wish(id: "w9", title: "오사카")).get()
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        XCTAssertEqual(deviceB.repository.fetchWish(id: "w9")?.steps.map(\.id), ["s9"])
-    }
-
-    // MARK: TC-30
-
-    func test_GH93_TC30_비회원위시가있는기기에서처음로그인하면_로컬과서버위시가합쳐진다() async throws {
-        // Given: A 는 로그인해서 올려 두었고, B 에는 비회원으로 적은 위시가 있다
-        _ = try deviceA.repository.addWish(Wish(id: "from-a", title: "A 위시")).get()
-        _ = await deviceA.engine.startSession(uid: "uid-1") { _, _ in }
-        _ = try deviceB.repository.addWish(Wish(id: "from-b", title: "B 위시")).get()
-
-        // When
-        var progress: [Int] = []
-        let outcome = await deviceB.engine.startSession(uid: "uid-1") { done, _ in progress.append(done) }
-
-        // Then
-        XCTAssertEqual(outcome, .merged)
-        XCTAssertNotNil(deviceB.repository.fetchWish(id: "from-a"))
-        XCTAssertNotNil(deviceB.repository.fetchWish(id: "from-b"))
-        XCTAssertNotNil(server.documents[.wish]?["from-b"])
-        XCTAssertEqual(progress.last, 1)
-        await deviceA.engine.sync(trigger: .manual)
-        XCTAssertNotNil(deviceA.repository.fetchWish(id: "from-b"))
-    }
-
-    // MARK: TC-31
-
-    func test_GH93_TC31_다른계정위시가남은기기에서로그인하면_합치지않는다() async throws {
-        // Given: uid-1 로 쓰다가 "남기기"로 로그아웃
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "1번 계정 위시")).get()
-        _ = await deviceA.engine.startSession(uid: "uid-1") { _, _ in }
-        await deviceA.engine.endSession(unbindDevice: false, flushPending: true)
-        let pushesBefore = server.pushCallCount
-
-        // When
-        let outcome = await deviceA.engine.startSession(uid: "uid-2") { _, _ in }
-
-        // Then
-        XCTAssertEqual(outcome, .accountMismatch)
-        XCTAssertEqual(server.pushCallCount, pushesBefore)
-
-        // 같은 계정으로 돌아오면 합친다 (S7')
-        let sameAccount = await deviceA.engine.startSession(uid: "uid-1") { _, _ in }
-        XCTAssertEqual(sameAccount, .merged)
-    }
-
-    // MARK: TC-32
-
-    func test_GH93_TC32_받은위시의알림은다시예약되고_삭제완료된위시알림은취소된다() async throws {
-        // Given
-        await signInBoth()
-        let notification = SeepNotification(type: .targetDay, time: start)
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "제주", endDate: start.addingTimeInterval(86_400 * 10), notifications: [notification])).get()
-        await deviceA.engine.sync(trigger: .manual)
-
-        // When: 받으면 예약
-        await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        XCTAssertEqual(deviceB.notifications.reservedWishes.map(\.id), ["w1"])
-
-        // When: A 가 지운 것을 받으면 취소
-        deviceA.tick(60)
-        deviceA.repository.deleteWish(id: "w1")
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        XCTAssertEqual(deviceB.notifications.cancelledWishes.map(\.id), ["w1"])
-        XCTAssertEqual(deviceB.notifications.reservedWishes.count, 1)
-    }
-
-    // MARK: TC-33
-
-    func test_GH93_TC33_고정과내순서도_다른기기에반영된다() async throws {
-        // Given
-        await signInBoth()
-        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "하나")).get()
-        _ = try deviceA.repository.addWish(Wish(id: "w2", title: "둘")).get()
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // When
-        deviceA.tick(60)
-        _ = try deviceA.repository.updatePin(wishId: "w2", isPinned: true).get()
-        _ = try deviceA.repository.moveWish(wishId: "w1", orderedIds: ["w2", "w1"]).get()
-        await deviceA.engine.sync(trigger: .manual)
-        await deviceB.engine.sync(trigger: .manual)
-
-        // Then
-        let a1 = try XCTUnwrap(deviceA.repository.fetchWish(id: "w1"))
-        let b1 = try XCTUnwrap(deviceB.repository.fetchWish(id: "w1"))
-        XCTAssertNotNil(deviceB.repository.fetchWish(id: "w2")?.pinnedAt)
-        XCTAssertEqual(b1.manualOrder, a1.manualOrder)
     }
 
     // MARK: GH-146 TC-12
@@ -410,6 +199,156 @@ final class SyncEngineTests: XCTestCase {
 
         // Then
         XCTAssertNil(deviceB.repository.fetchWish(id: "w1")?.startedAt)
+    }
+
+    // MARK: GH-139 TC14
+
+    func test_GH139_TC14_A에서좋았어요를고르고동기화하면_B에서같은값이고_모아보기집계가A와같다() async throws {
+        // Given: 같은 계정의 A·B에 이룬 싶 셋
+        await signInBoth()
+        for id in ["w1", "w2", "w3"] {
+            let wish = try deviceA.repository.addWish(Wish(id: id, title: id)).get()
+            _ = try deviceA.repository.finishWish(wish: wish).get()
+        }
+        _ = try deviceA.repository.updateFinishNote(wishId: "w2", note: "", feeling: .same).get()
+        _ = try deviceA.repository.updateFinishNote(wishId: "w3", note: "무난", feeling: .worse).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // When: A에서 이룬 순간 "좋았어요"를 고르고 동기화
+        deviceA.tick(60)
+        _ = try deviceA.repository.updateFinishNote(wishId: "w1", note: "최고", feeling: .better).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.finishFeeling, .better)
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.finishNote, "최고")
+        XCTAssertEqual(server.documents[.wish]?["w1"]?.fields["finishFeeling"], .text("better"))
+        let summaryA = ExpectationSummary.make(finishedWishes: deviceA.repository.fetchAllFinishedWishes())
+        let summaryB = ExpectationSummary.make(finishedWishes: deviceB.repository.fetchAllFinishedWishes())
+        XCTAssertNotNil(summaryB)
+        XCTAssertEqual(summaryB, summaryA)
+        XCTAssertEqual(summaryB?.betterCount, 1)
+    }
+
+    func test_GH139_TC20_구버전앱이완료를취소해서버에옛답이남으면_받은기기가비우고서버에서도지운다() async throws {
+        // Given: A에서 좋았어요로 이룬 싶
+        await signInBoth()
+        let wish = try deviceA.repository.addWish(Wish(id: "w1", title: "라멘")).get()
+        _ = try deviceA.repository.finishWish(wish: wish).get()
+        _ = try deviceA.repository.updateFinishNote(wishId: "w1", note: "", feeling: .better).get()
+        await deviceA.engine.sync(trigger: .manual)
+
+        // When: v13 전 앱이 완료를 취소해 올린다 — 모르는 finishFeeling 은 보내지 않아 서버에 그대로 남는다
+        var fields = try XCTUnwrap(server.documents[.wish]?["w1"]?.fields)
+        fields["isSuccess"] = .integer(0)
+        fields["finishDate"] = .null
+        fields["finishNote"] = .text("")
+        fields["updatedAt"] = .double(900_000_000)
+        server.put(.wish, id: "w1", fields: fields)
+        await deviceB.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then: 받은 기기는 비우고, 다시 올려 서버의 옛 답도 지운다
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.isSuccess, false)
+        XCTAssertNil(deviceB.repository.fetchWish(id: "w1")?.finishFeeling)
+        XCTAssertEqual(server.documents[.wish]?["w1"]?.fields["finishFeeling"], .text(""))
+        XCTAssertEqual(server.documents[.wish]?["w1"]?.fields["updatedAt"], .double(900_000_000))
+    }
+
+    // MARK: GH-118 TC13
+
+    func test_GH118_TC13_A에서기한을올해안에로정하고동기화하면_B에서같은종류와마감_뱃지_알림설정으로보인다() async throws {
+        // Given
+        await signInBoth()
+        _ = try deviceA.repository.addWish(Wish(id: "w1", title: "서핑", notifications: [])).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // When: A에서 올해 안에로 정하고 알림을 단다
+        deviceA.tick(60)
+        let end = (Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 31)) ?? start).endOfDay
+        let original = try XCTUnwrap(deviceA.repository.fetchWish(id: "w1"))
+        var edited = original
+        edited.endDate = end
+        edited.deadlineKind = .year
+        edited.notifications = [SeepNotification(id: "n1", type: .weekAgo, time: Date(timeIntervalSinceReferenceDate: 0))]
+        _ = try deviceA.repository.updateWish(edited).get()
+        await deviceA.engine.sync(trigger: .manual)
+        let report = await deviceB.engine.sync(trigger: .manual)
+
+        // Then
+        let wishA = try XCTUnwrap(deviceA.repository.fetchWish(id: "w1"))
+        let wishB = try XCTUnwrap(deviceB.repository.fetchWish(id: "w1"))
+        XCTAssertEqual(wishB.deadlineKind, .year)
+        XCTAssertEqual(wishB.endDate, end)
+        XCTAssertEqual(wishB.notifications.map(\.id), wishA.notifications.map(\.id))
+        let today = end.addingTimeInterval(-86_400 * 40)
+        XCTAssertEqual(DdayBadgeStyle(wish: wishB, today: today), DdayBadgeStyle(wish: wishA, today: today))
+        // 받은 기기는 바뀐 위시의 알림을 다시 예약한다(받기 후처리, 설계 §6.1)
+        XCTAssertEqual(report.changedWishIds, ["w1"])
+
+        // When: A에서 기한을 없앤다
+        deviceA.tick(60)
+        _ = try deviceA.repository.updateDeadline(wishId: "w1", endDate: nil, kind: .year).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.deadlineKind, .date)
+        XCTAssertNil(deviceB.repository.fetchWish(id: "w1")?.endDate)
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.notifications, [])
+    }
+
+    // MARK: GH-121 TC11
+
+    func test_GH121_TC11_A에서적금계획을정하고동기화하면_B에서같은계획과다모이는날이보이고_넣는날알림이다시예약된다() async throws {
+        // Given
+        await signInBoth()
+        _ = try deviceA.repository.addWish(Wish(id: "w1", category: .wantToGet, title: "에어팟", targetAmount: 359_000)).get()
+        _ = try deviceA.repository.addSaving(wishId: "w1", amount: 150_000).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+        let reservedBefore = deviceB.notifications.reservedWishes.count
+
+        // When
+        deviceA.tick(60)
+        let plan = try XCTUnwrap(SavingPlan(cycle: .weekly, day: 6, amount: 30_000))
+        _ = try deviceA.repository.updateSavingPlan(wishId: "w1", plan: plan).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then: 계획 값·다 모이는 날이 같다
+        let wishA = try XCTUnwrap(deviceA.repository.fetchWish(id: "w1"))
+        let wishB = try XCTUnwrap(deviceB.repository.fetchWish(id: "w1"))
+        XCTAssertEqual(wishB.savingPlan, plan)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+        let today = start.addingTimeInterval(86_400)
+        let forecast: (Wish) -> SavingPlanForecast? = { wish in
+            let progress = WishSavingProgress(targetAmount: wish.targetAmount, savings: wish.savings)
+            return wish.savingPlan.flatMap {
+                SavingPlanForecast(plan: $0, remainingAmount: progress?.remainingAmount ?? 0, deadline: nil, now: today, calendar: calendar)
+            }
+        }
+        XCTAssertNotNil(forecast(wishB))
+        XCTAssertEqual(forecast(wishB), forecast(wishA))
+
+        // Then: B 는 받은 위시로 알림을 다시 예약한다(계획 알림은 reserveNotifications 안에서 맞춘다)
+        let reserved = deviceB.notifications.reservedWishes.dropFirst(reservedBefore)
+        XCTAssertEqual(reserved.filter { $0.id == "w1" }.map(\.savingPlan), [plan])
+        XCTAssertTrue(reserved.filter { $0.id == "w1" }.allSatisfy(SavingPlanNotification.isActive))
+
+        // When: A 에서 계획을 지운다
+        deviceA.tick(60)
+        _ = try deviceA.repository.updateSavingPlan(wishId: "w1", plan: nil).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then
+        XCTAssertNil(deviceB.repository.fetchWish(id: "w1")?.savingPlan)
+        XCTAssertEqual(deviceB.notifications.reservedWishes.last?.savingPlan, nil)
     }
 
     // MARK: GH-126 TC13

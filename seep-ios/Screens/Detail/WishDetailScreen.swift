@@ -57,6 +57,7 @@ private struct WishDetailContent: View {
     @State private var sharingWish: SharingWish?
     @State private var errorMessage: String?
     @State private var savingInput: SavingInputViewModel?
+    @State private var savingPlanInput: SavingPlanInputViewModel?
     @State private var deletingSavingId: String?
     @State private var isAddAgainAlertPresented = false
     @State private var isCalendarDeniedAlertPresented = false
@@ -157,6 +158,9 @@ private struct WishDetailContent: View {
         .seepSheet(item: $savingInput) { inputViewModel in
             SavingInputSheet(viewModel: inputViewModel)
         }
+        .seepSheet(item: $savingPlanInput) { inputViewModel in
+            SavingPlanInputSheet(viewModel: inputViewModel)
+        }
         .seepSheet(isPresented: $isPlaceSearchPresented, detent: .large) {
             PlaceSearchSheet { place in
                 viewModel.place?.send(.selectPlace(place))
@@ -218,6 +222,14 @@ private struct WishDetailContent: View {
                 )
                 .padding(.top, 20)
             }
+            if let deadlineOver = viewModel.state.deadlineOver {
+                DetailDeadlineOverCard(
+                    card: deadlineOver,
+                    onPostpone: { viewModel.send(.tapPostponeDeadline) },
+                    onClear: { viewModel.send(.tapClearDeadline) }
+                )
+                .padding(.top, 20)
+            }
             if sections.contains(.memo), let memo = summary.memo {
                 DocumentBody(text: memo)
                     .padding(.top, Layout.bodySpacing)
@@ -265,9 +277,13 @@ private struct WishDetailContent: View {
                     actionTitle: Strings.Detail.Section.savingsAdd,
                     action: { savings.send(.tapAdd) }
                 ) {
-                    DetailSavingsBody(progress: progress, savings: savings.state.savings) {
-                        savings.send(.tapDelete(savingId: $0))
-                    }
+                    DetailSavingsBody(
+                        progress: progress,
+                        savings: savings.state.savings,
+                        planRow: savings.state.planRow,
+                        onPlan: { savings.send(.tapPlan) },
+                        onDelete: { savings.send(.tapDelete(savingId: $0)) }
+                    )
                 }
             }
         case .link:
@@ -349,6 +365,8 @@ private struct WishDetailContent: View {
                 // 상세를 떠난 뒤 눌렀으면 홈은 onAppear 가 다시 오지 않는다. '하는 중' 칩·n일째를 다시 읽게 한다
                 router?.wishesDidChange()
             }
+        case .toast(let message):
+            toastCenter?.show(message)
         case .close:
             // 아이패드 상세 열은 쌓인 화면이 아니라 열을 비운다 (GH-99 R-5)
             if isPadDetailPane {
@@ -374,6 +392,8 @@ private struct WishDetailContent: View {
         switch route {
         case .savingInput(let inputViewModel):
             savingInput = inputViewModel
+        case .savingPlanInput(let inputViewModel):
+            savingPlanInput = inputViewModel
         case .deleteAlert(let savingId):
             deletingSavingId = savingId
         case .errorAlert(let message):
