@@ -405,4 +405,59 @@ final class WishDetailFeatureTests: ViewModelTestCase {
         }
         XCTAssertEqual(pushed.steps, checked)
     }
+
+    // MARK: GH-171 TC1·TC2 제자리 수정
+
+    func test_GH171_TC1_수정중에_수정을또누르면_편집Route가다시나오지않고_로그도1건이다() {
+        // Given 수정을 눌러 편집기가 떴다
+        let viewModel = makeViewModel(wish: makeWish(), mode: .fromHome)
+        viewModel.send(.tapEdit)
+        viewModel.send(.routeHandled)
+
+        // When 편집 중에 "수정"이 또 온다(바꾸는 동안 남은 버튼)
+        viewModel.send(.tapEdit)
+
+        // Then 고치던 편집기를 새로 만들지 않는다
+        XCTAssertTrue(viewModel.state.isEditing)
+        XCTAssertNil(viewModel.route)
+        XCTAssertEqual(clickEvents(objectId: .detailEdit).count, 1)
+    }
+
+    func test_GH171_TC2_수정을저장하고나면_다시수정을열수있다() {
+        // Given
+        let viewModel = makeViewModel(wish: makeWish(), mode: .fromHome)
+        viewModel.send(.tapEdit)
+        viewModel.send(.routeHandled)
+        var saved = makeWish()
+        saved.title = "에어팟 맥스"
+
+        // When
+        viewModel.send(.editFinished(saved))
+        viewModel.send(.tapEdit)
+
+        // Then
+        guard case .edit(let pushed) = viewModel.route else {
+            return XCTFail("수정 화면 Route 가 없다")
+        }
+        XCTAssertEqual(pushed.title, "에어팟 맥스")
+        XCTAssertTrue(viewModel.state.isEditing)
+    }
+
+    func test_GH171_TC2_수정을취소하거나버리고나면_다시수정을열수있다() {
+        // Given
+        let viewModel = makeViewModel(wish: makeWish(), mode: .fromHome)
+        viewModel.send(.tapEdit)
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.editCancelled)
+
+        // Then
+        XCTAssertFalse(viewModel.state.isEditing)
+        viewModel.send(.tapEdit)
+        guard case .edit = viewModel.route else {
+            return XCTFail("수정 화면 Route 가 없다")
+        }
+        XCTAssertEqual(clickEvents(objectId: .detailEdit).count, 2)
+    }
 }

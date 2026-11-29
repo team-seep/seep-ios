@@ -23,6 +23,8 @@ final class WishFormViewModel {
     private var linkPreviewTask: Task<Void, Never>?
     /// 고른 사진을 파일로 쓰는 중. 두 번 눌러 위시가 두 개 생기지 않게 한다
     private var isSaving = false
+    /// 끝냈다(.finish 를 보냈다). 편집기가 키보드·확인창이 내려가길 기다리는 동안 저장·닫기를 또 눌러도 무시한다 (GH-171)
+    private var hasFinished = false
     /// 열었을 때의 입력값. 닫을 때 바뀐 게 있는지 본다 (GH-70 R-18)
     private var initialDraft: WishFormDraft?
     /// 이름은 있는데 이 기기에 파일이 아직 없는 사진(다른 기기에서 붙여 내려받기 전, GH-93 R-41).
@@ -292,21 +294,24 @@ final class WishFormViewModel {
         case .selectRecentTag(let tag):
             addTag(tag)
         case .tapSave:
+            guard !hasFinished else { return }
             save()
         case .tapClose:
+            // 고른 사진을 쓰는 중이면 곧 저장으로 끝난다. 그사이 닫기·버리기는 받지 않는다
+            guard !hasFinished, !isSaving else { return }
             guard !hasChanges else {
                 route = .confirmDiscard
                 return
             }
-            linkPreviewTask?.cancel()
-            route = .finish(nil)
+            finish(nil)
         case .confirmDiscard:
+            guard !hasFinished, !isSaving else { return }
             sendClickLog(objectType: .button, objectId: .discardWrite)
-            linkPreviewTask?.cancel()
-            route = .finish(nil)
+            finish(nil)
         case .dismissSheet:
             // 태그 시트를 '확인'·끌어내리기로 닫으면 치다 만 직접 입력도 태그로 넣는다 (GH-136 R-2)
-            if state.sheet == .hashtag {
+            // 끝난 뒤 편집기가 시트를 닫을 때는 저장한 값과 어긋나지 않게 넣지 않는다 (GH-171)
+            if state.sheet == .hashtag, !hasFinished {
                 commitCustomTagInput()
             }
             // 언제까지 시트에서 아무것도 고르지 않고 닫으면 열 때 임시로 켠 기한을 되돌린다 (GH-118 R-3)
@@ -752,6 +757,8 @@ final class WishFormViewModel {
     }
 
     private func save() {
+        // 고른 사진을 쓰는 중에 또 누르면 아무것도 바꾸지 않는다
+        guard !isSaving else { return }
         // 시트를 거치지 않고 저장해도 치다 만 태그를 잃지 않게 넣는다 (GH-136 R-2)
         commitCustomTagInput()
         var hasError = false
@@ -764,7 +771,10 @@ final class WishFormViewModel {
             hasError = true
         }
         // 링크 형식 안내는 링크 칸이 이미 보여준다 (GH-29 R-2)
-        guard !hasError, !state.link.blocksSave(category: state.category), !isSaving else { return }
+        guard !hasError, !state.link.blocksSave(category: state.category) else {
+            route = .dismissKeyboard
+            return
+        }
 
         let wishId: String
         switch config.mode {
@@ -813,8 +823,14 @@ final class WishFormViewModel {
            !original.photoFileName.isEmpty, original.photoFileName != saved.photoFileName {
             dependency.photoStorage.deletePhoto(fileName: original.photoFileName)
         }
+        finish(saved)
+    }
+
+    private func finish(_ wish: Wish?) {
+        guard !hasFinished else { return }
+        hasFinished = true
         linkPreviewTask?.cancel()
-        route = .finish(saved)
+        route = .finish(wish)
     }
 
     /// 편지 저장 값. 이번에 봉인한 편지는 저장 시각이 봉인일이다 (GH-61 R-11)

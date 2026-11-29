@@ -16,6 +16,8 @@ final class MockWishPhotoStorage: WishPhotoStorage {
 
     /// true 면 완료 콜백을 바로 부르지 않고 쌓아 둔다. `finishPendingSaves()`로 부른다 (저장 중에 화면이 닫히는 경우)
     var defersSaveCompletion = false
+    /// true 면 `completePendingSave()`를 부를 때까지 끝내지 않는다(파일 쓰는 중 상태를 만든다, GH-171)
+    var defersSavePhoto = false
     private var pendingSaveCompletions: [() -> Void] = []
 
     func savePhoto(imageData: Data, wishId: String, completion: @escaping (Result<String, WishPhotoStorageError>) -> Void) {
@@ -27,7 +29,7 @@ final class MockWishPhotoStorage: WishPhotoStorage {
             }
             completion(result)
         }
-        if defersSaveCompletion {
+        if defersSaveCompletion || defersSavePhoto {
             pendingSaveCompletions.append(finish)
         } else {
             finish()
@@ -38,6 +40,10 @@ final class MockWishPhotoStorage: WishPhotoStorage {
         let completions = pendingSaveCompletions
         pendingSaveCompletions = []
         completions.forEach { $0() }
+    }
+
+    func completePendingSave() {
+        finishPendingSaves()
     }
 
     func photoURL(fileName: String) -> URL? {
