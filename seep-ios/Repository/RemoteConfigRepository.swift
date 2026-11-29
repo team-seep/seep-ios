@@ -48,18 +48,36 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
     }
     
     func fetchYearReviewPeriod() -> YearReviewPeriod? {
+        #if DEBUG
+        // 개발 빌드에서 기간 밖에도 확인하려면 실행 인자 `-year_review_period '{"enabled":true,…}'` (GH-166 TC-19 확인용)
+        if let override = Self.launchArgument(Constant.yearReviewPeriodKey) {
+            return YearReviewPeriod.parse(override)
+        }
+        #endif
         return YearReviewPeriod.parse(instance[Constant.yearReviewPeriodKey].stringValue)
     }
 
     func fetchNewYearChallenge() -> NewYearChallenge? {
         #if DEBUG
         // 개발 빌드에서 콘솔 값 없이 확인하려면 실행 인자 `-newyear_challenge '{"enabled":true,…}'`
-        if let override = UserDefaults.standard.string(forKey: Constant.newYearChallengeKey) {
+        if let override = Self.launchArgument(Constant.newYearChallengeKey) {
             return NewYearChallenge.parse(override)
         }
         #endif
         return NewYearChallenge.parse(instance[Constant.newYearChallengeKey].stringValue)
     }
+
+    #if DEBUG
+    /// 실행 인자 `-{key} {값}`의 값, 없으면 `defaults write … {key} -string {값}`으로 넣은 값(링크로 냉시작할 때).
+    /// `{`로 시작하는 JSON 실행 인자는 UserDefaults 가 plist 로 읽어 버려 인자를 그대로 본다
+    private static func launchArgument(_ key: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-\(key)"), arguments.indices.contains(index + 1) {
+            return arguments[index + 1]
+        }
+        return UserDefaults.standard.string(forKey: key)
+    }
+    #endif
 
     func fetchLegacyRealmReimportToken() -> String {
         instance[Constant.legacyRealmReimportTokenKey].stringValue.trimmingCharacters(in: .whitespacesAndNewlines)

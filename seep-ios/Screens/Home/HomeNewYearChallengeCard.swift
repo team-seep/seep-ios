@@ -27,7 +27,10 @@ struct HomeNewYearChallengeCardView: View {
                             Text(verbatim: Strings.Challenge.Newyear.Card.captionFormat(DisplayDate.monthDay(endDate)))
                                 .font(.appleMedium(size: 12))
                                 .foregroundStyle(Assets.Images.newyearCaption.swiftUIColor)
-                                .lineLimit(1)
+                                // 영어처럼 긴 언어는 날짜가 잘리지 않게 두 줄까지 (TC-18)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.9)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         if card.isCompleted {
                             Text(verbatim: Strings.Challenge.Newyear.Card.completedFormat(card.goal))
