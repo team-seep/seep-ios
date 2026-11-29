@@ -41,7 +41,8 @@ extension NewYearChallengeViewModel {
 
     enum Route: Equatable {
         case write(Category)
-        case toast(String)
+        /// 예시를 담았다. 토스트를 띄우고 다른 화면(아이패드 목록·사이드바 개수)에 위시가 바뀌었다고 알린다
+        case templateAdded(toast: String)
         case errorAlert(message: String)
     }
 
@@ -175,7 +176,7 @@ final class NewYearChallengeViewModel {
         switch dependency.wishRepository.addWish(wish) {
         case .success:
             sendClickLog(objectId: .addChallengeTemplate, extraParameters: [.category: template.category.rawValue])
-            route = .toast(Strings.Challenge.Newyear.Toast.added)
+            route = .templateAdded(toast: Strings.Challenge.Newyear.Toast.added)
             reload()
         case .failure(let error):
             route = .errorAlert(message: error.localizedDescription)

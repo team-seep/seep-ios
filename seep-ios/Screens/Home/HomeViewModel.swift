@@ -872,7 +872,8 @@ extension HomeViewModel {
     }
 
     private func sendNewYearChallengeImpressionIfNeeded() {
-        guard !didSendNewYearChallengeImpression else { return }
+        // 챌린지 화면이 홈 위에 쌓여 있는 동안(직접 적기 저장 등으로 다시 읽을 때)은 카드가 안 보인다
+        guard !didSendNewYearChallengeImpression, dependency.router?.wishPath.isEmpty ?? true else { return }
         didSendNewYearChallengeImpression = true
         dependency.logManager.sendEvent(event: ImpressionEvent(
             screen: screenName,

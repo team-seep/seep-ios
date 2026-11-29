@@ -191,8 +191,9 @@ struct NewYearChallengeScreen: View {
         switch route {
         case .write(let category):
             router.openWriteKeepingCurrentScreen(category: category)
-        case .toast(let message):
+        case .templateAdded(let message):
             toastCenter.show(message)
+            router.wishesDidChange()
         case .errorAlert(let message):
             errorMessage = message
         }

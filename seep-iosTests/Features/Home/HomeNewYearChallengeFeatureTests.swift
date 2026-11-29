@@ -211,3 +211,27 @@ final class HomeNewYearChallengeFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(clicks.first?.parameters["object_type"] as? String, "button")
     }
 }
+
+extension HomeNewYearChallengeFeatureTests {
+    func test_GH166_TC21_챌린지화면이홈위에쌓여있을때_다시읽어도_노출을보내지않는다() {
+        // Given: 카드를 눌러 챌린지 화면으로 갔다
+        let sut = makeViewModelForStack()
+        sut.send(.onAppear)
+        sut.send(.tapNewYearChallengeCard)
+
+        // When: 직접 적기 저장으로 홈이 다시 읽는다
+        sut.send(.onAppear)
+
+        // Then
+        let impressions = logManager.sentEvents.filter { $0.name == .impression && objectId($0) == "newyear_challenge_card" }
+        XCTAssertEqual(impressions.count, 1)
+    }
+
+    private func makeViewModelForStack() -> HomeViewModel {
+        makeSut(
+            now: { NewYearChallengeFixture.inPeriod },
+            calendar: NewYearChallengeFixture.calendar,
+            remoteConfigRepository: StubRemoteConfigRepository(period: nil, newYearChallenge: NewYearChallengeFixture.challenge)
+        )
+    }
+}

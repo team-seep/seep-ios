@@ -58,7 +58,7 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         XCTAssertEqual(added.createdAt, now)
         XCTAssertEqual(sut.state.displayCount, 1)
         XCTAssertEqual(sut.state.rows.first(where: { $0.id == row.id })?.isAdded, true)
-        XCTAssertEqual(sut.route, .toast(Strings.Challenge.Newyear.Toast.added))
+        XCTAssertEqual(sut.route, .templateAdded(toast: Strings.Challenge.Newyear.Toast.added))
     }
 
     // MARK: GH-166 TC7

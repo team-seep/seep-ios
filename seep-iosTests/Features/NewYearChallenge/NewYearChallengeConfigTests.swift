@@ -122,3 +122,24 @@ final class NewYearChallengeConfigTests: XCTestCase {
         XCTAssertTrue(progress.isCompleted)
     }
 }
+
+/// 기기 달력이 그레고리력이 아니어도 설정 날짜(그레고리력)로 판정한다 (GH-166 독립 리뷰)
+final class NewYearChallengeCalendarTests: XCTestCase {
+    func test_GH166_TC2_불교력·일본연호기기에서도_기간판정과진행도범위가_그레고리력기준이다() throws {
+        for identifier in [Calendar.Identifier.buddhist, .japanese] {
+            // Given
+            var calendar = Calendar(identifier: identifier)
+            calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+            let challenge = NewYearChallengeFixture.challenge
+
+            // When
+            let range = try XCTUnwrap(challenge.dateRange(calendar: calendar))
+
+            // Then
+            XCTAssertTrue(challenge.isActive(now: NewYearChallengeFixture.inPeriod, calendar: calendar), "\(identifier)")
+            XCTAssertFalse(challenge.isActive(now: NewYearChallengeFixture.date(2027, 1, 16), calendar: calendar), "\(identifier)")
+            XCTAssertEqual(range.from, NewYearChallengeFixture.date(2026, 12, 26, hour: 0))
+            XCTAssertEqual(range.to, NewYearChallengeFixture.date(2027, 1, 16, hour: 0))
+        }
+    }
+}

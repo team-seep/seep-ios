@@ -30,9 +30,9 @@ struct NewYearChallenge: Equatable {
             (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
         }
 
-        /// 기기 달력의 그날 00:00
+        /// 그날 00:00(받은 달력의 시간대). 설정 날짜는 그레고리력이라 기기 달력이 불교력·일본 연호여도 그레고리력으로 만든다
         func startOfDay(calendar: Calendar) -> Date? {
-            calendar.date(from: DateComponents(year: year, month: month, day: day))
+            NewYearChallenge.gregorian(like: calendar).date(from: DateComponents(year: year, month: month, day: day))
         }
     }
 
@@ -65,9 +65,16 @@ struct NewYearChallenge: Equatable {
     /// 챌린지가 겨냥하는 해. 해를 넘겨 끝나는 기간이라 끝나는 해다 ("2027년에 하고 싶은 것")
     var targetYear: Int { end.year }
 
+    /// 설정 날짜(그레고리력)와 비교할 달력. 기기 시간대는 그대로 쓴다
+    static func gregorian(like calendar: Calendar) -> Calendar {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian
+    }
+
     /// 오늘(기기 로컬 날짜)이 기간 안이고 켜져 있는지 (R-1)
     func isActive(now: Date, calendar: Calendar) -> Bool {
-        let components = calendar.dateComponents([.year, .month, .day], from: now)
+        let components = Self.gregorian(like: calendar).dateComponents([.year, .month, .day], from: now)
         guard isEnabled,
               let year = components.year,
               let month = components.month,
@@ -80,7 +87,7 @@ struct NewYearChallenge: Equatable {
     func dateRange(calendar: Calendar) -> (from: Date, to: Date)? {
         guard let from = start.startOfDay(calendar: calendar),
               let endStart = end.startOfDay(calendar: calendar),
-              let to = calendar.date(byAdding: .day, value: 1, to: endStart) else { return nil }
+              let to = Self.gregorian(like: calendar).date(byAdding: .day, value: 1, to: endStart) else { return nil }
         return (from, to)
     }
 
