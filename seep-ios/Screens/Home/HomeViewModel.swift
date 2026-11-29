@@ -27,10 +27,14 @@ extension HomeViewModel {
         case tapSelect
         case cancelSelection
         case selectAll
-        /// 선택 모드 "{n}개 삭제" → 확인 알럿 (R-4)
+        /// 선택 모드 [삭제] → 확인 알럿 (GH-86 R-4, GH-125 R-1)
         case tapDeleteSelected
         case confirmDeleteSelected
         case cancelDeleteSelected
+        /// 선택 모드 "{n}개 보내기" → 미리보기 풀스크린 (GH-125 R-1, R-2)
+        case tapShareSelected
+        /// 미리보기를 ✕로 닫았다. 선택 모드·선택은 그대로 (R-7, TC-8)
+        case shareWishListDismissed
         case tapWish(Wish)
         case tapFinish(Wish)
         case tapPinMenu(Wish)
@@ -82,6 +86,8 @@ extension HomeViewModel {
         var selectedIds: Set<String> = []
         /// 일괄 삭제 확인 알럿에 보일 개수. nil 이면 알럿 없음 (R-4)
         var deleteConfirmCount: Int?
+        /// 골라서 보내기 미리보기. nil 이면 닫힘 (GH-125 R-2)
+        var shareWishList: ShareWishListPresentation?
         /// 헤드라인의 남은 개수. 첫 로드 전에는 nil
         var notFinishedCount: Int?
         /// 태그 필터 칩 줄의 태그(저장 값), 많이 쓴 순. 비면 칩 줄을 숨긴다 (GH-136 R-3)
@@ -144,6 +150,11 @@ extension HomeViewModel {
         /// 선택 모드에서 고를 수 있는 위시. 방금 완료해 흐린 위시는 뺀다 (GH-86 R-5)
         var selectableItems: [HomeWishItem] {
             items.filter { !$0.wish.isSuccess }
+        }
+
+        /// 하나라도 골랐을 때만 하단 [삭제]·[n개 보내기]가 켜진다 (GH-125 R-1, TC-1)
+        var canActOnSelection: Bool {
+            isSelecting && !selectedIds.isEmpty
         }
 
         /// 위시가 하나라도 있고 다른 모드가 아닐 때 "선택"이 보인다 (GH-86 R-3)
@@ -235,6 +246,16 @@ enum HomeSheet: Identifiable, Equatable {
 
     static func == (lhs: HomeSheet, rhs: HomeSheet) -> Bool {
         lhs.id == rhs.id
+    }
+}
+
+/// 골라서 보내기 미리보기 풀스크린 (GH-125 R-2). 홈 순서 그대로의 고른 싶 (R-4)
+struct ShareWishListPresentation: Identifiable, Equatable {
+    let category: Category
+    let wishes: [Wish]
+
+    var id: String {
+        wishes.map(\.id).joined(separator: ",")
     }
 }
 
@@ -367,6 +388,12 @@ final class HomeViewModel {
         case .cancelDeleteSelected:
             state.deleteConfirmCount = nil
 
+        case .tapShareSelected:
+            presentShareWishList()
+
+        case .shareWishListDismissed:
+            state.shareWishList = nil
+
         case .tapWish(let wish):
             // 선택 모드에서는 상세 대신 선택/해제 (GH-86 R-5, TC-7)
             if state.isSelecting {
@@ -495,6 +522,10 @@ final class HomeViewModel {
         state.items = visibleWishes.map {
             HomeWishItem(wish: $0, photoStorage: dependency.photoStorage, now: now, calendar: dependency.calendar)
         }
+        // 새로고침으로 지워지거나 이뤄진 싶은 선택에서도 뺀다 — 버튼의 n과 카드 수가 어긋나지 않게 (GH-125 R-1)
+        if state.isSelecting {
+            state.selectedIds.formIntersection(state.selectableItems.map(\.id))
+        }
         refreshWishTotal(visibleWishes: visibleWishes)
         if let banner = state.yearReviewBanner {
             sendYearReviewImpressionIfNeeded(banner: banner)
@@ -617,6 +648,18 @@ extension HomeViewModel {
         }
     }
 
+    /// 고른 싶을 홈에서 보이던 순서 그대로 미리보기에 넘긴다. 완료 흐름 중인 싶은 뺀다 (GH-125 R-4, R-9)
+    private func presentShareWishList() {
+        guard state.canActOnSelection else { return }
+        let wishes = state.selectableItems.map(\.wish).filter { state.selectedIds.contains($0.id) }
+        guard !wishes.isEmpty else { return }
+        sendClickLog(objectId: .shareSelectedWishes, extraParameters: [
+            .count: wishes.count,
+            .category: state.category.rawValue
+        ])
+        state.shareWishList = ShareWishListPresentation(category: state.category, wishes: wishes)
+    }
+
     /// 한 트랜잭션으로 지우고, 성공하면 알림·사진·링크 캐시를 정리한다. 실패하면 아무것도 지우지 않는다 (GH-86 R-4)
     private func deleteSelected() {
         let targets = wishes.filter { state.selectedIds.contains($0.id) }
@@ -656,12 +699,18 @@ extension HomeViewModel {
 extension HomeViewModel {
     private func finish(_ wish: Wish) {
         guard let targetIndex = wishes.firstIndex(where: { $0.id == wish.id }) else { return }
+        // 목록이 들고 있던 값은 오래됐을 수 있어(동기화로 들어온 지난 이룬 날 사진 이름) 저장된 값으로 정리한다 (GH-153)
+        let staleFinishPhoto = (dependency.wishRepository.fetchWish(id: wish.id) ?? wish).finishPhotoFileName
 
         switch dependency.wishRepository.finishWish(wish: wish) {
         case .success(let result):
             // 목록이 들고 있던 값은 상세에서 바뀌기 전일 수 있어(예: 방금 봉인한 편지) 저장소에서 다시 읽는다 (GH-61 R-5)
             let finishedWish = dependency.wishRepository.fetchWish(id: result.id).flatMap { $0.isSuccess ? $0 : nil } ?? result
             dependency.notificationManager.cancelNotifications(wish: finishedWish)
+            // 지난 완료가 남긴 이룬 날 사진 파일 (GH-153). 저장소는 이름만 지운다
+            if !staleFinishPhoto.isEmpty {
+                dependency.photoStorage.deletePhoto(fileName: staleFinishPhoto)
+            }
             finishingWishIds.insert(finishedWish.id)
             isHomeFinishFlow = true
             wishes[targetIndex] = finishedWish
@@ -680,6 +729,7 @@ extension HomeViewModel {
             config: .init(wish: wish),
             dependency: .init(
                 wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
                 logManager: dependency.logManager,
                 now: dependency.now,
                 calendar: dependency.calendar
