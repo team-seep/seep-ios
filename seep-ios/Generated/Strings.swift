@@ -1039,6 +1039,16 @@ internal enum Strings {
       /// 예전 위시를 불러오지 못했어요
       internal static var title: String { Strings.tr("Localization", "home.migration_notice.title", fallback: "예전 위시를 불러오지 못했어요") }
     }
+    internal enum NextStep {
+      /// 다음 단계 체크하기, %1$@, %2$d/%3$d
+      internal static func accessibilityFormat(_ p1: Any, _ p2: Int, _ p3: Int) -> String {
+        return Strings.tr("Localization", "home.next_step.accessibility_format", String(describing: p1), p2, p3, fallback: "다음 단계 체크하기, %1$@, %2$d/%3$d")
+      }
+      /// 👏 '%1$@' 했어요 · 다음: %2$@
+      internal static func toastFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "home.next_step.toast_format", String(describing: p1), String(describing: p2), fallback: "👏 '%1$@' 했어요 · 다음: %2$@")
+      }
+    }
     internal enum Pin {
       /// 고정은 3개까지 할 수 있어요
       internal static var limitToast: String { Strings.tr("Localization", "home.pin.limit_toast", fallback: "고정은 3개까지 할 수 있어요") }

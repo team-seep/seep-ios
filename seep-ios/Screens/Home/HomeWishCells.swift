@@ -5,6 +5,8 @@ import SwiftUI
 struct HomeWishRow: View {
     let item: HomeWishItem
     let onToggle: () -> Void
+    /// 다음 단계 칩 (GH-142 R-3)
+    let onCheckNextStep: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
@@ -44,7 +46,10 @@ struct HomeWishRow: View {
                 .foregroundStyle(Color.gray4)
                 .lineLimit(1)
         } else {
-            if item.inProgressDays == nil {
+            if item.nextStep != nil {
+                // 다음 단계 칩이 있으면 태그 뱃지를 빼고 칩 제목이 남은 폭에서 말줄임된다 (GH-142 R-7)
+                badgeRow(showsTag: false, showsProgress: true)
+            } else if item.inProgressDays == nil {
                 badgeRow(showsTag: true, showsProgress: true)
             } else {
                 // 하는 중 싶은 "n일째"가 붙어 폭이 모자랄 수 있다. 태그 뱃지가 먼저 빠진다 (GH-143 R-5)
@@ -67,8 +72,12 @@ struct HomeWishRow: View {
                 TagBadges(text: tag, extraCount: item.extraTagCount)
             }
             if showsProgress, let progress = item.stepProgress {
-                HomeStepProgress(progress: progress)
-                    .padding(.leading, 2)
+                if let nextStep = item.nextStep {
+                    HomeNextStepChip(step: nextStep, progress: progress, action: onCheckNextStep)
+                } else {
+                    HomeStepProgress(progress: progress)
+                        .padding(.leading, 2)
+                }
             }
         }
     }
@@ -79,6 +88,8 @@ struct HomeWishTile: View {
     let item: HomeWishItem
     let thumbnail: CGImage?
     let onToggle: () -> Void
+    /// 다음 단계 칩 (GH-142 R-6)
+    let onCheckNextStep: () -> Void
     let onNeedThumbnail: (Int) -> Void
 
     @Environment(\.displayScale) private var displayScale
@@ -171,9 +182,7 @@ struct HomeWishTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 9) {
                     HomeDdayBadge(endDate: item.wish.endDate)
-                    if let progress = item.stepProgress {
-                        HomeStepProgress(progress: progress)
-                    }
+                    progressBadge
                 }
                 if let tag = item.tagText {
                     TagBadges(text: tag, extraCount: item.extraTagCount)
@@ -220,11 +229,16 @@ struct HomeWishTile: View {
         .fixedSize(horizontal: true, vertical: false)
     }
 
+    /// 다음 단계가 있으면 칩(제목이 말줄임될 수 있어 폭을 고정하지 않는다), 없으면 진행도 (GH-142 R-6)
     @ViewBuilder
     private var progressBadge: some View {
         if let progress = item.stepProgress {
-            HomeStepProgress(progress: progress)
-                .fixedSize(horizontal: true, vertical: false)
+            if let nextStep = item.nextStep {
+                HomeNextStepChip(step: nextStep, progress: progress, action: onCheckNextStep)
+            } else {
+                HomeStepProgress(progress: progress)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
         }
     }
 
@@ -311,6 +325,51 @@ struct HomeStepProgress: View {
                 .font(.appleBold(size: 11))
                 .foregroundStyle(Color.gray4)
         }
+    }
+}
+
+/// 다음 단계 칩: 체크 원 + 단계 제목(한 줄 말줄임) + "n/m". 누르면 그 단계만 체크한다 (GH-142 R-1, R-3)
+/// 보이는 칩은 높이 20이고, 터치 영역은 위아래로 넓혀 44를 맞춘다
+struct HomeNextStepChip: View {
+    let step: WishStep
+    let progress: WishStepProgress
+    let action: () -> Void
+
+    private static let height: CGFloat = 20
+    private static let touchHeight: CGFloat = 44
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Circle()
+                    .strokeBorder(Color.gray3, lineWidth: 1.5)
+                    .frame(width: 12, height: 12)
+                Text(verbatim: step.title)
+                    .font(.appleSemiBold(size: 12))
+                    .foregroundStyle(Color.gray5)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(verbatim: Strings.Home.stepProgressFormat(progress.doneCount, progress.totalCount))
+                    .font(.appleBold(size: 11))
+                    .foregroundStyle(Color.gray4)
+                    .fixedSize()
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 8)
+            .frame(height: Self.height)
+            .background(Color.gray2, in: Capsule())
+            .contentShape(Rectangle().inset(by: -(Self.touchHeight - Self.height) / 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: Strings.Home.NextStep.accessibilityFormat(
+            step.title,
+            progress.doneCount,
+            progress.totalCount
+        )))
+        .accessibilityAddTraits(.isButton)
+        // 폭이 모자라면 D-day·n일째 뱃지보다 칩 제목이 먼저 줄어든다 (R-7)
+        .layoutPriority(-1)
     }
 }
 

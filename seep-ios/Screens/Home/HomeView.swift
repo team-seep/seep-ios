@@ -184,7 +184,11 @@ struct HomeView: View {
                 switch viewModel.state.viewType {
                 case .list:
                     ForEach(viewModel.state.items) { item in
-                        HomeWishRow(item: item) { viewModel.send(.tapFinish(item.wish)) }
+                        HomeWishRow(
+                            item: item,
+                            onToggle: { viewModel.send(.tapFinish(item.wish)) },
+                            onCheckNextStep: { viewModel.send(.tapNextStep(item.wish)) }
+                        )
                             .padSelectionBorder(isSelected: router.padSelection?.id == item.id)
                             .onTapGesture { viewModel.send(.tapWish(item.wish)) }
                             .modifier(HomeWishMenu(item: item, viewModel: viewModel))
@@ -349,6 +353,7 @@ private struct HomeWishGrid: View {
                     item: item,
                     thumbnail: viewModel.thumbnails[item.id],
                     onToggle: { viewModel.send(.tapFinish(item.wish)) },
+                    onCheckNextStep: { viewModel.send(.tapNextStep(item.wish)) },
                     onNeedThumbnail: { viewModel.send(.loadThumbnail(wishId: item.id, maxPixelSize: $0)) }
                 )
                 .padSelectionBorder(isSelected: router.padSelection?.id == item.id)

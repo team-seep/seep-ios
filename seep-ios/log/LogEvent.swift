@@ -195,6 +195,8 @@ enum LogObjectId: String {
     case tagFilter = "tag_filter"
     /// 홈 "하는 중" 칩 (GH-143)
     case inProgressFilter = "in_progress_filter"
+    /// 홈 셀의 다음 단계 칩 (+category) (GH-142)
+    case checkNextStep = "check_next_step"
     /// 상세 상태 줄 "시작했어요" (GH-143)
     case startWish = "start_wish"
     /// 상세 상태 줄·자동 시작 토스트 "되돌리기" (GH-143)
