@@ -16,6 +16,10 @@ private struct FinishedStubRemoteConfig: RemoteConfigRepository {
         period
     }
 
+    func fetchNewYearChallenge() -> NewYearChallenge? {
+        nil
+    }
+
     func fetchLegacyRealmReimportToken() -> String {
         ""
     }

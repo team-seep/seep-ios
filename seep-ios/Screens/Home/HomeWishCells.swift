@@ -64,7 +64,7 @@ struct HomeWishRow: View {
 
     private func badgeRow(showsTag: Bool, showsProgress: Bool) -> some View {
         HStack(spacing: 7) {
-            HomeDdayBadge(endDate: item.wish.endDate)
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
             if let days = item.inProgressDays {
                 HomeInProgressDays(days: days)
             }
@@ -135,14 +135,11 @@ struct HomeWishTile: View {
     }
 
     private var defaultLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: item.wish.emoji)
-                .font(.system(size: 36))
+        HomeGridTileContent(emoji: item.wish.emoji) {
             HomeWishTitle(wish: item.wish, lineLimit: 2)
-            Spacer(minLength: 0)
+        } bottom: {
             bottomBadges
         }
-        .padding(14)
         .opacity(contentOpacity)
     }
 
@@ -183,7 +180,7 @@ struct HomeWishTile: View {
         } else if item.inProgressDays == nil {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 9) {
-                    HomeDdayBadge(endDate: item.wish.endDate)
+                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
                     if let progress = item.stepProgress {
                         HomeStepProgress(progress: progress)
                     }
@@ -240,7 +237,7 @@ struct HomeWishTile: View {
 
     private var ddayAndDays: some View {
         HStack(spacing: 9) {
-            HomeDdayBadge(endDate: item.wish.endDate)
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
             if let days = item.inProgressDays {
                 HomeInProgressDays(days: days)
             }
@@ -262,6 +259,36 @@ struct HomeWishTile: View {
             TagBadges(text: tag, extraCount: item.extraTagCount)
                 .fixedSize(horizontal: true, vertical: false)
         }
+    }
+}
+
+/// 사진 없는 그리드 셀 내용: 이모지 36 → 제목 → 아래 뱃지, 안쪽 14.
+/// 홈 위시 타일과 새해 챌린지 예시 타일(GH-166 검수 피드백)이 같이 쓴다
+struct HomeGridTileContent<Title: View, Bottom: View>: View {
+    let emoji: String
+    @ViewBuilder let title: Title
+    @ViewBuilder let bottom: Bottom
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: emoji)
+                .font(.system(size: 36))
+            title
+            Spacer(minLength: 0)
+            bottom
+        }
+        .padding(14)
+    }
+}
+
+extension View {
+    /// 홈 그리드 셀 틀: 높이 = 폭 × 1.09, 흰 카드 라운드 12 (`HomeWishTile`과 같은 크기)
+    func homeGridTileFrame() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.gray1)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .aspectRatio(1 / HomeGridLayout.heightRatio, contentMode: .fit)
+            .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -290,13 +317,15 @@ struct HomePinIcon: View {
     }
 }
 
-/// D-day 뱃지(앱 문구)
+/// D-day 뱃지(앱 문구). 기간 기한이면 기간 이름 (GH-118 R-4).
+/// `Wish`를 통째로 받지 않는다 — `Wish ==`는 id 만 비교해 기한을 바꿔도 SwiftUI 가 뱃지를 다시 그리지 않는다
 struct HomeDdayBadge: View {
     let endDate: Date?
+    let deadlineKind: DeadlineKind
 
     var body: some View {
         DdayBadge(
-            style: DdayBadgeStyle(endDate: endDate),
+            style: DdayBadgeStyle(endDate: endDate, deadlineKind: deadlineKind),
             farFutureText: Strings.homeInFarFurture,
             noDateText: Strings.homeNoDeanline
         )

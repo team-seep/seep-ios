@@ -1,13 +1,17 @@
 import Foundation
 
-/// 위젯·컨트롤 링크(`widget://…`). 위젯·컨트롤은 이 타입으로 URL 을 만들고, 앱은 같은 타입으로 읽는다 (GH-47 R-11, GH-48 R-9, GH-49 R-6)
+/// 위젯·컨트롤 링크(`widget://…`). 위젯·컨트롤은 이 타입으로 URL 을 만들고, 앱은 같은 타입으로 읽는다 (GH-47 R-11, GH-48 R-9, GH-49 R-6).
+/// 적금 계획 알림(GH-121)도 누르면 같은 링크로 위시 상세를 연다
+/// App Store 인앱 이벤트 링크(`seep://challenge…`, 개발 앱 `seep-dev://`)도 같은 타입으로 읽는다 (GH-166 R-13)
 enum WidgetDeepLink: Equatable {
     /// 바로 적기 위젯·싶 적기 컨트롤·단축어 → 작성 화면. `widget://add?category=…&source=…`
     case add(Category, source: Source? = nil)
-    /// 잠금화면 D-day 위젯·체크 위젯의 위시 줄 → 위시 상세. `widget://wish?id=…&source=…`
+    /// 잠금화면 D-day 위젯·체크 위젯의 위시 줄·적금 계획 알림 → 위시 상세. `widget://wish?id=…&source=…`
     case wish(id: String, source: Source?)
     /// 홈만 연다. `widget://home?source=…`
     case home(source: Source?)
+    /// 새해 챌린지 화면. `seep://challenge?source=app_event` (GH-166 R-13)
+    case challenge(source: Source?)
 
     /// 어디서 열렸는지. 앱이 클릭 로그로 남긴다
     enum Source: String {
@@ -18,13 +22,36 @@ enum WidgetDeepLink: Equatable {
         case control
         /// 단축어·Siri·Spotlight (GH-49)
         case shortcut
+        /// 적금 계획 넣는 날 로컬 알림 (GH-121)
+        case savingPlanNotification = "saving_plan_notification"
+        /// 근처 알림을 눌러 연 위시 상세 (GH-126 R-8). 위시가 이뤄졌거나 지워졌으면 홈을 연다
+        case nearbyAlert = "nearby_alert"
+        /// App Store 인앱 이벤트 (GH-166)
+        case appEvent = "app_event"
     }
 
     static let scheme = "widget"
 
+    /// 앱에 등록한 URL 스킴(Info.plist `CFBundleURLSchemes` = 빌드 설정 `APP_URL_SCHEME`). 두 앱을 같이 깔아도 겹치지 않게 개발 앱은 따로 쓴다 (GH-166 R-13)
+    static var appScheme: String {
+        #if DEBUG
+        return "seep-dev"
+        #else
+        return "seep"
+        #endif
+    }
+
+    /// 읽을 수 있는 앱 스킴. 시스템은 등록한 스킴으로만 앱을 열지만, 맡아 둔 링크를 읽을 때는 둘 다 받는다
+    private static let appSchemes: Set<String> = ["seep", "seep-dev"]
+
     init?(string: String) {
         guard let components = URLComponents(string: string),
-              components.scheme == Self.scheme else { return nil }
+              let scheme = components.scheme else { return nil }
+        if Self.appSchemes.contains(scheme) {
+            self.init(appLink: components)
+            return
+        }
+        guard scheme == Self.scheme else { return nil }
         let queryItems = components.queryItems ?? []
         let query: (String) -> String? = { name in
             queryItems.first(where: { $0.name == name })?.value
@@ -48,9 +75,20 @@ enum WidgetDeepLink: Equatable {
         }
     }
 
+    /// 앱 스킴 링크. 지금은 새해 챌린지 하나 (GH-166 R-13)
+    private init?(appLink components: URLComponents) {
+        let source = components.queryItems?.first(where: { $0.name == "source" })?.value.flatMap(Source.init(rawValue:))
+        switch components.host {
+        case "challenge":
+            self = .challenge(source: source)
+        default:
+            return nil
+        }
+    }
+
     var source: Source? {
         switch self {
-        case .add(_, let source), .wish(_, let source), .home(let source):
+        case .add(_, let source), .wish(_, let source), .home(let source), .challenge(let source):
             return source
         }
     }
@@ -77,6 +115,13 @@ enum WidgetDeepLink: Equatable {
 
         case .home(let source):
             components.host = "home"
+            if let source {
+                queryItems.append(URLQueryItem(name: "source", value: source.rawValue))
+            }
+
+        case .challenge(let source):
+            components.scheme = Self.appScheme
+            components.host = "challenge"
             if let source {
                 queryItems.append(URLQueryItem(name: "source", value: source.rawValue))
             }
