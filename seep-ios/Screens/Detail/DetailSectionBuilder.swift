@@ -5,6 +5,8 @@ enum DetailSection: CaseIterable, Equatable {
     case memo
     /// "이어지는 싶" — 메모 다음 (GH-84 R-4)
     case chain
+    /// "누구랑" 함께할 사람 — 단계 앞 (GH-122 R-4)
+    case companion
     case steps
     /// 일지 — 단계와 모은 돈 사이 (GH-95 R-3)
     case journal
@@ -12,6 +14,10 @@ enum DetailSection: CaseIterable, Equatable {
     case link
     case place
     case photo
+    /// "담을 때 → 이룬 날" — 이룬 날 사진이 있으면 `photo` 자리를 대신한다 (GH-153 R-6)
+    case finishPhoto
+    /// "＋ 이룬 날 사진 남기기" — 이룬 싶에 이룬 날 사진이 없을 때 사진 자리 아래 (GH-153 R-8)
+    case finishPhotoAdd
     /// "미래의 나에게" 편지 — 문서 맨 아래 (GH-61 R-2)
     case letter
 }
@@ -33,8 +39,13 @@ enum DetailSectionBuilder {
         isJournalEditable: Bool = false
     ) -> [DetailSection] {
         let hasPhoto = hasPhoto ?? !wish.photoFileName.isEmpty
+        // 이룬 날 사진은 이룬 싶에만. 완료를 취소하면 이름도 지워지지만, 동기화로 어긋난 값이 와도 보이지 않게 한 번 더 막는다.
+        // 위시 사진과 달리 파일이 아니라 이름으로 본다 — 아직 안 받은 사진을 빈 자리로 보여 덮어쓰지 않게 (GH-153 R-10)
+        let showsFinishPair = wish.isSuccess && !wish.finishPhotoFileName.isEmpty
         return DetailSection.allCases.filter { section in
-            if section == .photo { return hasPhoto || isPhotoEditable }
+            if section == .finishPhoto { return showsFinishPair }
+            if section == .finishPhotoAdd { return wish.isSuccess && !showsFinishPair }
+            if section == .photo { return !showsFinishPair && (hasPhoto || isPhotoEditable) }
             if section == .chain { return hasChain }
             if section == .journal { return isJournalEditable || !wish.journals.isEmpty }
             return isVisible(section, wish: wish)
@@ -45,6 +56,8 @@ enum DetailSectionBuilder {
         switch section {
         case .memo:
             return wish.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        case .companion:
+            return wish.companions.isEmpty == false
         case .steps:
             return wish.steps.isEmpty == false
         case .savings:
@@ -53,7 +66,7 @@ enum DetailSectionBuilder {
             return wish.category == .wantToGet && WishLinkInput(text: wish.link).link != nil
         case .place:
             return wish.category == .wantToGo
-        case .photo, .chain, .journal:
+        case .photo, .chain, .journal, .finishPhoto, .finishPhotoAdd:
             return false
         case .letter:
             return wish.hasFutureLetter

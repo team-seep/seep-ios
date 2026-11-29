@@ -72,7 +72,7 @@ struct PadRootView: View {
     private var usesDetailColumn: Bool {
         switch router.padSection {
         case .category:
-            return !router.padHomeUsesGrid || router.padSelection != nil
+            return !router.padHomeUsesGrid || router.padSelection != nil || router.padShowsNewYearChallenge
         case .finished, .settings:
             return true
         case .badges, .placeMap:
@@ -154,6 +154,12 @@ private struct PadDetailColumn: View {
             }
             // 다른 위시를 고르면 새 문서로 연다(상세 ViewModel 은 위시마다 하나)
             .id(selection)
+            .environment(\.isPadDetailPane, true)
+        } else if router.padShowsNewYearChallenge, case .category = router.padSection {
+            // 새해 챌린지는 싶 섹션 상세 열에 연다 (GH-166 R-16)
+            NavigationStack {
+                NewYearChallengeScreen()
+            }
             .environment(\.isPadDetailPane, true)
         } else {
             PadEmptyColumn(message: Strings.Pad.Detail.empty)

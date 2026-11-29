@@ -7,6 +7,8 @@ extension HomeViewModel {
     enum Action: Equatable {
         /// 화면이 나타날 때마다. 처음이면 배지 초기화까지 하고, 다시 나타나면 상세·검색·지도에서 바뀐 것을 반영한다 (TC-113)
         case onAppear
+        /// 다른 곳(작성·상세·아이패드 상세 열·Remote Config 적용)에서 위시가 바뀌어 다시 읽는다. 화면이 새로 나타난 것은 아니다
+        case wishesChanged
         case selectCategory(Category)
         /// 태그 필터 칩. nil 이면 '전체' (GH-136 R-3)
         case selectTag(String?)
@@ -25,10 +27,14 @@ extension HomeViewModel {
         case tapSelect
         case cancelSelection
         case selectAll
-        /// 선택 모드 "{n}개 삭제" → 확인 알럿 (R-4)
+        /// 선택 모드 [삭제] → 확인 알럿 (GH-86 R-4, GH-125 R-1)
         case tapDeleteSelected
         case confirmDeleteSelected
         case cancelDeleteSelected
+        /// 선택 모드 "{n}개 보내기" → 미리보기 풀스크린 (GH-125 R-1, R-2)
+        case tapShareSelected
+        /// 미리보기를 ✕로 닫았다. 선택 모드·선택은 그대로 (R-7, TC-8)
+        case shareWishListDismissed
         case tapWish(Wish)
         case tapFinish(Wish)
         case tapPinMenu(Wish)
@@ -47,6 +53,14 @@ extension HomeViewModel {
         case tapYearReviewBanner
         case closeYearReviewBanner
         case yearReviewDismissed
+
+        // 새해 챌린지 카드 (GH-166)
+        /// 카드 탭. 다 채웠으면 완료·공유 화면, 아니면 챌린지 화면 (R-4, R-5)
+        case tapNewYearChallengeCard
+        case closeNewYearChallengeCard
+        case newYearChallengeCompleteDismissed
+        /// 시트·작성 화면이 모두 닫혔다. 홈에서 적다가 목표에 닿았으면 그때 완료 화면을 띄운다 (R-11)
+        case modalsCleared
 
         // 다 합치면 카드 (GH-148)
         /// 카드를 눌러 펼치기·접기 (R-6)
@@ -72,6 +86,8 @@ extension HomeViewModel {
         var selectedIds: Set<String> = []
         /// 일괄 삭제 확인 알럿에 보일 개수. nil 이면 알럿 없음 (R-4)
         var deleteConfirmCount: Int?
+        /// 골라서 보내기 미리보기. nil 이면 닫힘 (GH-125 R-2)
+        var shareWishList: ShareWishListPresentation?
         /// 헤드라인의 남은 개수. 첫 로드 전에는 nil
         var notFinishedCount: Int?
         /// 태그 필터 칩 줄의 태그(저장 값), 많이 쓴 순. 비면 칩 줄을 숨긴다 (GH-136 R-3)
@@ -84,6 +100,10 @@ extension HomeViewModel {
         /// 리스트 맨 위 잠든 위시 카드. 없으면 그리지 않는다 (GH-30 R-4)
         var sleepingWishCard: SleepingWishCard?
         var yearReviewBanner: YearReviewEligibility?
+        /// 새해 챌린지 카드. 기간 밖·꺼짐·이 기기에서 닫음이면 nil (GH-166 R-2)
+        var newYearChallengeCard: HomeNewYearChallengeCard?
+        /// 새해 챌린지 완료·공유 풀스크린 (GH-166 R-5, R-11)
+        var newYearChallengeComplete: NewYearChallengeCompletePresentation?
         /// 갖고 싶어요 탭 "다 합치면" 카드. 목표 금액이 있는 미완료 싶이 없으면 nil (GH-148 R-1)
         var wishTotal: WishTotalSummary?
         /// 카드를 펼쳤는지. 카테고리·태그를 바꾸면 접힌다 (R-6)
@@ -130,6 +150,11 @@ extension HomeViewModel {
         /// 선택 모드에서 고를 수 있는 위시. 방금 완료해 흐린 위시는 뺀다 (GH-86 R-5)
         var selectableItems: [HomeWishItem] {
             items.filter { !$0.wish.isSuccess }
+        }
+
+        /// 하나라도 골랐을 때만 하단 [삭제]·[n개 보내기]가 켜진다 (GH-125 R-1, TC-1)
+        var canActOnSelection: Bool {
+            isSelecting && !selectedIds.isEmpty
         }
 
         /// 위시가 하나라도 있고 다른 모드가 아닐 때 "선택"이 보인다 (GH-86 R-3)
@@ -224,6 +249,16 @@ enum HomeSheet: Identifiable, Equatable {
     }
 }
 
+/// 골라서 보내기 미리보기 풀스크린 (GH-125 R-2). 홈 순서 그대로의 고른 싶 (R-4)
+struct ShareWishListPresentation: Identifiable, Equatable {
+    let category: Category
+    let wishes: [Wish]
+
+    var id: String {
+        wishes.map(\.id).joined(separator: ",")
+    }
+}
+
 /// 연말 회고 풀스크린 (GH-34)
 struct YearReviewPresentation: Identifiable, Equatable {
     let year: Int
@@ -248,6 +283,11 @@ final class HomeViewModel {
     private var pendingChainWish: Wish?
     private var toastId = 0
     private var didSendYearReviewImpression = false
+    /// 이번 화면 진입에서 새해 챌린지 카드 노출을 보냈는지. 화면이 나타날 때마다 다시 보낸다 (GH-166 TC-21)
+    private var didSendNewYearChallengeImpression = false
+    /// 이번 실행에서 목표 전 진행도를 본 챌린지 id. 켤 때부터 다 채운 상태면 완료 화면을 저절로 띄우지 않는다 (R-11)
+    private var newYearChallengeSeenIncompleteIds: Set<String> = []
+    private var newYearChallengeProgress: NewYearChallengeProgress?
     /// 이번 화면 진입에서 합계 카드 노출을 보냈는지. 화면이 나타날 때마다 다시 보낸다 (GH-148 TC-14)
     private var didSendWishTotalImpression = false
     /// 이번 실행에서 카테고리별로 카드에 올리기로 고른 위시 id — 실행당 카테고리별 1번만 고른다
@@ -269,13 +309,15 @@ final class HomeViewModel {
 
     func send(_ action: Action) {
         switch action {
-        case .onAppear:
+        case .onAppear, .wishesChanged:
             if !didFirstLoad {
                 didFirstLoad = true
                 initializeBadgesIfNeeded()
                 widgetSyncedAt = dependency.now()
             }
             didSendWishTotalImpression = false
+            // 챌린지 카드 노출은 화면이 실제로 나타날 때만 다시 센다 (GH-166 TC-21)
+            if action == .onAppear { didSendNewYearChallengeImpression = false }
             fetchWishes()
 
         case .selectCategory(let category):
@@ -346,6 +388,12 @@ final class HomeViewModel {
         case .cancelDeleteSelected:
             state.deleteConfirmCount = nil
 
+        case .tapShareSelected:
+            presentShareWishList()
+
+        case .shareWishListDismissed:
+            state.shareWishList = nil
+
         case .tapWish(let wish):
             // 선택 모드에서는 상세 대신 선택/해제 (GH-86 R-5, TC-7)
             if state.isSelecting {
@@ -404,6 +452,18 @@ final class HomeViewModel {
             // 회고·목록에서 상세로 들어가 완료 취소·삭제했을 수 있어 다시 읽는다 (GH-34 R-7)
             fetchWishes()
 
+        case .tapNewYearChallengeCard:
+            tapNewYearChallengeCard()
+
+        case .closeNewYearChallengeCard:
+            closeNewYearChallengeCard()
+
+        case .newYearChallengeCompleteDismissed:
+            state.newYearChallengeComplete = nil
+
+        case .modalsCleared:
+            presentNewYearChallengeCompletionIfNeeded()
+
         case .toggleWishTotal:
             toggleWishTotal()
 
@@ -428,6 +488,7 @@ final class HomeViewModel {
             .fetchWishes(category: state.category, sort: state.sortOrder, isOnlyFinished: false)
             .filter { !$0.isSuccess || finishingWishIds.contains($0.id) }
         state.yearReviewBanner = makeYearReviewBanner()
+        refreshNewYearChallengeCard()
         state.badges = calculateBadges()
         rebuildItems()
     }
@@ -460,6 +521,10 @@ final class HomeViewModel {
         let now = dependency.now()
         state.items = visibleWishes.map {
             HomeWishItem(wish: $0, photoStorage: dependency.photoStorage, now: now, calendar: dependency.calendar)
+        }
+        // 새로고침으로 지워지거나 이뤄진 싶은 선택에서도 뺀다 — 버튼의 n과 카드 수가 어긋나지 않게 (GH-125 R-1)
+        if state.isSelecting {
+            state.selectedIds.formIntersection(state.selectableItems.map(\.id))
         }
         refreshWishTotal(visibleWishes: visibleWishes)
         if let banner = state.yearReviewBanner {
@@ -583,6 +648,18 @@ extension HomeViewModel {
         }
     }
 
+    /// 고른 싶을 홈에서 보이던 순서 그대로 미리보기에 넘긴다. 완료 흐름 중인 싶은 뺀다 (GH-125 R-4, R-9)
+    private func presentShareWishList() {
+        guard state.canActOnSelection else { return }
+        let wishes = state.selectableItems.map(\.wish).filter { state.selectedIds.contains($0.id) }
+        guard !wishes.isEmpty else { return }
+        sendClickLog(objectId: .shareSelectedWishes, extraParameters: [
+            .count: wishes.count,
+            .category: state.category.rawValue
+        ])
+        state.shareWishList = ShareWishListPresentation(category: state.category, wishes: wishes)
+    }
+
     /// 한 트랜잭션으로 지우고, 성공하면 알림·사진·링크 캐시를 정리한다. 실패하면 아무것도 지우지 않는다 (GH-86 R-4)
     private func deleteSelected() {
         let targets = wishes.filter { state.selectedIds.contains($0.id) }
@@ -612,6 +689,7 @@ extension HomeViewModel {
         wishes.removeAll { $0.id == wish.id }
         state.notFinishedCount = dependency.wishRepository.fetchNotFinishCount(category: state.category)
         state.yearReviewBanner = makeYearReviewBanner()
+        refreshNewYearChallengeCard()
         state.badges = calculateBadges()
         rebuildItems()
     }
@@ -621,12 +699,18 @@ extension HomeViewModel {
 extension HomeViewModel {
     private func finish(_ wish: Wish) {
         guard let targetIndex = wishes.firstIndex(where: { $0.id == wish.id }) else { return }
+        // 목록이 들고 있던 값은 오래됐을 수 있어(동기화로 들어온 지난 이룬 날 사진 이름) 저장된 값으로 정리한다 (GH-153)
+        let staleFinishPhoto = (dependency.wishRepository.fetchWish(id: wish.id) ?? wish).finishPhotoFileName
 
         switch dependency.wishRepository.finishWish(wish: wish) {
         case .success(let result):
             // 목록이 들고 있던 값은 상세에서 바뀌기 전일 수 있어(예: 방금 봉인한 편지) 저장소에서 다시 읽는다 (GH-61 R-5)
             let finishedWish = dependency.wishRepository.fetchWish(id: result.id).flatMap { $0.isSuccess ? $0 : nil } ?? result
             dependency.notificationManager.cancelNotifications(wish: finishedWish)
+            // 지난 완료가 남긴 이룬 날 사진 파일 (GH-153). 저장소는 이름만 지운다
+            if !staleFinishPhoto.isEmpty {
+                dependency.photoStorage.deletePhoto(fileName: staleFinishPhoto)
+            }
             finishingWishIds.insert(finishedWish.id)
             isHomeFinishFlow = true
             wishes[targetIndex] = finishedWish
@@ -645,6 +729,7 @@ extension HomeViewModel {
             config: .init(wish: wish),
             dependency: .init(
                 wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
                 logManager: dependency.logManager,
                 now: dependency.now,
                 calendar: dependency.calendar
@@ -812,6 +897,90 @@ extension HomeViewModel {
         sendClickLog(objectId: .closeYearReviewBanner, extraParameters: [.year: banner.year])
         dependency.preference.closedYearReviewYears.append(banner.year)
         state.yearReviewBanner = nil
+    }
+}
+
+// MARK: 새해 챌린지 카드 (GH-166)
+extension HomeViewModel {
+    /// 기간 안이고 이 기기에서 닫지 않았으면 카드를 그린다. 진행도는 전체 카테고리 합 (R-2, R-3)
+    private func refreshNewYearChallengeCard() {
+        guard let challenge = NewYearChallenge.active(
+            remoteConfigRepository: dependency.remoteConfigRepository,
+            now: dependency.now(),
+            calendar: dependency.calendar
+        ), !dependency.preference.closedNewYearChallengeIds.contains(challenge.id) else {
+            state.newYearChallengeCard = nil
+            newYearChallengeProgress = nil
+            return
+        }
+        let progress = NewYearChallengeProgress.make(
+            challenge: challenge,
+            wishRepository: dependency.wishRepository,
+            calendar: dependency.calendar
+        )
+        newYearChallengeProgress = progress
+        if !progress.isCompleted { newYearChallengeSeenIncompleteIds.insert(challenge.id) }
+        state.newYearChallengeCard = HomeNewYearChallengeCard(
+            challenge: challenge,
+            endDate: challenge.endDate(calendar: dependency.calendar),
+            displayCount: progress.displayCount,
+            isCompleted: progress.isCompleted
+        )
+        presentNewYearChallengeCompletionIfNeeded()
+        sendNewYearChallengeImpressionIfNeeded()
+    }
+
+    /// 홈에서 적다가 목표에 닿았으면 완료 화면을 띄운다(이번 실행에서 목표 전을 봤을 때만, R-11).
+    /// 홈이 맨 위에 보이고 시트·작성 화면이 없을 때만 — 가려져 있으면 챌린지 화면이나 모달이 닫힌 뒤(`modalsCleared`)에 맡긴다.
+    /// 기록은 완료 화면이 보일 때 한다
+    private func presentNewYearChallengeCompletionIfNeeded() {
+        guard state.newYearChallengeComplete == nil,
+              let card = state.newYearChallengeCard,
+              let progress = newYearChallengeProgress,
+              newYearChallengeSeenIncompleteIds.contains(card.challenge.id),
+              card.challenge.needsCompletion(progress: progress, store: dependency.preference),
+              isHomeOnTop,
+              dependency.router?.padShowsNewYearChallenge != true else { return }
+        state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: card.challenge)
+    }
+
+    private func sendNewYearChallengeImpressionIfNeeded() {
+        // 다른 탭·쌓인 화면(챌린지 화면 등)에 가려져 다시 읽을 때는 카드가 안 보인다
+        guard !didSendNewYearChallengeImpression, isHomeOnTop else { return }
+        didSendNewYearChallengeImpression = true
+        dependency.logManager.sendEvent(event: ImpressionEvent(
+            screen: screenName,
+            objectType: .card,
+            objectId: .newyearChallengeCard
+        ))
+    }
+
+    /// 라우터가 없으면(테스트·미리보기) 보이는 것으로 본다
+    private var isHomeOnTop: Bool {
+        dependency.router?.isHomeVisible ?? true
+    }
+
+    private func tapNewYearChallengeCard() {
+        guard let card = state.newYearChallengeCard else { return }
+        dependency.logManager.sendEvent(event: ClickEvent(
+            screen: screenName,
+            objectType: .card,
+            objectId: .newyearChallengeCard,
+            extraParameters: [.type: card.isCompleted ? "share" : "challenge"]
+        ))
+        if card.isCompleted {
+            state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: card.challenge)
+        } else {
+            dependency.router?.push(.newYearChallenge)
+        }
+    }
+
+    /// 이 기기에서 이번 챌린지 동안 다시 보이지 않는다. 딥링크로는 계속 들어올 수 있다 (R-4)
+    private func closeNewYearChallengeCard() {
+        guard let card = state.newYearChallengeCard else { return }
+        sendClickLog(objectId: .closeNewyearChallengeCard)
+        dependency.preference.closedNewYearChallengeIds.append(card.challenge.id)
+        state.newYearChallengeCard = nil
     }
 }
 

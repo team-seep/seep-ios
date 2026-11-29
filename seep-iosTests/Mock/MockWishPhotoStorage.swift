@@ -14,29 +14,36 @@ final class MockWishPhotoStorage: WishPhotoStorage {
     private(set) var deletePhotosCalledWishIds: [String] = []
     private(set) var loadThumbnailCalls: [(fileName: String, maxPixelSize: Int)] = []
 
-    /// true 면 `completePendingSave()`를 부를 때까지 끝내지 않는다(파일 쓰는 중 상태를 만든다)
+    /// true 면 완료 콜백을 바로 부르지 않고 쌓아 둔다. `finishPendingSaves()`로 부른다 (저장 중에 화면이 닫히는 경우)
+    var defersSaveCompletion = false
+    /// true 면 `completePendingSave()`를 부를 때까지 끝내지 않는다(파일 쓰는 중 상태를 만든다, GH-171)
     var defersSavePhoto = false
-    private var pendingSaveCompletion: (() -> Void)?
+    private var pendingSaveCompletions: [() -> Void] = []
 
     func savePhoto(imageData: Data, wishId: String, completion: @escaping (Result<String, WishPhotoStorageError>) -> Void) {
         savePhotoCalls.append((imageData, wishId))
-        let finish = { [self] in
-            if case .success(let fileName) = savePhotoResult {
-                existingFileNames.insert(fileName)
+        let result = savePhotoResult
+        let finish = { [weak self] in
+            if case .success(let fileName) = result {
+                self?.existingFileNames.insert(fileName)
             }
-            completion(savePhotoResult)
+            completion(result)
         }
-        if defersSavePhoto {
-            pendingSaveCompletion = finish
+        if defersSaveCompletion || defersSavePhoto {
+            pendingSaveCompletions.append(finish)
         } else {
             finish()
         }
     }
 
+    func finishPendingSaves() {
+        let completions = pendingSaveCompletions
+        pendingSaveCompletions = []
+        completions.forEach { $0() }
+    }
+
     func completePendingSave() {
-        let completion = pendingSaveCompletion
-        pendingSaveCompletion = nil
-        completion?()
+        finishPendingSaves()
     }
 
     func photoURL(fileName: String) -> URL? {

@@ -196,4 +196,54 @@ final class PhotoSyncTests: XCTestCase {
         // Then
         XCTAssertEqual(deviceA.store.pendingPhotoCount(), 0)
     }
+
+    // MARK: GH-153 TC-10
+
+    func test_GH153_TC10_이룬날사진을붙이면_업로드되고_다른기기가받는다() async throws {
+        // Given: A 에 위시 사진이 붙은 위시가 있고 두 기기 모두 받아 둔 상태
+        await signInBoth()
+        try deviceA.addWishWithPhoto(id: "w1", fileName: "w1-a.jpg")
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // When: A 에서 이룬 날 사진을 붙이고 동기화한다
+        deviceA.tick()
+        _ = deviceA.repository.finishWish(wish: try XCTUnwrap(deviceA.repository.fetchWish(id: "w1")))
+        deviceA.photoStorage.existingFileNames.insert("w1-x.jpg")
+        _ = try deviceA.repository.updateFinishPhoto(wishId: "w1", fileName: "w1-x.jpg").get()
+        // 위시 줄을 고치면 v8 트리거가 위시 사진도 다시 큐에 넣는다(기존 동작). 이룬 날 사진이 들어갔는지만 본다
+        XCTAssertTrue(deviceA.store.pendingPhotoFileNames(limit: 10).contains("w1-x.jpg"))
+        await deviceA.engine.sync(trigger: .localChange)
+
+        // Then: 사진이 올라가고
+        XCTAssertNotNil(photoServer.files["wishPhotos/uid-1/w1-x.jpg"])
+        XCTAssertEqual(deviceA.store.pendingPhotoCount(), 0)
+
+        // When: B 가 받는다
+        deviceB.tick()
+        let downloadReport = await deviceB.engine.sync(trigger: .manual)
+
+        // Then: 이름이 오고, 참조 목록에 있어 파일을 받는다. 위시 사진은 다시 받지 않는다
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.finishPhotoFileName, "w1-x.jpg")
+        XCTAssertTrue(deviceB.store.referencedPhotoFileNames().contains("w1-x.jpg"))
+        XCTAssertEqual(downloadReport.photosDownloaded, 1)
+        XCTAssertNotNil(deviceB.photoStorage.photoURL(fileName: "w1-x.jpg"))
+        XCTAssertEqual(photoServer.downloadRequests, ["w1-a.jpg", "w1-x.jpg"])
+        XCTAssertEqual(deviceB.store.pendingPhotoCount(), 0)
+    }
+
+    func test_GH153_TC10_처음로그인하면_이미있던이룬날사진도올라간다() async throws {
+        // Given: 비회원일 때 붙인 이룬 날 사진
+        try deviceA.addWishWithPhoto(id: "w1", fileName: "w1-a.jpg")
+        deviceA.photoStorage.existingFileNames.insert("w1-x.jpg")
+        _ = try deviceA.repository.updateFinishPhoto(wishId: "w1", fileName: "w1-x.jpg").get()
+
+        // When
+        _ = await deviceA.engine.startSession(uid: "uid-1") { _, _ in }
+
+        // Then
+        XCTAssertNotNil(photoServer.files["wishPhotos/uid-1/w1-a.jpg"])
+        XCTAssertNotNil(photoServer.files["wishPhotos/uid-1/w1-x.jpg"])
+        XCTAssertEqual(deviceA.store.pendingPhotoCount(), 0)
+    }
 }
