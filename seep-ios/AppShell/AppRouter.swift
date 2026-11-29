@@ -15,7 +15,8 @@ enum AppDestination: Hashable {
     case search(finishedOnly: Bool)
     case badgeCollection
     case yearReviewList(year: Int)
-    case placeMap
+    /// 가고 싶은 곳 지도. `focusWishId`가 있으면 그 핀을 골라 카메라를 옮긴 채 연다 (GH-134 R-6)
+    case placeMap(focusWishId: String? = nil)
     case widgetGuide
     case controlGuide
     case license
@@ -121,6 +122,8 @@ final class AppRouter {
     var padSettingsDetail: AppDestination?
     /// 배지·지도 열에 쌓는 화면. 이 두 항목은 상세 열이 없어 지금처럼 쌓는다
     var padSectionPath: [AppDestination] = []
+    /// 아이패드 지도 항목을 열 때 맞출 핀 (GH-134 R-6). 사이드바에서 고르면 비운다
+    private(set) var padPlaceMapFocusWishId: String?
     /// 홈이 그리드 보기인지. 그리드는 고른 위시가 없으면 상세 열을 닫고 넓게 쓴다 (R-5, TC-7)
     var padHomeUsesGrid = false
     /// regular 동안 DB 변경을 듣는다. 상세 열에서 바꾼 내용을 목록 열에 반영한다 (TC-4)
@@ -353,6 +356,7 @@ extension AppRouter {
     /// 사이드바 항목을 고른다. 다른 항목으로 옮기면 그 열에 쌓인 화면·상세는 닫는다 (R-4)
     func selectPadSection(_ section: PadSection) {
         padSection = section
+        padPlaceMapFocusWishId = nil
         padSelection = nil
         padSettingsDetail = nil
         padSectionPath = []
@@ -398,8 +402,9 @@ extension AppRouter {
         case .badgeCollection:
             selectPadSection(.badges)
             return true
-        case .placeMap:
+        case .placeMap(let focusWishId):
             selectPadSection(.placeMap)
+            padPlaceMapFocusWishId = focusWishId
             return true
         case .widgetGuide, .controlGuide, .license:
             guard padSection == .settings else { return false }
@@ -421,8 +426,9 @@ extension AppRouter {
         var tabPath = path(for: selectedTab)
         switch selectedTab {
         case .wish:
-            if tabPath.first == .placeMap {
+            if case .placeMap(let focusWishId) = tabPath.first {
                 padSection = .placeMap
+                padPlaceMapFocusWishId = focusWishId
                 padSectionPath = Array(tabPath.dropFirst())
                 tabPath = []
             } else {
@@ -455,7 +461,7 @@ extension AppRouter {
         switch padSection {
         case .placeMap:
             selectedTab = .wish
-            wishPath = [.placeMap] + padSectionPath
+            wishPath = [.placeMap(focusWishId: padPlaceMapFocusWishId)] + padSectionPath
         case .badges:
             selectedTab = .finished
             finishedPath = [.badgeCollection] + padSectionPath

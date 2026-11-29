@@ -126,6 +126,7 @@ final class WishDetailViewModel {
     private(set) var link: DetailLinkViewModel?
     private(set) var place: DetailPlaceViewModel?
     private(set) var photo: WishPhotoViewModel?
+    private(set) var nearby: DetailNearbyViewModel?
 
     private let config: Config
     private let dependency: Dependency
@@ -147,8 +148,9 @@ final class WishDetailViewModel {
         self.dependency = dependency
         if let wish = dependency.wishRepository.fetchWish(id: config.wishId) {
             reloadChain()
-            apply(wish: wish)
+            // "가는 김에" 섹션을 그릴지 알려면 섹션 ViewModel 이 먼저 있어야 한다 (GH-134)
             makeSectionViewModels(wish: wish)
+            apply(wish: wish)
         }
     }
 
@@ -315,10 +317,14 @@ final class WishDetailViewModel {
         }
         // `Wish ==`는 id 만 비교하므로 값이 같은지 따지지 않고 다시 반영한다
         reloadChain()
-        apply(wish: wish)
-        if steps == nil {
+        let isFirstLoad = steps == nil
+        if isFirstLoad {
             makeSectionViewModels(wish: wish)
-        } else {
+        }
+        // 다른 위시를 완료·삭제하고 돌아왔을 수 있어 근처 싶을 다시 읽는다 (GH-134 R-7)
+        nearby?.send(.appear(wish))
+        apply(wish: wish)
+        if !isFirstLoad {
             reloadSections(wish: wish)
         }
     }
@@ -340,6 +346,8 @@ final class WishDetailViewModel {
 
     private func apply(wish: Wish) {
         state.wish = wish
+        // 장소를 바꾸거나 지우면 "가는 김에"를 바로 다시 계산한다 (GH-134 R-7)
+        nearby?.send(.reload(wish))
         let summary = WishDetailSummary(wish: wish, now: dependency.now(), calendar: dependency.calendar)
         if summary != state.summary {
             state.summary = summary
@@ -349,7 +357,8 @@ final class WishDetailViewModel {
             hasPhoto: dependency.photoStorage.photoURL(fileName: wish.photoFileName) != nil,
             isPhotoEditable: config.mode == .fromFinish,
             hasChain: state.chain != nil,
-            isJournalEditable: config.mode == .fromHome
+            isJournalEditable: config.mode == .fromHome,
+            hasNearby: nearby?.state.isVisible ?? false
         )
         if sections != state.sections {
             state.sections = sections
@@ -452,6 +461,15 @@ final class WishDetailViewModel {
             self?.update { $0.photoFileName = fileName }
         }
         self.photo = photo
+
+        nearby = DetailNearbyViewModel(
+            config: .init(wish: wish),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                logManager: dependency.logManager
+            )
+        )
     }
 
     private func reloadSections(wish: Wish) {

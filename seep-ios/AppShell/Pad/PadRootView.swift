@@ -122,7 +122,9 @@ private struct PadContentColumn: View {
             }
         case .placeMap:
             NavigationStack(path: $router.padSectionPath) {
-                PlaceMapScreen()
+                // 상세 "가는 김에"에서 연 핀이 바뀌면 지도를 그 핀으로 새로 연다 (GH-134 R-6)
+                PlaceMapScreen(focusWishId: router.padPlaceMapFocusWishId)
+                    .id(router.padPlaceMapFocusWishId)
                     .seepDestinations()
             }
         case .settings:

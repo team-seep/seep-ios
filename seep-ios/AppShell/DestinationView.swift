@@ -31,8 +31,8 @@ struct DestinationView: View {
             BadgeCollectionScreen()
         case .yearReviewList(let year):
             YearReviewListScreen(year: year)
-        case .placeMap:
-            PlaceMapScreen()
+        case .placeMap(let focusWishId):
+            PlaceMapScreen(focusWishId: focusWishId)
         case .widgetGuide:
             WidgetGuideScreen()
         case .controlGuide:

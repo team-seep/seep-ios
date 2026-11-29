@@ -733,7 +733,7 @@ final class HomeScreenFeatureTests: HomeFeatureTestCase {
 
         // Then
         XCTAssertTrue(sut.state.isPlaceMapVisible)
-        XCTAssertEqual(router.wishPath, [.placeMap])
+        XCTAssertEqual(router.wishPath, [.placeMap()])
         XCTAssertEqual(events(objectId: "place_map").count, 1)
     }
 

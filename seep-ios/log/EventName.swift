@@ -18,4 +18,6 @@ enum EventName: String {
     case syncPull = "sync_pull"
     /// 동기화 실패 (+error_type: sign_in·push·pull·photo_upload·photo_download) (GH-93)
     case syncError = "sync_error"
+    /// 상세 "가는 김에" 캐러셀을 처음 옆으로 넘김 (상세가 나타날 때마다 1번) (GH-134)
+    case nearbyWishesScroll = "nearby_wishes_scroll"
 }
