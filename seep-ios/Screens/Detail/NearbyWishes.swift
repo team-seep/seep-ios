@@ -25,12 +25,21 @@ enum NearbyDistance {
     /// 거리 숫자·단위 ("250m", "1km", "800 ft", "0.4 mi"). 미터 지역은 50m 단위(최소 50m)·1km 이상은 km,
     /// 마일 지역은 1,000ft 미만이면 50ft 단위(최소 50ft), 그 이상은 0.1mi 단위 (R-4a, R-9)
     static func formatted(meters: Double, locale: Locale) -> String {
+        formatter(locale: locale).string(from: rounded(meters: meters, locale: locale))
+    }
+
+    /// 카드마다 다시 그릴 때 포매터를 새로 만들지 않게 로케일별로 둔다 (메인 스레드에서만 쓴다)
+    private static var formatters: [String: MeasurementFormatter] = [:]
+
+    private static func formatter(locale: Locale) -> MeasurementFormatter {
+        if let cached = formatters[locale.identifier] { return cached }
         let formatter = MeasurementFormatter()
         formatter.locale = locale
         formatter.unitOptions = .providedUnit
         formatter.unitStyle = .medium
         formatter.numberFormatter.maximumFractionDigits = 1
-        return formatter.string(from: rounded(meters: meters, locale: locale))
+        formatters[locale.identifier] = formatter
+        return formatter
     }
 
     /// 카드 거리 줄: "여기서 {거리}" / 같은 좌표면 "같은 곳이에요"

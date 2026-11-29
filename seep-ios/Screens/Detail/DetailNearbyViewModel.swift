@@ -84,6 +84,10 @@ final class DetailNearbyViewModel {
     private var wish: Wish
     private var anchor: Anchor
     private var hasAppeared = false
+    /// init 에서 막 계산했으면 첫 `.appear`는 다시 읽지 않는다
+    private var isFreshFromInit = true
+    /// 읽는 중인 썸네일 (위시 id). 카드가 다시 보여도 같은 파일을 또 읽지 않는다
+    private var loadingThumbnailIds: Set<String> = []
     private var didSendImpression = false
     private var didSendScroll = false
     /// 썸네일을 읽은 사진 파일 이름 (위시 id → 파일 이름)
@@ -113,8 +117,14 @@ final class DetailNearbyViewModel {
         case .appear(let wish):
             hasAppeared = true
             didSendScroll = false
+            let changed = Anchor(wish) != anchor
             update(wish: wish)
-            recalculate()
+            if isFreshFromInit && !changed {
+                sendImpressionIfNeeded()
+            } else {
+                recalculate()
+            }
+            isFreshFromInit = false
         case .reload(let wish):
             let changed = Anchor(wish) != anchor
             update(wish: wish)
@@ -190,8 +200,11 @@ final class DetailNearbyViewModel {
     private func loadThumbnail(wishId: String, maxPixelSize: Int) {
         guard maxPixelSize > 0,
               thumbnails[wishId] == nil,
+              !loadingThumbnailIds.contains(wishId),
               let fileName = state.items.first(where: { $0.id == wishId })?.photoFileName else { return }
+        loadingThumbnailIds.insert(wishId)
         dependency.photoStorage.loadThumbnail(fileName: fileName, maxPixelSize: maxPixelSize) { [weak self] image in
+            self?.loadingThumbnailIds.remove(wishId)
             guard let self, let image,
                   state.items.first(where: { $0.id == wishId })?.photoFileName == fileName else { return }
             thumbnailFileNames[wishId] = fileName

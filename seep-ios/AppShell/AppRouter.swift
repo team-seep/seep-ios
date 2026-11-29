@@ -124,6 +124,8 @@ final class AppRouter {
     var padSectionPath: [AppDestination] = []
     /// 아이패드 지도 항목을 열 때 맞출 핀 (GH-134 R-6). 사이드바에서 고르면 비운다
     private(set) var padPlaceMapFocusWishId: String?
+    /// 지도 항목을 핀에 맞춰 열라는 요청마다 오른다. 같은 핀을 다시 요청해도 지도를 새로 열어 그 핀으로 옮긴다
+    private(set) var padPlaceMapRequestId = 0
     /// 홈이 그리드 보기인지. 그리드는 고른 위시가 없으면 상세 열을 닫고 넓게 쓴다 (R-5, TC-7)
     var padHomeUsesGrid = false
     /// regular 동안 DB 변경을 듣는다. 상세 열에서 바꾼 내용을 목록 열에 반영한다 (TC-4)
@@ -405,6 +407,7 @@ extension AppRouter {
         case .placeMap(let focusWishId):
             selectPadSection(.placeMap)
             padPlaceMapFocusWishId = focusWishId
+            padPlaceMapRequestId += 1
             return true
         case .widgetGuide, .controlGuide, .license:
             guard padSection == .settings else { return false }
@@ -421,15 +424,23 @@ extension AppRouter {
         }
     }
 
+    private static func isPlaceMap(_ destination: AppDestination) -> Bool {
+        if case .placeMap = destination { return true }
+        return false
+    }
+
     /// 탭 + 쌓인 화면 → 사이드바 항목 + 상세 열
     private func moveToPadLayout() {
         var tabPath = path(for: selectedTab)
         switch selectedTab {
         case .wish:
-            if case .placeMap(let focusWishId) = tabPath.first {
+            // 상세 "가는 김에"에서 연 지도는 상세 위에 쌓여 있다. 마지막 지도부터 위를 지도 항목으로 옮긴다 (GH-134)
+            if let mapIndex = tabPath.lastIndex(where: Self.isPlaceMap) {
+                if case .placeMap(let focusWishId) = tabPath[mapIndex] {
+                    padPlaceMapFocusWishId = focusWishId
+                }
                 padSection = .placeMap
-                padPlaceMapFocusWishId = focusWishId
-                padSectionPath = Array(tabPath.dropFirst())
+                padSectionPath = Array(tabPath[tabPath.index(after: mapIndex)...])
                 tabPath = []
             } else {
                 padSection = .category(homeCategory)

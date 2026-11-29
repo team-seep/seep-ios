@@ -342,6 +342,41 @@ final class DetailNearbyFeatureTests: ViewModelTestCase {
         XCTAssertNil(router.padPlaceMapFocusWishId)
     }
 
+    func test_GH134_TC8_같은핀으로다시열어도_아이패드지도를새로열어그핀으로옮긴다() {
+        // Given
+        let router = AppRouter(dependency: .init(wishRepository: MockWishRepository(), deepLinkStore: StubNearbyDeepLinkStore()))
+        router.mainDidAppear()
+        router.setRegularLayout(true)
+        router.push(.placeMap(focusWishId: "A"))
+        let firstRequest = router.padPlaceMapRequestId
+
+        // When — 지도에서 A 상세로 갔다가 다시 "지도에서 보기"
+        router.push(.wishDetail(id: "A", isFinished: false))
+        router.push(.placeMap(focusWishId: "A"))
+
+        // Then
+        XCTAssertEqual(router.padPlaceMapFocusWishId, "A")
+        XCTAssertNotEqual(router.padPlaceMapRequestId, firstRequest)
+        XCTAssertEqual(router.padSectionPath, [])
+    }
+
+    func test_GH134_TC8_상세위에연지도는_넓은화면으로바뀌면_지도항목으로옮긴다() {
+        // Given — 좁은 화면: 상세 위에 지도
+        let router = AppRouter(dependency: .init(wishRepository: MockWishRepository(), deepLinkStore: StubNearbyDeepLinkStore()))
+        router.mainDidAppear()
+        router.push(.wishDetail(id: "A", isFinished: false))
+        router.push(.placeMap(focusWishId: "A"))
+
+        // When
+        router.setRegularLayout(true)
+
+        // Then
+        XCTAssertEqual(router.padSection, .placeMap)
+        XCTAssertEqual(router.padPlaceMapFocusWishId, "A")
+        XCTAssertEqual(router.padSectionPath, [])
+        XCTAssertEqual(router.wishPath, [])
+    }
+
     // MARK: GH-134 TC9
 
     func test_GH134_TC9_장소를지우면_가는김에섹션이사라진다() {
