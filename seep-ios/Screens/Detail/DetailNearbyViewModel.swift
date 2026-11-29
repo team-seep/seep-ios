@@ -8,6 +8,8 @@ extension DetailNearbyViewModel {
         case appear(Wish)
         /// 상세가 들고 있는 위시가 바뀌었다(장소 변경·지우기, 수정 저장). 기준 위시의 장소·카테고리·완료가 바뀌었을 때만 다시 계산한다 (R-7)
         case reload(Wish)
+        /// 다른 곳(아이패드 목록 열 등)에서 위시가 바뀌었다. 상세가 다시 나타나지 않아도 근처 싶을 다시 읽는다 (R-7)
+        case refresh
         /// 카드 탭 → 그 위시 상세 (R-5)
         case tapCard(id: String)
         /// "지도에서 보기" (R-6)
@@ -20,7 +22,7 @@ extension DetailNearbyViewModel {
     }
 
     enum Route: Equatable {
-        case wishDetail(id: String)
+        case wishDetail(id: String, isFinished: Bool)
         /// 가고 싶은 곳 지도를 이 위시 핀에 맞춰 연다
         case placeMap(focusWishId: String)
     }
@@ -129,14 +131,10 @@ final class DetailNearbyViewModel {
             let changed = Anchor(wish) != anchor
             update(wish: wish)
             if changed { recalculate() }
+        case .refresh:
+            recalculate()
         case .tapCard(let id):
-            guard state.items.contains(where: { $0.id == id }) else { return }
-            dependency.logManager.sendEvent(event: ClickEvent(
-                screen: screenName,
-                objectType: .card,
-                objectId: .nearbyWishCard
-            ))
-            route = .wishDetail(id: id)
+            openWish(id: id)
         case .tapMap:
             guard state.isVisible else { return }
             dependency.logManager.sendEvent(event: ClickEvent(
@@ -154,6 +152,21 @@ final class DetailNearbyViewModel {
         case .routeHandled:
             route = nil
         }
+    }
+
+    /// 카드가 오래됐을 수 있어(그사이 완료·삭제) 저장소에서 다시 읽고 연다
+    private func openWish(id: String) {
+        guard state.items.contains(where: { $0.id == id }) else { return }
+        guard let latest = dependency.wishRepository.fetchWish(id: id) else {
+            recalculate()
+            return
+        }
+        dependency.logManager.sendEvent(event: ClickEvent(
+            screen: screenName,
+            objectType: .card,
+            objectId: .nearbyWishCard
+        ))
+        route = .wishDetail(id: id, isFinished: latest.isSuccess)
     }
 
     private func update(wish: Wish) {

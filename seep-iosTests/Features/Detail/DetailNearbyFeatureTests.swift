@@ -250,15 +250,33 @@ final class DetailNearbyFeatureTests: ViewModelTestCase {
         mockRepository.fetchWishesResult = [wishA, wish(id: "B", place: place(northOf: 250))]
         let sut = makeViewModel(wish: wishA)
 
+        mockRepository.fetchWishResult = [wish(id: "B", place: place(northOf: 250))]
+
         // When
         sut.send(.tapCard(id: "B"))
 
         // Then
-        XCTAssertEqual(sut.route, .wishDetail(id: "B"))
+        XCTAssertEqual(sut.route, .wishDetail(id: "B", isFinished: false))
         let events = clickEvents(objectId: .nearbyWishCard)
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events.first?.screen, .wishDetail)
         XCTAssertEqual(events.first?.extraParameters?[.objectType] as? LogObjectType, .card)
+    }
+
+    func test_GH134_TC7_카드가오래돼그사이지워졌으면_열지않고다시계산한다() {
+        // Given
+        mockRepository.fetchWishesResult = [wishA, wish(id: "B", place: place(northOf: 250))]
+        let sut = makeViewModel(wish: wishA)
+        mockRepository.fetchWishesResult = [wishA]
+        mockRepository.fetchWishResult = []
+
+        // When
+        sut.send(.tapCard(id: "B"))
+
+        // Then
+        XCTAssertNil(sut.route)
+        XCTAssertFalse(sut.state.isVisible)
+        XCTAssertTrue(clickEvents(objectId: .nearbyWishCard).isEmpty)
     }
 
     // MARK: GH-134 TC8
@@ -424,6 +442,21 @@ final class DetailNearbyFeatureTests: ViewModelTestCase {
         // When — B 상세에서 완료하고 돌아왔다
         mockRepository.fetchWishesResult = [wishA, wish(id: "B", place: place(northOf: 250), isSuccess: true)]
         sut.send(.onAppear)
+
+        // Then
+        XCTAssertFalse(sut.state.sections.contains(.nearby))
+    }
+
+    func test_GH134_TC9_아이패드목록열에서근처위시를완료하면_상세가나타나지않아도_대상에서빠진다() {
+        // Given
+        mockRepository.fetchWishesResult = [wishA, wish(id: "B", place: place(northOf: 250))]
+        let sut = makeDetailViewModel(wish: wishA)
+        sut.send(.onAppear)
+        XCTAssertTrue(sut.state.sections.contains(.nearby))
+
+        // When — 목록 열에서 B 를 완료해 라우터가 위시 변경을 알린다
+        mockRepository.fetchWishesResult = [wishA, wish(id: "B", place: place(northOf: 250), isSuccess: true)]
+        sut.send(.wishesChanged)
 
         // Then
         XCTAssertFalse(sut.state.sections.contains(.nearby))

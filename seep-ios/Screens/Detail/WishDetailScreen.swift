@@ -93,6 +93,7 @@ private struct WishDetailContent: View {
         .onChange(of: viewModel.place?.route) { _, route in handlePlace(route) }
         .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
         .onChange(of: viewModel.nearby?.route) { _, route in handleNearby(route) }
+        .onChange(of: router?.wishesChangedToken) { _, _ in viewModel.send(.wishesChanged) }
         .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
         .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
         .confirmationDialog("", isPresented: $isMoreMenuPresented, titleVisibility: .hidden) {
@@ -426,9 +427,8 @@ private struct WishDetailContent: View {
     private func handleNearby(_ route: DetailNearbyViewModel.Route?) {
         guard let route else { return }
         switch route {
-        case .wishDetail(let id):
-            // 근처 싶은 미완료만 보인다 (GH-134 R-2)
-            router?.push(.wishDetail(id: id, isFinished: false))
+        case .wishDetail(let id, let isFinished):
+            router?.push(.wishDetail(id: id, isFinished: isFinished))
         case .placeMap(let focusWishId):
             router?.push(.placeMap(focusWishId: focusWishId))
         }

@@ -11,6 +11,8 @@ extension WishDetailViewModel {
     enum Action: Equatable {
         /// 화면이 보일 때마다 저장소에서 위시를 다시 읽는다 (다른 화면·위젯에서 바뀌었을 수 있다)
         case onAppear
+        /// 다른 곳에서 위시가 바뀌었다(`AppRouter.wishesChangedToken`). 아이패드 목록 열은 상세 onAppear 를 다시 부르지 않는다 (GH-134 R-7)
+        case wishesChanged
         /// 상단 바 "수정" (R-8)
         case tapEdit
         /// 상단 바 ⋯ (R-9)
@@ -158,6 +160,11 @@ final class WishDetailViewModel {
         switch action {
         case .onAppear:
             reload()
+        case .wishesChanged:
+            nearby?.send(.refresh)
+            if let wish = state.wish {
+                apply(wish: wish)
+            }
         case .tapEdit:
             pushEdit()
         case .tapMore:

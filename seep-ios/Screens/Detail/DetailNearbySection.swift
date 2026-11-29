@@ -66,6 +66,8 @@ private struct NearbyWishCard: View {
         static let emojiSize: CGFloat = 40
         static let emojiCircleSize: CGFloat = 28
         static let emojiCircleFontSize: CGFloat = 16
+        /// 세로 사진(3:4)도 aspect fill 로 흐려지지 않게 긴 변을 넉넉히 읽는다 (홈 그리드 `thumbnailScale`과 같음)
+        static let thumbnailScale: CGFloat = 4.0 / 3.0
     }
 
     let item: NearbyWishItem
@@ -106,10 +108,16 @@ private struct NearbyWishCard: View {
         .buttonStyle(.plain)
         // VoiceOver: "{제목}, 여기서 {거리}" 버튼 하나 (R-5)
         .accessibilityElement(children: .combine)
-        .onAppear {
+        // 사진이 바뀌어 썸네일이 비면 화면에 떠 있는 카드도 다시 요청한다
+        .task(id: ThumbnailRequest(fileName: item.photoFileName, isLoaded: thumbnail != nil)) {
             guard item.photoFileName != nil, thumbnail == nil else { return }
-            onNeedThumbnail(Int((Layout.width * displayScale).rounded(.up)))
+            onNeedThumbnail(Int((Layout.width * displayScale * Layout.thumbnailScale).rounded(.up)))
         }
+    }
+
+    private struct ThumbnailRequest: Equatable {
+        let fileName: String?
+        let isLoaded: Bool
     }
 
     @ViewBuilder
