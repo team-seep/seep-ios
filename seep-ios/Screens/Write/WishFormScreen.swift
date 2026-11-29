@@ -57,6 +57,7 @@ struct WishFormScreen: View {
     var body: some View {
         NavigationStack {
             WishDocumentEditor(viewModel: viewModel, onFinish: onFinish)
+                .toolbar { WishDocumentToolbar(viewModel: viewModel) }
         }
     }
 }

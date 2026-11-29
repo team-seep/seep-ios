@@ -61,8 +61,11 @@ final class WishDetailViewModel {
         case .confirmCancelFinish:
             cancelFinish()
         case .editFinished(let wish):
+            state.isEditing = false
             apply(wish: wish)
             reloadSections(wish: wish)
+        case .editCancelled:
+            state.isEditing = false
         case .tapChainWish(let id):
             openChainWish(id: id)
         case .tapCompanion(let person):
@@ -87,8 +90,9 @@ final class WishDetailViewModel {
     // MARK: 상단 바
 
     private func pushEdit() {
-        guard isEditVisible, let wish = state.wish else { return }
+        guard isEditVisible, !state.isEditing, let wish = state.wish else { return }
         sendClickLog(objectId: .detailEdit)
+        state.isEditing = true
         route = .edit(wish)
     }
 

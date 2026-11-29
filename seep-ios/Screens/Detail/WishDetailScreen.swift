@@ -70,11 +70,9 @@ private struct WishDetailContent: View {
     var body: some View {
         ZStack {
             if let editingViewModel {
+                // 편집기는 키보드·확인창이 다 내려간 뒤에 끝났다고 알린다 (GH-171)
                 WishDocumentEditor(viewModel: editingViewModel) { savedWish in
-                    withAnimation(.easeInOut(duration: 0.2)) { self.editingViewModel = nil }
-                    if let savedWish {
-                        viewModel.send(.editFinished(savedWish))
-                    }
+                    finishEditing(savedWish: savedWish)
                 }
                 .transition(.opacity)
             } else {
@@ -84,6 +82,9 @@ private struct WishDetailContent: View {
         }
         .background(Color.gray1)
         .navigationBarTitleDisplayMode(.inline)
+        // 상단 바는 여기 한 곳에서만 읽기/편집에 따라 고른다. 두 문서가 각자 바를 달면
+        // 바꾸는 동안 둘 다 등록돼 바가 겹치거나 사라진다 (GH-171)
+        .toolbar { toolbarContent }
         // 편집 중에는 뒤로 버튼·밀어서 뒤로 가기를 막는다 (GH-70 R-14)
         .navigationBarBackButtonHidden(editingViewModel != nil)
         .onAppear { viewModel.send(.onAppear) }
@@ -192,7 +193,14 @@ private struct WishDetailContent: View {
             let collapsed = titleBottom > 0 && offset >= titleBottom
             if collapsed != isTitleCollapsed { isTitleCollapsed = collapsed }
         }
-        .toolbar {
+    }
+
+    /// 읽기: 축소 제목·수정·⋯ / 편집: 취소·완료
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        if let editingViewModel {
+            WishDocumentToolbar(viewModel: editingViewModel)
+        } else {
             DetailToolbar(
                 title: viewModel.state.summary?.title ?? "",
                 dday: viewModel.state.summary?.navigationDday,
@@ -201,6 +209,15 @@ private struct WishDetailContent: View {
                 onEdit: { viewModel.send(.tapEdit) },
                 onMore: { viewModel.send(.tapMore) }
             )
+        }
+    }
+
+    private func finishEditing(savedWish: Wish?) {
+        withAnimation(.easeInOut(duration: 0.2)) { editingViewModel = nil }
+        if let savedWish {
+            viewModel.send(.editFinished(savedWish))
+        } else {
+            viewModel.send(.editCancelled)
         }
     }
 
@@ -254,6 +271,8 @@ private struct WishDetailContent: View {
         guard let route else { return }
         switch route {
         case .edit(let wish):
+            // 이미 고치는 중이면 새 편집기로 바꾸지 않는다(고치던 내용이 사라진다) (GH-171)
+            guard editingViewModel == nil else { break }
             withAnimation(.easeInOut(duration: 0.2)) {
                 editingViewModel = WishFormViewModel(config: .init(mode: .edit(wish)))
             }

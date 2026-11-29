@@ -23,6 +23,8 @@ extension WishDetailViewModel {
         case confirmCancelFinish
         /// 수정 화면에서 저장하고 돌아왔다 (R-11)
         case editFinished(Wish)
+        /// 수정을 저장하지 않고 닫았다(취소·버리기) (GH-171)
+        case editCancelled
         /// "이어지는 싶"의 다른 싶 줄 (GH-84 R-5)
         case tapChainWish(id: String)
         /// "누구랑" 사람 칩 → 사람별 모아보기 (GH-122 R-5)
@@ -84,6 +86,8 @@ extension WishDetailViewModel {
         var startStatus: WishStartStatus?
         /// 기간 기한이 지난 안 이룬 싶의 "아직 하고 싶어요?" 카드. nil 이면 그리지 않는다 (GH-118 R-6)
         var deadlineOver: DeadlineOverCard?
+        /// 제자리에서 고치는 중. 그동안 "수정"이 또 와도 편집을 새로 열지 않는다 (GH-171)
+        var isEditing = false
     }
 
     /// "아직 하고 싶어요?" 카드 (GH-118 R-6)
