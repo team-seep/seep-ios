@@ -20,4 +20,6 @@ enum EventName: String {
     case syncError = "sync_error"
     /// 근처 알림(`nearby-{wishId}`)을 눌러 앱이 열림 (GH-126)
     case openNearbyAlert = "open_nearby_alert"
+    /// 새해 챌린지 목표 도달 (+count). 기기·챌린지당 1회 (GH-166)
+    case newyearChallengeComplete = "newyear_challenge_complete"
 }

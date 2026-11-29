@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 싶 탭(홈). 헤드라인 → 연말 회고 배너 → [카테고리 탭 · 정렬/검색/보기] 고정 헤더 → 잠든 위시 카드 + 위시 리스트·그리드 (GH-64 R-12 ~ R-16)
+/// 싶 탭(홈). 헤드라인 → [카테고리 탭 · 정렬/검색/보기] 고정 헤더 → 새해 챌린지 카드 → 연말 회고 배너 → 잠든 위시 카드 + 위시 리스트·그리드
+/// (GH-64 R-12 ~ R-16, GH-166 R-2: 챌린지 카드는 카테고리 탭 아래·회고 배너 위)
 struct HomeView: View {
     @Bindable var viewModel: HomeViewModel
     /// 1회 이전 실패 안내 카드 (GH-96). 미리보기·테스트에서는 없어도 된다
@@ -63,16 +64,6 @@ struct HomeView: View {
                             state: noticeViewModel.state,
                             onContact: { noticeViewModel.send(.tapContact) },
                             onRetry: { noticeViewModel.send(.tapRetry) }
-                        )
-                        .padding(.horizontal, HomeLayout.horizontalInset)
-                        .padding(.bottom, 16)
-                    }
-
-                    if let banner = viewModel.state.yearReviewBanner {
-                        HomeYearReviewBannerView(
-                            banner: banner,
-                            onTap: { viewModel.send(.tapYearReviewBanner) },
-                            onClose: { viewModel.send(.closeYearReviewBanner) }
                         )
                         .padding(.horizontal, HomeLayout.horizontalInset)
                         .padding(.bottom, 16)
@@ -157,8 +148,29 @@ struct HomeView: View {
         )
     }
 
-    @ViewBuilder
+    /// 새해 챌린지 카드(위) → 연말 회고 배너(아래). 위시가 없어도 보인다 (GH-166 R-2, TC-19)
     private var content: some View {
+        VStack(spacing: 16) {
+            if let card = viewModel.state.newYearChallengeCard {
+                HomeNewYearChallengeCardView(
+                    card: card,
+                    onTap: { viewModel.send(.tapNewYearChallengeCard) },
+                    onClose: { viewModel.send(.closeNewYearChallengeCard) }
+                )
+            }
+            if let banner = viewModel.state.yearReviewBanner {
+                HomeYearReviewBannerView(
+                    banner: banner,
+                    onTap: { viewModel.send(.tapYearReviewBanner) },
+                    onClose: { viewModel.send(.closeYearReviewBanner) }
+                )
+            }
+            wishContent
+        }
+    }
+
+    @ViewBuilder
+    private var wishContent: some View {
         if viewModel.state.isEmpty {
             HomeEmptyView()
         } else {
@@ -224,7 +236,11 @@ private struct HomeViewEvents: ViewModifier {
                 if tab == .wish { viewModel.send(.syncWidgetChanges) }
             }
             .onChange(of: router.wishesChangedToken) { _, _ in
-                viewModel.send(.onAppear)
+                viewModel.send(.wishesChanged)
+            }
+            .onChange(of: router.presentedModalCount == 0 && router.writeCategory == nil) { _, isClear in
+                // 작성 화면이 다 닫힌 뒤 완료 화면을 띄운다(닫히는 중에 띄우면 빠질 수 있다, GH-166 R-11)
+                if isClear { viewModel.send(.modalsCleared) }
             }
             .onChange(of: router.homeCategory) { _, category in
                 // 작성을 마치면 그 카테고리를 보여준다 (R-9)
@@ -248,6 +264,9 @@ private struct HomeViewEvents: ViewModifier {
             }
             .seepFullScreenCover(item: shareWishListBinding) { presentation in
                 ShareWishListScreen(presentation: presentation)
+            }
+            .seepFullScreenCover(item: newYearChallengeCompleteBinding) { presentation in
+                NewYearChallengeCompleteScreen(challenge: presentation.challenge)
             }
             .alert(
                 Strings.Home.SleepingWish.Alert.title,
@@ -311,6 +330,15 @@ private struct HomeViewEvents: ViewModifier {
             get: { viewModel.state.shareWishList },
             set: { newValue in
                 if newValue == nil, viewModel.state.shareWishList != nil { viewModel.send(.shareWishListDismissed) }
+            }
+        )
+    }
+
+    private var newYearChallengeCompleteBinding: Binding<NewYearChallengeCompletePresentation?> {
+        Binding(
+            get: { viewModel.state.newYearChallengeComplete },
+            set: { newValue in
+                if newValue == nil { viewModel.send(.newYearChallengeCompleteDismissed) }
             }
         )
     }

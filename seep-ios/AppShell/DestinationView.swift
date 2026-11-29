@@ -41,6 +41,8 @@ struct DestinationView: View {
             ControlGuideScreen()
         case .license:
             LicenseScreen()
+        case .newYearChallenge:
+            NewYearChallengeScreen()
         }
     }
 }

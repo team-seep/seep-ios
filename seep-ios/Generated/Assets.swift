@@ -91,6 +91,11 @@ internal enum Assets {
     internal static let imgCategoryWantToGo = ImageAsset(name: "img_category_want_to_go")
     internal static let imgEmojiEmpty = ImageAsset(name: "img_emoji_empty")
     internal static let imgHomeEmoji = ImageAsset(name: "img_home_emoji")
+    internal static let imgNewyearChallengeBanner = ImageAsset(name: "img_newyear_challenge_banner")
+    internal static let newyearCaption = ColorAsset(name: "newyear_caption")
+    internal static let newyearDawnBottom = ColorAsset(name: "newyear_dawn_bottom")
+    internal static let newyearDawnMiddle = ColorAsset(name: "newyear_dawn_middle")
+    internal static let newyearDawnTop = ColorAsset(name: "newyear_dawn_top")
   }
 }
 // swiftlint:enable identifier_name line_length nesting type_body_length type_name

@@ -124,14 +124,11 @@ struct HomeWishTile: View {
     }
 
     private var defaultLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: item.wish.emoji)
-                .font(.system(size: 36))
+        HomeGridTileContent(emoji: item.wish.emoji) {
             HomeWishTitle(wish: item.wish, lineLimit: 2)
-            Spacer(minLength: 0)
+        } bottom: {
             bottomBadges
         }
-        .padding(14)
         .opacity(contentOpacity)
     }
 
@@ -234,6 +231,36 @@ struct HomeWishTile: View {
             TagBadges(text: tag, extraCount: item.extraTagCount)
                 .fixedSize(horizontal: true, vertical: false)
         }
+    }
+}
+
+/// 사진 없는 그리드 셀 내용: 이모지 36 → 제목 → 아래 뱃지, 안쪽 14.
+/// 홈 위시 타일과 새해 챌린지 예시 타일(GH-166 검수 피드백)이 같이 쓴다
+struct HomeGridTileContent<Title: View, Bottom: View>: View {
+    let emoji: String
+    @ViewBuilder let title: Title
+    @ViewBuilder let bottom: Bottom
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: emoji)
+                .font(.system(size: 36))
+            title
+            Spacer(minLength: 0)
+            bottom
+        }
+        .padding(14)
+    }
+}
+
+extension View {
+    /// 홈 그리드 셀 틀: 높이 = 폭 × 1.09, 흰 카드 라운드 12 (`HomeWishTile`과 같은 크기)
+    func homeGridTileFrame() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.gray1)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .aspectRatio(1 / HomeGridLayout.heightRatio, contentMode: .fit)
+            .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
