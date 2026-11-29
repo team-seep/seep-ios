@@ -176,6 +176,8 @@ struct LegacyRealmImporter {
                 hashtag: dto.hashtag,
                 isSuccess: dto.isSuccess,
                 finishNote: dto.finishNote,
+                // Realm 시절에는 기대 비교가 없었다 (GH-139)
+                finishFeeling: "",
                 pinnedAt: dto.pinnedAt,
                 link: dto.link,
                 lastCheckedAt: dto.lastCheckedAt,
@@ -193,6 +195,14 @@ struct LegacyRealmImporter {
                 previousWishId: nil,
                 // Realm 시절에는 '시작했어요'가 없었다. 옮긴 싶은 시작 전이다 (GH-143 R-7)
                 startedAt: nil,
+                // Realm 시절 기한은 모두 날짜였다 (GH-118)
+                deadlineKind: DeadlineKind.date.rawValue,
+                // Realm 시절에는 적금 계획이 없었다 (GH-121)
+                savingPlanCycle: "",
+                savingPlanDay: 0,
+                savingPlanAmount: 0,
+                // Realm 시절에는 근처 알림이 없었다 (GH-126)
+                nearbyAlertOn: false,
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

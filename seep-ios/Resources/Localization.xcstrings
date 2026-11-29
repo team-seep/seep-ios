@@ -4933,6 +4933,726 @@
         }
       }
     },
+    "deadline.over_card.message" : {
+      "comment" : "상세 · 기간이 지난 싶 카드 설명 (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기간을 한 번 더 늘려 두면 다시 알려드려요."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extend the period once more and we'll remind you again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間をもう一度延ばせば、またお知らせします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再延长一次期限，我们会再次提醒你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再延長一次期限，我們會再次提醒你。"
+          }
+        }
+      }
+    },
+    "deadline.over_card.postpone_this_month" : {
+      "comment" : "상세 · 기간이 지난 싶 카드 버튼 · '이번 달 안에'를 오늘이 든 달 말일로 미룬다 (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달 안으로 미루기"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extend to this month"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月中に延ばす"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延到本月底"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延到本月底"
+          }
+        }
+      }
+    },
+    "deadline.over_card.postpone_this_year" : {
+      "comment" : "상세 · 기간이 지난 싶 카드 버튼 · '올해 안에'·'내년까지'를 오늘이 든 해 12월 31일로 미룬다 (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해 안으로 미루기"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extend to this year"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年中に延ばす"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延到今年底"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延到今年底"
+          }
+        }
+      }
+    },
+    "deadline.over_card.remove" : {
+      "comment" : "상세 · 기간이 지난 싶 카드 버튼 · 기한 없애기(언젠가) (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기한 없애기"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove deadline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限をなくす"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消期限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消期限"
+          }
+        }
+      }
+    },
+    "deadline.over_card.title" : {
+      "comment" : "상세 · 기간이 지난 싶 카드 제목 (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 하고 싶어요?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still want this?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ叶えたいですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还想实现吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還想實現嗎？"
+          }
+        }
+      }
+    },
+    "deadline.period.month_over" : {
+      "comment" : "홈 뱃지·상세 D-day 줄 · '이번 달 안에' 기한이 지났을 때 (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달이 지났어요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month is over"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月が過ぎました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个月已过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個月已過"
+          }
+        }
+      }
+    },
+    "deadline.period.next_year" : {
+      "comment" : "기간 기한 '내년까지' (GH-118). 홈 뱃지·상세 D-day 줄·언제까지 시트 항목에 같이 쓴다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내년까지"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By next year"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来年まで"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明年之前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明年之前"
+          }
+        }
+      }
+    },
+    "deadline.period.promise_format" : {
+      "comment" : "상세 D-day 줄 보조 문구 · 기간이 지났을 때. %@ = 기간('2026년' · '10월') (GH-118 R-6). 번역은 문장 전체로",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 안에 하기로 했어요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You planned it within %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@中にやるつもりでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原定在%@内完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原定在%@內完成"
+          }
+        }
+      }
+    },
+    "deadline.period.this_month" : {
+      "comment" : "상세 D-day 줄·언제까지 시트 항목 · 기간 기한 '이번 달 안에' (GH-118)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달 안에"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within this month"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月中に"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月內"
+          }
+        }
+      }
+    },
+    "deadline.period.this_month_badge" : {
+      "comment" : "홈 뱃지 · 기간 기한 '이번 달 안에' (GH-118). 뱃지에 들어가 짧게",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달 안"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月內"
+          }
+        }
+      }
+    },
+    "deadline.period.this_year" : {
+      "comment" : "상세 D-day 줄·언제까지 시트 항목 · 기간 기한 '올해 안에' (GH-118)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해 안에"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within this year"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年中に"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年內"
+          }
+        }
+      }
+    },
+    "deadline.period.this_year_badge" : {
+      "comment" : "홈 뱃지 · 기간 기한 '올해 안에' (GH-118). 뱃지에 들어가 짧게",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해 안"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This year"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年內"
+          }
+        }
+      }
+    },
+    "deadline.period.year_over" : {
+      "comment" : "홈 뱃지·상세 D-day 줄 · '올해 안에'·'내년까지' 기한이 지났을 때 (GH-118 R-6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해가 지났어요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Year is over"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年が過ぎました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年已过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年已過"
+          }
+        }
+      }
+    },
+    "deadline.postponed_toast_format" : {
+      "comment" : "상세 · 미루기 토스트. %@ = 새 마감 날짜('2027년 12월 31일') (GH-118 R-7). 번역은 문장 전체로",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 %@까지로 미뤘어요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 Extended to %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 %@まで延ばしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已延到%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已延到%@"
+          }
+        }
+      }
+    },
+    "deadline.sheet.description" : {
+      "comment" : "언제까지 시트 설명 (GH-118 R-3)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜를 몰라도 괜찮아요. 대략 정해 두면 기간이 끝나기 전에 알려드려요."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exact date? That's okay. Set a rough period and we'll remind you before it ends."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付が決まっていなくても大丈夫。だいたいの期間を決めておけば、終わる前にお知らせします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不知道具体日期也没关系。大致定个期限，结束前会提醒你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不知道具體日期也沒關係。大致定個期限，結束前會提醒你。"
+          }
+        }
+      }
+    },
+    "deadline.sheet.pick_date" : {
+      "comment" : "언제까지 시트 항목 · 달력에서 날짜 고르기 (GH-118 R-3)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜 정하기"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付を決める"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇日期"
+          }
+        }
+      }
+    },
+    "deadline.sheet.pick_date_detail" : {
+      "comment" : "언제까지 시트 '날짜 정하기' 오른쪽 안내 (GH-118 R-3)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "달력에서 고르기"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose on calendar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーで選ぶ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在日历中选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在日曆中選擇"
+          }
+        }
+      }
+    },
+    "deadline.sheet.someday" : {
+      "comment" : "언제까지 시트 항목 · 기한 없음 (GH-118 R-3)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언젠가"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someday"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつか"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总有一天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "總有一天"
+          }
+        }
+      }
+    },
+    "deadline.sheet.someday_detail" : {
+      "comment" : "언제까지 시트 '언젠가' 오른쪽 안내 (GH-118 R-3)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정하지 않을래요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No deadline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決めない"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不设定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫不設定"
+          }
+        }
+      }
+    },
+    "deadline.sheet.title" : {
+      "comment" : "언제까지 시트 제목 (GH-118 R-3)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언제까지 이루고 싶어요?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When do you want to make it happen?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつまでに叶えたいですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想在什么时候之前实现？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想在什麼時候之前實現？"
+          }
+        }
+      }
+    },
     "detail.calendar.add" : {
       "comment" : "위시 상세 · 캘린더에 추가",
       "extractionState" : "manual",
@@ -5325,6 +6045,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前這個心願"
+          }
+        }
+      }
+    },
+    "detail.chain.finished_feeling_format" : {
+      "comment" : "위시 상세 · 이어진 위시 (GH-139). %1$@ = 이룬 날짜, %2$@ = 기대 비교 문구(소감이 있으면 '기대 비교 · “소감”')",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Came true %1$@ · %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@に叶えました · %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 이뤘어요 · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "于%1$@实现 · %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "於%1$@實現 · %2$@"
           }
         }
       }
@@ -6985,6 +7741,222 @@
         }
       }
     },
+    "detail.place.nearby_alert.caption" : {
+      "comment" : "위시 상세 · 장소 근처 알림",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One alert within 300 m · Location stays on this device"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "300m以内に入ると1回お知らせ・位置情報はこの端末でだけ使います"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "300m 안에 들어오면 알림 한 번 · 위치는 이 기기에서만 써요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入300米内提醒一次 · 位置只在本设备上使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進入300公尺內提醒一次 · 位置只在本裝置上使用"
+          }
+        }
+      }
+    },
+    "detail.place.nearby_alert.limit_toast" : {
+      "comment" : "위시 상세 · 장소 근처 알림 · 10개 한도 토스트",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can turn on up to 10 nearby alerts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近くの通知は10個までオンにできます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "근처 알림은 10개까지 켤 수 있어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多只能开启10个附近提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多只能開啟10個附近提醒"
+          }
+        }
+      }
+    },
+    "detail.place.nearby_alert.permission_alert.close" : {
+      "comment" : "위시 상세 · 장소 근처 알림 · 권한 거부 알럿 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
+    "detail.place.nearby_alert.permission_alert.settings" : {
+      "comment" : "위시 상세 · 장소 근처 알림 · 권한 거부 알럿 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開設定"
+          }
+        }
+      }
+    },
+    "detail.place.nearby_alert.permission_alert.title" : {
+      "comment" : "위시 상세 · 장소 근처 알림 · 권한 거부 알럿",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nearby alerts need location and notification access"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近くの通知を受け取るには、位置情報と通知の許可が必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "근처 알림을 받으려면 위치·알림 권한이 필요해요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要接收附近提醒，需要位置和通知权限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要接收附近提醒，需要位置和通知權限"
+          }
+        }
+      }
+    },
+    "detail.place.nearby_alert.title" : {
+      "comment" : "위시 상세 · 장소 근처 알림",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify me when I'm nearby"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近くに来たら知らせて"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "근처에 가면 알려줘요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到附近时提醒我"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到附近時提醒我"
+          }
+        }
+      }
+    },
     "detail.place.search.caption" : {
       "comment" : "위시 상세 화면",
       "extractionState" : "manual",
@@ -7881,6 +8853,942 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "👏 目標金額已經存夠了！"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.add" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 계획이 없을 때 파란 글자 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "＋ Make a plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "＋ プランを立てる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "＋ 계획 세우기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "＋ 制定计划"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "＋ 制定計畫"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.change" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 계획이 있을 때 파란 글자 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.deadline_earlier_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 다 모이는 날이 기한보다 빠름. %d = 날 수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d day before your deadline"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d days before your deadline"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "期限より%d日早いです"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "기한보다 %d일 먼저예요"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "比期限早%d天"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "比期限早%d天"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "detail.saving_plan.deadline_later_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 다 모이는 날이 기한보다 늦음. %d = 날 수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d day after your deadline"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d days after your deadline"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "期限より%d日遅れます"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "기한보다 %d일 늦어요"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "比期限晚%d天"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "比期限晚%d天"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "detail.saving_plan.deadline_on_time" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 다 모이는 날이 기한과 같은 날",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right on your deadline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限ぴったりです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기한에 딱 맞춰요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚好赶上期限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛好趕上期限"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.forecast_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 다 모이는 날 예측(상세 줄·시트 미리보기). %1$d = 앞으로 넣을 횟수, %2$@ = 다 모이는 날(월 일 요일). 날짜 부분을 굵게 칠한다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All saved by %2$@ (%1$d deposits to go)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと%1$d回で%2$@に貯まります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d번 넣으면 %2$@에 다 모여요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再存%1$d次，%2$@就能存够"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再存%1$d次，%2$@就能存夠"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.meta_join_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 기한 비교 문구와 다음 넣는 날을 한 줄에 잇는다. %1$@ = 기한 비교, %2$@ = 다음 넣는 날",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.monthly_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 매달 계획 요약. %1$d = 날짜(1~31), %2$@ = 통화 표기를 붙인 한 번 금액",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ on day %1$d of every month"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎月%1$d日に%2$@ずつ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매달 %1$d일 %2$@씩"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月%1$d日存%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月%1$d日存%2$@"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.next_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 다음 넣는 날. %@ = 날짜(월 일)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next deposit %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の積立日 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 넣는 날 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次存钱 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次存錢 %@"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.notification_body_format" : {
+      "comment" : "적금 계획 넣는 날 로컬 알림 본문 (GH-121). %1$@ = 이모지와 위시 제목, %2$@ = 통화 표기를 붙인 한 번 금액",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's the day to put %2$@ toward %1$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は%1$@に%2$@を積み立てる日です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘은 %1$@에 %2$@ 넣는 날이에요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天是给%1$@存%2$@的日子"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天是給%1$@存%2$@的日子"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.pace_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 계획 없이 지금까지 기록한 속도로 본 예측. %@ = 날짜(월 일)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At this pace, you'll have it all around %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このペースなら%@ごろに貯まります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 속도라면 %@쯤 다 모여요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照这个速度，%@左右就能存够"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照這個速度，%@左右就能存夠"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.amount_label" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 한 번 금액 입력 라벨",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much each time"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1回にいくらずつ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 번에 얼마씩"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次存多少"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次存多少"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.cycle_label" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 주기 고르기 라벨",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How often"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのくらいの頻度で"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "얼마나 자주"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多久存一次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多久存一次"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.delete" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 계획이 있을 때 지우기 글자 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プランを削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계획 지우기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除计划"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除計畫"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.later" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 계획이 없을 때 닫기 글자 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maybe later"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとで"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 할게요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后再说"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以後再說"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.month_end_notice" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 매달 29~31일을 골랐을 때 안내",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In shorter months, we'll use the last day"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その日がない月は月末で数えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그 날짜가 없는 달은 마지막 날로 셀게요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有这一天的月份按最后一天算"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有這一天的月份按最後一天算"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.monthly" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 주기 알약 탭",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎月"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매달"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.notice" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 미리보기 아래 알림 안내",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll remind you at 11 AM on each saving day"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "積立日の午前11時にお知らせします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "넣는 날 오전 11시에 알려드릴게요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存钱日上午11点会提醒你"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存錢日上午11點會提醒你"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.save" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 저장 CTA",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プランを立てる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계획 세우기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制定计划"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制定計畫"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.title" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 헤드라인(두 줄). 굵게 칠할 부분은 title_bold",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your saving days\nand see when you'll have it all"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "積立のように入れる日を決めると\n貯まる日がわかります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "적금처럼 넣는 날을 정하면\n다 모이는 날을 알려줘요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "像定存一样定好存钱日\n就告诉你哪天能存够"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "像定存一樣定好存錢日\n就告訴你哪天能存夠"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.title_bold" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). title 안에서 굵게 칠할 부분(글자 그대로 들어 있어야 한다)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and see when you'll have it all"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貯まる日がわかります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다 모이는 날을 알려줘요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就告诉你哪天能存够"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就告訴你哪天能存夠"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.sheet.weekly" : {
+      "comment" : "위시 상세 · 적금 계획 시트 (GH-121). 주기 알약 탭",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎週"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매주"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.title" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 모은 돈 섹션 안 줄 제목",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Savings plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "積立プラン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "적금 계획"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存钱计划"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存錢計畫"
+          }
+        }
+      }
+    },
+    "detail.saving_plan.weekly_format" : {
+      "comment" : "위시 상세 · 적금 계획 (GH-121). 매주 계획 요약. %1$@ = 요일 이름(금요일), %2$@ = 통화 표기를 붙인 한 번 금액",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ every %1$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎週%1$@に%2$@ずつ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매주 %1$@ %2$@씩"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周%1$@存%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每週%1$@存%2$@"
           }
         }
       }
@@ -9361,6 +11269,258 @@
         }
       }
     },
+    "finish_feeling.better" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 이룬 싶 목록·상세에 쓰는 한 줄 문구",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Better than expected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期待よりよかった"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기대보다 좋았어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比预期更好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比預期更好"
+          }
+        }
+      }
+    },
+    "finish_feeling.button.better" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 완료 소감 시트의 칸 안 문구(두 줄)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Better than\nexpected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期待より\nよかった"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기대보다\n좋았어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比预期\n更好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比預期\n更好"
+          }
+        }
+      }
+    },
+    "finish_feeling.button.same" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 완료 소감 시트의 칸 안 문구(두 줄)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just as\nexpected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ちょうど\n期待どおり"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "딱\n기대만큼"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚好\n符合预期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛好\n符合預期"
+          }
+        }
+      }
+    },
+    "finish_feeling.button.worse" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 완료 소감 시트의 칸 안 문구(두 줄)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worse than\nexpected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期待より\nいまいち"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기대보다\n아쉬웠어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比预期\n差一点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比預期\n差一點"
+          }
+        }
+      }
+    },
+    "finish_feeling.same" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 이룬 싶 목록·상세에 쓰는 한 줄 문구",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just as expected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ちょうど期待どおり"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "딱 기대만큼"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚好符合预期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛好符合預期"
+          }
+        }
+      }
+    },
+    "finish_feeling.with_note_format" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 이룬 싶 목록·상세 소감 자리. %1$@ = 기대 비교 문구, %2$@ = 한 줄 소감",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · “%2$@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 「%2$@」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · “%2$@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · “%2$@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ·「%2$@」"
+          }
+        }
+      }
+    },
+    "finish_feeling.worse" : {
+      "comment" : "기대 비교 세 칸 (GH-139). 이룬 순간 기대와 비교한 결과. 이룬 싶 목록·상세에 쓰는 한 줄 문구",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worse than expected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期待よりいまいち"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기대보다 아쉬웠어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比预期差一点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比預期差一點"
+          }
+        }
+      }
+    },
     "finished.activity_day.added" : {
       "comment" : "이룬 싶 탭 잔디 칸을 눌러 여는 그날 시트 (GH-146). 줄 보조 문구: 싶을 담음",
       "extractionState" : "manual",
@@ -10117,6 +12277,42 @@
         }
       }
     },
+    "finished.empty.better_filtered" : {
+      "comment" : "이룬 싶 탭. '모아 보기'로 기대보다 좋았던 싶만 볼 때 고른 카테고리에 없음 (GH-139)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wishes better than expected yet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期待以上だったウィッシュはまだありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기대보다 좋았던 싶이 아직 없어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有比预期更好的心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有比預期更好的心願"
+          }
+        }
+      }
+    },
     "finished.empty.description" : {
       "comment" : "이룬 싶 탭",
       "extractionState" : "manual",
@@ -10221,6 +12417,366 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有已實現的心願"
+          }
+        }
+      }
+    },
+    "finished.expectation.caption_format" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). 카드 아래 캡션. %d = 기대와 비교해 본 싶 수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Based on %d wish you compared"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Based on %d wishes you compared"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "期待と比べた%d個のウィッシュから"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "기대랑 비교해 본 싶 %d개 기준"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "基于%d个对比过预期的心愿"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "基於%d個對比過預期的心願"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "finished.expectation.count_format" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). title_format 안에서 굵게 칠할 부분. %d = 기대보다 좋았던 싶 수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d wish"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d wishes"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d個"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d개"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d个"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d個"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "finished.expectation.more" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). 누르면 목록을 기대보다 좋았던 싶만 남긴다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See them"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まとめて見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모아 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只看这些"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只看這些"
+          }
+        }
+      }
+    },
+    "finished.expectation.no_record" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). 카테고리 줄에 기대 비교 기록이 없을 때",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫無記錄"
+          }
+        }
+      }
+    },
+    "finished.expectation.row_accessibility_format" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). VoiceOver 카테고리 줄. %1$@ = 카테고리, %2$d = 기대보다 좋았던 수, %3$d = 기록한 수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, better than expected %2$d/%3$d"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、期待以上 %2$d/%3$d"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, 기대보다 좋았어요 %2$d/%3$d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，比预期更好 %2$d/%3$d"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，比預期更好 %2$d/%3$d"
+          }
+        }
+      }
+    },
+    "finished.expectation.show_all" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). 모아 보기를 켠 상태. 누르면 다시 전체 목록",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看全部"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看全部"
+          }
+        }
+      }
+    },
+    "finished.expectation.title_format" : {
+      "comment" : "이룬 싶 탭 '기대보다 좋았어요' 요약 카드 (GH-139). 제목. %d = 기대보다 좋았던 싶 수. 굵게 칠할 부분은 count_format",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d wish was better than expected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d wishes were better than expected"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "叶えてみたら%d個が期待以上でした"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이뤄 보니 %d개가 기대보다 좋았어요"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "实现后有%d个比预期更好"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "實現後有%d個比預期更好"
+                }
+              }
+            }
           }
         }
       }
@@ -10653,6 +13209,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%d日實現"
+          }
+        }
+      }
+    },
+    "finished.row.detail_format" : {
+      "comment" : "이룬 싶 탭 줄 보조 문구 (GH-139). %1$@ = 이룬 날(day_format), %2$@ = 소감·기대 비교 또는 카테고리",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -12205,38 +14797,74 @@
         }
       }
     },
-    "home.finish_note.description" : {
-      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트",
+    "home.finish_note.feeling_title" : {
+      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트 (GH-139). 헤드라인. 굵게 칠할 부분은 feeling_title_bold",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot down how you feel in one line so you can look back on it later."
+            "value" : "Compared to what you expected,\nhow was it?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "いまの気持ちをひとことで残しておくと、あとで読み返せます。"
+            "value" : "期待していたのと比べて\nどうでしたか？"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지금 기분을 한 줄로 남겨두면 나중에 다시 볼 수 있어요."
+            "value" : "기대했던 것과 비교하면\n어땠어요?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用一句话记下现在的心情，以后还能回来看。"
+            "value" : "和期待的相比\n感觉怎么样？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用一句話記下現在的心情，以後還能回來看。"
+            "value" : "和期待的相比\n感覺怎麼樣？"
+          }
+        }
+      }
+    },
+    "home.finish_note.feeling_title_bold" : {
+      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트 (GH-139). feeling_title 안에서 굵게 칠할 부분",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "how was it?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どうでしたか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어땠어요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "感觉怎么样？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "感覺怎麼樣？"
           }
         }
       }
@@ -12277,6 +14905,42 @@
         }
       }
     },
+    "home.finish_note.finished_caption_format" : {
+      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트 (GH-139). 헤드라인 위 캡션. %@ = 이모지와 위시 제목",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Came true!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 叶えました！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 이뤘어요!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 实现了！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 實現了！"
+          }
+        }
+      }
+    },
     "home.finish_note.letter_card_format" : {
       "comment" : "홈 · 이룬 뒤 한 줄 소감 시트. %@ = 편지 제목, %@ = 쓴 날짜",
       "extractionState" : "manual",
@@ -12309,6 +14973,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 寫於%@"
+          }
+        }
+      }
+    },
+    "home.finish_note.letter_feeling_question" : {
+      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트 (GH-139). 미래의 나에게 편지가 열린 시트에서 편지 아래 기대 비교 질문",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compared to what you expected, how was it?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期待していたのと比べてどうでしたか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기대했던 것과 비교하면 어땠어요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和期待的相比，感觉怎么样？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和期待的相比，感覺怎麼樣？"
           }
         }
       }
@@ -12493,6 +15193,42 @@
         }
       }
     },
+    "home.finish_note.note_label" : {
+      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트 (GH-139). 한 줄 소감 입력 칸 위 라벨",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-line note (optional)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ひとこと感想（任意）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 줄 소감 (선택)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一句话感想（选填）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一句話感想（選填）"
+          }
+        }
+      }
+    },
     "home.finish_note.placeholder" : {
       "comment" : "홈 · 이룬 뒤 한 줄 소감 시트",
       "extractionState" : "manual",
@@ -12548,7 +15284,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "남기기"
+            "value" : "저장할게요"
           }
         },
         "zh-Hans" : {
@@ -12597,78 +15333,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次再說"
-          }
-        }
-      }
-    },
-    "home.finish_note.title_bold" : {
-      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "how does it feel?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "叶えてみてどうですか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이루고 나니 어때요?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实现之后感觉怎么样？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實現之後感覺怎麼樣？"
-          }
-        }
-      }
-    },
-    "home.finish_note.title_format" : {
-      "comment" : "홈 · 이룬 뒤 한 줄 소감 시트. %@ = 위시 제목",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@,\nhow does it feel?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@、\n叶えてみてどうですか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@,\n이루고 나니 어때요?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@，\n实现之后感觉怎么样？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@，\n實現之後感覺怎麼樣？"
           }
         }
       }
@@ -13789,6 +16453,42 @@
         }
       }
     },
+    "home.select.delete" : {
+      "comment" : "홈 · 여러 개 선택 모드 하단 [삭제] 버튼 (GH-125)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除"
+          }
+        }
+      }
+    },
     "home.select.delete_alert.confirm" : {
       "comment" : "홈 · 여러 개 선택 모드",
       "extractionState" : "manual",
@@ -13933,8 +16633,8 @@
         }
       }
     },
-    "home.select.delete_format" : {
-      "comment" : "홈 · 여러 개 선택 모드. %d = 지울 개수",
+    "home.select.send_format" : {
+      "comment" : "홈 · 여러 개 선택 모드 하단 [n개 보내기] 버튼. %d = 고른 개수 (GH-125)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13943,13 +16643,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Delete %d"
+                  "value" : "Send %d"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Delete %d"
+                  "value" : "Send %d"
                 }
               }
             }
@@ -13961,7 +16661,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%d個削除"
+                  "value" : "%d個送る"
                 }
               }
             }
@@ -13973,7 +16673,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%d개 삭제"
+                  "value" : "%d개 보내기"
                 }
               }
             }
@@ -13985,7 +16685,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "删除%d个"
+                  "value" : "发送%d个"
                 }
               }
             }
@@ -13997,7 +16697,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "刪除%d個"
+                  "value" : "傳送%d個"
                 }
               }
             }
@@ -14006,145 +16706,145 @@
       }
     },
     "home.select.title.want_to_do" : {
-      "comment" : "홈 · 여러 개 선택 모드",
+      "comment" : "홈 · 여러 개 선택 모드 헤드라인 (GH-86, GH-125 지우기·보내기)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Things to do —\nselect to delete"
+            "value" : "Things to do —\npick some"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "やりたいことを\n選んで削除します"
+            "value" : "やりたいことを\n選んでください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "하고 싶은 것들을\n골라서 지워요"
+            "value" : "하고 싶은 것들을\n골라 주세요"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想做的事\n勾选后删除"
+            "value" : "想做的事\n请勾选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想做的事\n勾選後刪除"
+            "value" : "想做的事\n請勾選"
           }
         }
       }
     },
     "home.select.title.want_to_get" : {
-      "comment" : "홈 · 여러 개 선택 모드",
+      "comment" : "홈 · 여러 개 선택 모드 헤드라인 (GH-86, GH-125 지우기·보내기)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Things to get —\nselect to delete"
+            "value" : "Things to get —\npick some"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほしいものを\n選んで削除します"
+            "value" : "ほしいものを\n選んでください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "갖고 싶은 것들을\n골라서 지워요"
+            "value" : "갖고 싶은 것들을\n골라 주세요"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想要的东西\n勾选后删除"
+            "value" : "想要的东西\n请勾选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想要的東西\n勾選後刪除"
+            "value" : "想要的東西\n請勾選"
           }
         }
       }
     },
     "home.select.title.want_to_go" : {
-      "comment" : "홈 · 여러 개 선택 모드",
+      "comment" : "홈 · 여러 개 선택 모드 헤드라인 (GH-86, GH-125 지우기·보내기)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Places to go —\nselect to delete"
+            "value" : "Places to go —\npick some"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "行きたい場所を\n選んで削除します"
+            "value" : "行きたい場所を\n選んでください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가고 싶은 장소를\n골라서 지워요"
+            "value" : "가고 싶은 장소를\n골라 주세요"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想去的地方\n勾选后删除"
+            "value" : "想去的地方\n请勾选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "想去的地方\n勾選後刪除"
+            "value" : "想去的地方\n請勾選"
           }
         }
       }
     },
     "home.select.title_bold" : {
-      "comment" : "홈 · 여러 개 선택 모드",
+      "comment" : "홈 · 여러 개 선택 모드 헤드라인의 굵은 부분. home.select.title.* 안에 글자 그대로 들어 있어야 한다 (GH-125)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "select to delete"
+            "value" : "pick some"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選んで削除します"
+            "value" : "選んでください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "골라서 지워요"
+            "value" : "골라 주세요"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "勾选后删除"
+            "value" : "请勾选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "勾選後刪除"
+            "value" : "請勾選"
           }
         }
       }
@@ -16197,6 +18897,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "寫下"
+          }
+        }
+      }
+    },
+    "nearby_alert.body_format" : {
+      "comment" : "근처 알림 본문(잠금화면 알림). %1$@ = 위시 이모지, %2$@ = 위시 제목",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@\nYou're nearby. Want to stop by now?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@\n近くに来ました。今、寄ってみませんか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@\n근처에 왔어요. 지금 들러 볼까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@\n你就在附近，现在去看看吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@\n你就在附近，現在去看看嗎？"
           }
         }
       }
@@ -19075,6 +21811,582 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "👆點兩下畫面，可以更換文字顏色"
+          }
+        }
+      }
+    },
+    "share_wish_list.card.footer" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 카드 맨 아래 서명. 싶 = 앱 이름",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent from Seep"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seepから送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "싶에서 보냄"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自Seep"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自Seep"
+          }
+        }
+      }
+    },
+    "share_wish_list.card.more_format" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 카드 마지막 줄. 10줄을 넘으면 남은 수. %d = 남은 개수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%d more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%d more"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ほか%d個"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "외 %d개"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "等另外%d个"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "等另外%d個"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "share_wish_list.category.want_to_do" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 카드 제목 줄·글 첫 줄의 카테고리 이름. 다른 언어는 문장형",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Things to do"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やりたいこと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하고 싶어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想做的事"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想做的事"
+          }
+        }
+      }
+    },
+    "share_wish_list.category.want_to_get" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 카드 제목 줄·글 첫 줄의 카테고리 이름. 다른 언어는 문장형",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Things to get"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほしいもの"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "갖고 싶어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想要的东西"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想要的東西"
+          }
+        }
+      }
+    },
+    "share_wish_list.category.want_to_go" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 카드 제목 줄·글 첫 줄의 카테고리 이름. 다른 언어는 문장형",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Places to go"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行きたい場所"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가고 싶어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想去的地方"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想去的地方"
+          }
+        }
+      }
+    },
+    "share_wish_list.close" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 오른쪽 위 ✕ 접근성 이름",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
+    "share_wish_list.dday_toggle" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 토글 제목",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include D-day"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D-dayも送る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D-day 같이 보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一起发送D-day"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一起傳送D-day"
+          }
+        }
+      }
+    },
+    "share_wish_list.dday_toggle_detail" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 토글 설명",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds the D-day to the card and message"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードとメッセージにD-dayを入れます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드와 글에 D-day를 넣어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在卡片和文字里加上D-day"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在卡片和文字裡加上D-day"
+          }
+        }
+      }
+    },
+    "share_wish_list.headline" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 헤드라인",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All on one card —\nready to send"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1枚にまとめて\n送ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이렇게 한 장으로\n보낼게요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理成一张\n发出去"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理成一張\n傳出去"
+          }
+        }
+      }
+    },
+    "share_wish_list.headline_bold" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 헤드라인의 굵은 부분. share_wish_list.headline 안에 글자 그대로 들어 있어야 한다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ready to send"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보낼게요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发出去"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳出去"
+          }
+        }
+      }
+    },
+    "share_wish_list.link_toggle" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 토글 제목",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include links"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクも送る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 같이 보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一起发送链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一起傳送連結"
+          }
+        }
+      }
+    },
+    "share_wish_list.link_toggle_detail" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 토글 설명. 글에는 전체 링크, 카드에는 도메인만 들어간다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds links to the message · the card shows the site only"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージにリンクを付けます · カードにはサイト名だけ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글에 상품 링크를 붙여요 · 카드에는 주소만"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字里附上链接 · 卡片只显示网址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字裡附上連結 · 卡片只顯示網址"
+          }
+        }
+      }
+    },
+    "share_wish_list.send" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 하단 CTA",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送"
+          }
+        }
+      }
+    },
+    "share_wish_list.text_row_dday_format" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 공유 글의 싶 한 줄. %1$@ = 이모지와 제목, %2$@ = D-day 문구(D-23·먼훗날)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "share_wish_list.text_title_format" : {
+      "comment" : "골라서 보내기 미리보기 화면 (GH-125) 공유 글 첫 줄. %1$@ = 카테고리 이름(share_wish_list.category.*), %2$d = 개수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$d)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d個"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d개"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d個"
           }
         }
       }

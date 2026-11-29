@@ -18,9 +18,9 @@ final class MockWishRepository: WishRepository {
     var deleteJournalResult: Result<[WishJournal], RepositoryError> = .success([])
     private(set) var addJournalCalls: [(wishId: String, text: String)] = []
     private(set) var deleteJournalCalls: [(wishId: String, journalId: String)] = []
-    /// nil 이면 호출된 위시 id·소감으로 만든 위시를 성공으로 돌려준다
+    /// nil 이면 호출된 위시 id·소감·기대 비교로 만든 위시를 성공으로 돌려준다
     var updateFinishNoteResult: Result<Wish, RepositoryError>?
-    private(set) var updateFinishNoteCalls: [(wishId: String, note: String)] = []
+    private(set) var updateFinishNoteCalls: [(wishId: String, note: String, feeling: FinishFeeling?)] = []
     var searchWishesResult: [Wish] = []
     private(set) var searchWishesCalls: [String] = []
     var recentCustomTagsResult: [String] = []
@@ -41,11 +41,21 @@ final class MockWishRepository: WishRepository {
     private(set) var updateStartedCalls: [(wishId: String, isStarted: Bool)] = []
     /// '시작했어요' 시각
     var updateStartedNow = Date()
+    /// nil 이면 `fetchWishResult`의 같은 위시(없으면 새 위시)에 계획을 바꿔 돌려주고, 이후 `fetchWish`에도 반영한다 (GH-121)
+    var updateSavingPlanResult: Result<Wish, RepositoryError>?
+    private(set) var updateSavingPlanCalls: [(wishId: String, plan: SavingPlan?)] = []
     /// nil 이면 호출된 위시 id·장소로 만든 위시를 성공으로 돌려준다
     var updatePlaceResult: Result<Wish, RepositoryError>?
     private(set) var updatePlaceCalls: [(wishId: String, place: WishPlace?)] = []
+    /// nil 이면 fetchWishResult 의 위시(없으면 새 위시)에 켬 여부를 반영해 성공으로 돌려준다 (GH-126)
+    var updateNearbyAlertResult: Result<Wish, RepositoryError>?
+    private(set) var updateNearbyAlertCalls: [(wishId: String, isOn: Bool)] = []
+    var fetchNearbyAlertWishesResult: [Wish] = []
     /// nil 이면 호출된 위시 id·파일 이름으로 만든 위시를 성공으로 돌려준다
     var updatePhotoResult: Result<Wish, RepositoryError>?
+    /// nil 이면 저장된(fetchWishResult) 위시에 기한을 반영해 성공으로 돌려준다 (GH-118)
+    var updateDeadlineResult: Result<Wish, RepositoryError>?
+    private(set) var updateDeadlineCalls: [(wishId: String, endDate: Date?, kind: DeadlineKind)] = []
     private(set) var updatePhotoCalls: [(wishId: String, fileName: String)] = []
 
     var fetchAllFinishedWishesResult: [Wish] = []
@@ -98,9 +108,9 @@ final class MockWishRepository: WishRepository {
         return deleteJournalResult
     }
 
-    func updateFinishNote(wishId: String, note: String) -> Result<Wish, RepositoryError> {
-        updateFinishNoteCalls.append((wishId, note))
-        return updateFinishNoteResult ?? .success(Wish(id: wishId, isSuccess: true, finishNote: note))
+    func updateFinishNote(wishId: String, note: String, feeling: FinishFeeling?) -> Result<Wish, RepositoryError> {
+        updateFinishNoteCalls.append((wishId, note, feeling))
+        return updateFinishNoteResult ?? .success(Wish(id: wishId, isSuccess: true, finishNote: note, finishFeeling: feeling))
     }
 
     func searchWishes(keyword: String) -> [Wish] {
@@ -163,9 +173,54 @@ final class MockWishRepository: WishRepository {
         return .success(wish)
     }
 
+    func updateSavingPlan(wishId: String, plan: SavingPlan?) -> Result<Wish, RepositoryError> {
+        updateSavingPlanCalls.append((wishId, plan))
+        if let updateSavingPlanResult { return updateSavingPlanResult }
+        var wish = fetchWishResult.first(where: { $0.id == wishId }) ?? Wish(id: wishId)
+        wish.savingPlan = plan
+        if let index = fetchWishResult.firstIndex(where: { $0.id == wishId }) {
+            fetchWishResult[index] = wish
+        }
+        return .success(wish)
+    }
+
     func updatePlace(wishId: String, place: WishPlace?) -> Result<Wish, RepositoryError> {
         updatePlaceCalls.append((wishId, place))
-        return updatePlaceResult ?? .success(Wish(id: wishId, category: .wantToGo, place: place))
+        if let updatePlaceResult { return updatePlaceResult }
+        // 실제 구현처럼 장소를 지우면 근처 알림이 꺼진다 (GH-126 R-7)
+        let base = fetchWishResult.first(where: { $0.id == wishId })
+        var wish = base ?? Wish(id: wishId, category: .wantToGo)
+        wish.place = place
+        wish.nearbyAlertOn = place != nil && (base?.nearbyAlertOn ?? false)
+        return .success(wish)
+    }
+
+    func updateNearbyAlert(wishId: String, isOn: Bool) -> Result<Wish, RepositoryError> {
+        updateNearbyAlertCalls.append((wishId, isOn))
+        if let updateNearbyAlertResult { return updateNearbyAlertResult }
+        var wish = fetchWishResult.first(where: { $0.id == wishId }) ?? Wish(id: wishId, category: .wantToGo)
+        wish.nearbyAlertOn = isOn
+        if let index = fetchWishResult.firstIndex(where: { $0.id == wishId }) {
+            fetchWishResult[index] = wish
+        }
+        return .success(wish)
+    }
+
+    func fetchNearbyAlertWishes() -> [Wish] {
+        return fetchNearbyAlertWishesResult
+    }
+
+    func updateDeadline(wishId: String, endDate: Date?, kind: DeadlineKind) -> Result<Wish, RepositoryError> {
+        updateDeadlineCalls.append((wishId, endDate, kind))
+        if let updateDeadlineResult { return updateDeadlineResult }
+        var wish = fetchWishResult.first(where: { $0.id == wishId }) ?? Wish(id: wishId)
+        wish.endDate = endDate
+        wish.deadlineKind = endDate == nil ? .date : kind
+        if endDate == nil { wish.notifications = [] }
+        if let index = fetchWishResult.firstIndex(where: { $0.id == wishId }) {
+            fetchWishResult[index] = wish
+        }
+        return .success(wish)
     }
 
     func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
@@ -211,6 +266,7 @@ final class MockWishRepository: WishRepository {
         wish.isSuccess = false
         wish.finishDate = nil
         wish.finishNote = ""
+        wish.finishFeeling = nil
         return .success(wish)
     }
 
