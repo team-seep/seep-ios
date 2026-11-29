@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **싶(seep)** 은 하고 싶은 것·갖고 싶은 것·가고 싶은 곳을 적는 위시리스트 iOS 앱입니다. 데이터는 **로컬 SQLite(GRDB)** 가 기준이고, 로그인하면 Firebase(Auth·Firestore·Storage)로 서버에도 동기화한다(GH-93, 비회원은 로컬만), App Group으로 **위젯**과 데이터를 공유하며, D-day **로컬 알림**을 예약합니다.
 
-- 타깃: `seep-ios`(앱), `widgetExtension`(WidgetKit, SwiftUI), `seep-iosTests`(XCTest)
+- 타깃: `seep-ios`(앱), `widgetExtension`(WidgetKit, SwiftUI), `seep-iosTests`(XCTest), `seep-ios-dev`·`widgetExtension-dev`(개발 전용 앱·위젯 — Xcode Cloud 개발 배포용, 소스는 앞의 둘과 같다)
 - iOS 18.0+. **SwiftUI + `@Observable` ViewModel**(GH-64에서 전환). UIKit은 `AppDelegate`(Firebase·DB·알림 델리게이트)만. 위젯도 SwiftUI
 - 의존성: Swift Package Manager (GRDB, Firebase, 이전용 Realm) — 나머지(RxSwift·ReactorKit·SnapKit 등)는 GH-64에서 지웠다
 - Git-flow, 메인 개발 브랜치 `develop`, 원격 `team-seep/seep-ios`
@@ -31,7 +31,9 @@ xcodebuild build \
   -destination 'platform=iOS Simulator,id=<UDID>'
 ```
 - 시뮬레이터는 `xcrun simctl list devices available | grep iPhone`으로 먼저 확인한다. 기기명은 머신마다 다르다.
-- 스킴은 `seep-ios`(Debug = dev 번들 `macgongmon.seep-ios.dev` / Release = `macgongmon.seep-ios`, 모듈명은 둘 다 `seep_ios`). `seep-ios-dev`는 Xcode Cloud 개발앱 배포용(아카이브 Debug → 개발 앱 "싶-개발버전"), `seep-ios-i18n-check`는 다국어 점검용. 위젯은 `widgetExtension` 스킴.
+- 스킴은 `seep-ios`(Debug = dev 번들 `macgongmon.seep-ios.dev` / Release = `macgongmon.seep-ios`, 모듈명은 둘 다 `seep_ios`). `seep-ios-dev`는 개발 전용 앱 타깃 `seep-ios-dev`(모듈 `seep_ios_dev`)만 빌드한다 — 구성과 상관없이 번들 `.dev`·Dev Firebase·`dev.sqlite`·스킴 `seep-dev`이고 아카이브는 Release(최적화·dSYM). Xcode Cloud "Dev앱 배포" → 개발 앱 "싶-개발버전". `seep-ios-i18n-check`는 다국어 점검용. 위젯은 `widgetExtension` 스킴. 로컬 개발·테스트는 지금처럼 `seep-ios` 스킴(Debug).
+- 개발 앱 값을 `#if DEBUG`로 고르는 코드는 `#if DEBUG || DEV_APP`으로 쓴다(`seep-ios-dev`·`widgetExtension-dev`에만 `DEV_APP`, Release 아카이브엔 `DEBUG`가 없다). 디버그 전용 기능(실행 인자 등)은 `DEBUG`만.
+- 앱·위젯 타깃은 `project.yml`의 `SeepApp`·`SeepWidget` 템플릿을 같이 쓴다. 소스·의존·공통 설정은 템플릿에, 운영/개발로 다른 값(번들·`DISPLAY_NAME`·`FIREBASE_ENV`·`REALM_NAME`·`APP_URL_SCHEME`)만 타깃에 적는다.
 - **프로젝트 파일은 XcodeGen이 만든다(GH-112, R10).** 원본은 루트 `project.yml`이고 `seep-ios.xcodeproj`는 `make project`(고정 버전 XcodeGen, `scripts/xcodegen.sh`)로 만든다. `project.pbxproj`·스킴을 직접 고치지 않는다. 둘 다 커밋하고, 다르면 CI "프로젝트 드리프트"가 실패한다.
   - 동기화 폴더(넣기만 하면 된다): `seep-ios/DesignSystem`(앱·위젯), `seep-ios/AppShell`(앱), `seep-ios/Screens`(앱), `seep-ios/model/Error`(앱·위젯), `seep-ios/log`(앱), `seep-iosTests/Features`·`seep-iosTests/Log`(테스트).
   - 그 밖의 폴더(`seep-ios/` 아래·`widget/`·`seep-iosTests/`)는 파일을 넣고 `make project`만 하면 그 폴더의 타깃에 들어간다.

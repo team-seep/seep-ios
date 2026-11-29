@@ -32,9 +32,10 @@ enum WidgetDeepLink: Equatable {
 
     static let scheme = "widget"
 
-    /// 앱에 등록한 URL 스킴(Info.plist `CFBundleURLSchemes` = 빌드 설정 `APP_URL_SCHEME`). 두 앱을 같이 깔아도 겹치지 않게 개발 앱은 따로 쓴다 (GH-166 R-13)
+    /// 앱에 등록한 URL 스킴(Info.plist `CFBundleURLSchemes` = 빌드 설정 `APP_URL_SCHEME`). 두 앱을 같이 깔아도 겹치지 않게 개발 앱은 따로 쓴다 (GH-166 R-13).
+    /// 개발 전용 타깃(seep-ios-dev)은 Release 로 아카이브해도 개발 앱이라 `DEV_APP`도 본다
     static var appScheme: String {
-        #if DEBUG
+        #if DEBUG || DEV_APP
         return "seep-dev"
         #else
         return "seep"
