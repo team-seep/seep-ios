@@ -276,6 +276,44 @@ final class AppDatabase {
             }
         }
 
+        // GH-139: 이룬 순간 기대와 비교(worse/same/better). 기존 위시는 기록 없음("").
+        // 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거가 그대로 실어 나른다
+        migrator.registerMigration("v13") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "finishFeeling", .text).notNull().defaults(to: "")
+            }
+        }
+
+        // GH-118: 기한 종류(날짜 / 이번 달 안 / 올해 안 / 내년까지). 기존 위시는 날짜 기한("").
+        // 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거가 그대로 실어 나른다.
+        // "v13"은 같은 때 만든 GH-139(기대 비교)가 쓴다. GRDB 는 이름으로 적용 여부를 보므로 등록 순서가 바뀌어도 그대로 동작한다
+        migrator.registerMigration("v14") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "deadlineKind", .text).notNull().defaults(to: "")
+            }
+        }
+
+        // GH-121: 적금 계획(주기·날·한 번 금액). 기존 위시는 모두 계획 없음("" / 0 / 0).
+        // 기본값 있는 NOT NULL 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않는다(설계 §6.4).
+        // wish 아웃박스 트리거·`SELECT *` 매핑이 새 컬럼도 그대로 실어 나르고, updatedAt 을 건드리지 않아 기존 줄은 다시 올리지 않는다.
+        // v13·v14 는 같은 때 만든 GH-139(#158)·GH-118(#159)이 쓴다. GRDB 는 이름으로 적용 여부를 보고 안 돈 것만 등록 순서대로 돌린다
+        migrator.registerMigration("v15") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "savingPlanCycle", .text).notNull().defaults(to: "")
+                table.add(column: "savingPlanDay", .integer).notNull().defaults(to: 0)
+                table.add(column: "savingPlanAmount", .integer).notNull().defaults(to: 0)
+            }
+        }
+
+        // GH-126: "근처에 가면 알려줘요". 기존 위시는 모두 꺼짐. 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가
+        // 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거가 새 컬럼도 그대로 실어 나른다.
+        // v13~v15 는 같은 때 열린 PR(GH-139·GH-118·GH-121)이 쓴다. 이름이 겹치지 않게 v16 으로 두고, 등록 순서가 섞여도 GRDB 는 안 돈 것만 돈다
+        migrator.registerMigration("v16") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "nearbyAlertOn", .boolean).notNull().defaults(to: false)
+            }
+        }
+
         return migrator
     }
 

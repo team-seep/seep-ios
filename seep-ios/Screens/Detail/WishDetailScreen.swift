@@ -57,10 +57,12 @@ private struct WishDetailContent: View {
     @State private var sharingWish: SharingWish?
     @State private var errorMessage: String?
     @State private var savingInput: SavingInputViewModel?
+    @State private var savingPlanInput: SavingPlanInputViewModel?
     @State private var deletingSavingId: String?
     @State private var isAddAgainAlertPresented = false
     @State private var isCalendarDeniedAlertPresented = false
     @State private var isPlaceSearchPresented = false
+    @State private var isNearbyAlertDeniedAlertPresented = false
     @State private var isPhotoPickerPresented = false
     @State private var pickedPhoto: PhotosPickerItem?
 
@@ -141,6 +143,13 @@ private struct WishDetailContent: View {
         } message: {
             Text(Strings.Detail.Calendar.DeniedAlert.message)
         }
+        .alert(Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.title), isPresented: $isNearbyAlertDeniedAlertPresented) {
+            Button(role: .cancel) {} label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.close) }
+            Button {
+                // UIApplication.openSettingsURLString 과 같은 값 (UIKit 없이 앱 설정 열기)
+                if let url = URL(string: "app-settings:") { openURL(url) }
+            } label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.settings) }
+        }
         .alert(Text(verbatim: ""), isPresented: errorBinding) {
             Button {} label: { Text(Strings.commonOk) }
         } message: {
@@ -148,6 +157,9 @@ private struct WishDetailContent: View {
         }
         .seepSheet(item: $savingInput) { inputViewModel in
             SavingInputSheet(viewModel: inputViewModel)
+        }
+        .seepSheet(item: $savingPlanInput) { inputViewModel in
+            SavingPlanInputSheet(viewModel: inputViewModel)
         }
         .seepSheet(isPresented: $isPlaceSearchPresented, detent: .large) {
             PlaceSearchSheet { place in
@@ -210,13 +222,21 @@ private struct WishDetailContent: View {
                 )
                 .padding(.top, 20)
             }
+            if let deadlineOver = viewModel.state.deadlineOver {
+                DetailDeadlineOverCard(
+                    card: deadlineOver,
+                    onPostpone: { viewModel.send(.tapPostponeDeadline) },
+                    onClear: { viewModel.send(.tapClearDeadline) }
+                )
+                .padding(.top, 20)
+            }
             if sections.contains(.memo), let memo = summary.memo {
                 DocumentBody(text: memo)
                     .padding(.top, Layout.bodySpacing)
             }
             VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                 ForEach(sections.filter { $0 != .memo }, id: \.self) { section in
-                    sectionView(section)
+                    WishDetailSectionView(section: section, viewModel: viewModel)
                 }
             }
             .padding(.top, Layout.sectionSpacing)
@@ -224,86 +244,6 @@ private struct WishDetailContent: View {
         .padding(.horizontal, Layout.horizontalInset)
         .padding(.top, 8)
         .padding(.bottom, 40)
-    }
-
-    @ViewBuilder
-    private func sectionView(_ section: DetailSection) -> some View {
-        switch section {
-        case .memo:
-            EmptyView()
-        case .chain:
-            if let chain = viewModel.state.chain {
-                DetailChainSection(chain: chain) { viewModel.send(.tapChainWish(id: $0)) }
-            }
-        case .steps:
-            if let steps = viewModel.steps {
-                DocumentSection(
-                    title: Strings.Detail.Step.title,
-                    count: steps.state.progress.map {
-                        Strings.Detail.Section.stepCountFormat($0.doneCount, $0.totalCount)
-                    }
-                ) {
-                    DetailStepsBody(steps: steps.state.steps) { steps.send(.tapStep($0)) }
-                }
-            }
-        case .journal:
-            if let journal = viewModel.journal {
-                DetailJournalSection(journal: journal)
-            }
-        case .savings:
-            if let savings = viewModel.savings, savings.state.isVisible, let progress = savings.state.progress {
-                DocumentSection(
-                    title: Strings.Detail.Section.savings,
-                    actionTitle: Strings.Detail.Section.savingsAdd,
-                    action: { savings.send(.tapAdd) }
-                ) {
-                    DetailSavingsBody(progress: progress, savings: savings.state.savings) {
-                        savings.send(.tapDelete(savingId: $0))
-                    }
-                }
-            }
-        case .link:
-            if let link = viewModel.link, link.state.isVisible {
-                DocumentSection(
-                    title: Strings.Detail.Link.title,
-                    actionTitle: Strings.Detail.Section.linkOpen,
-                    action: { link.send(.tapCard) }
-                ) {
-                    DetailLinkBody(preview: link.state.preview) { link.send(.tapCard) }
-                        .onAppear { link.send(.load) }
-                }
-            }
-        case .place:
-            if let place = viewModel.place {
-                DocumentSection(
-                    title: Strings.Detail.Place.title,
-                    actionTitle: place.state.place == nil ? nil : Strings.Detail.Section.placeChange,
-                    action: { place.send(.tapPlace) }
-                ) {
-                    DetailPlaceBody(
-                        place: place.state.place,
-                        onAdd: { place.send(.tapPlace) },
-                        onDelete: { place.send(.tapDelete) }
-                    )
-                }
-            }
-        case .letter:
-            DetailLetterSection(letter: viewModel.state.letter)
-        case .photo:
-            if let photo = viewModel.photo {
-                // 바꾸기·빈 자리는 이룬 싶 탭 상세에만 (GH-61 R-12)
-                DocumentSection(
-                    title: Strings.Detail.Photo.title,
-                    actionTitle: photo.isEditable && photo.hasPhoto ? Strings.Detail.Photo.change : nil,
-                    action: { photo.send(.tapChange) }
-                ) {
-                    DetailPhotoBody(
-                        photoURL: photo.state.photoURL,
-                        onAdd: photo.isEditable ? { photo.send(.tapAdd) } : nil
-                    )
-                }
-            }
-        }
     }
 
     // MARK: Route
@@ -337,6 +277,8 @@ private struct WishDetailContent: View {
                 // 상세를 떠난 뒤 눌렀으면 홈은 onAppear 가 다시 오지 않는다. '하는 중' 칩·n일째를 다시 읽게 한다
                 router?.wishesDidChange()
             }
+        case .toast(let message):
+            toastCenter?.show(message)
         case .close:
             // 아이패드 상세 열은 쌓인 화면이 아니라 열을 비운다 (GH-99 R-5)
             if isPadDetailPane {
@@ -362,6 +304,8 @@ private struct WishDetailContent: View {
         switch route {
         case .savingInput(let inputViewModel):
             savingInput = inputViewModel
+        case .savingPlanInput(let inputViewModel):
+            savingPlanInput = inputViewModel
         case .deleteAlert(let savingId):
             deletingSavingId = savingId
         case .errorAlert(let message):
@@ -403,6 +347,10 @@ private struct WishDetailContent: View {
             isPlaceSearchPresented = true
         case .errorAlert(let message):
             errorMessage = message
+        case .nearbyAlertPermissionAlert:
+            isNearbyAlertDeniedAlertPresented = true
+        case .toast(let message):
+            toastCenter?.show(message)
         }
         viewModel.place?.send(.routeHandled)
     }
