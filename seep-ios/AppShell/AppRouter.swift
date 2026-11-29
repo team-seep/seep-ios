@@ -11,6 +11,8 @@ enum MainTab: Hashable {
 /// 탭 내비게이션 스택에 쌓는 화면. 화면은 `DestinationView`가 고른다
 enum AppDestination: Hashable {
     case wishDetail(id: String, isFinished: Bool)
+    /// 사람별 모아보기 (GH-122 R-5)
+    case companionWishes(personId: String, name: String)
     /// 검색. 이룬 싶 탭에서 열면 완료한 위시만 찾는다 (R-19)
     case search(finishedOnly: Bool)
     case badgeCollection
@@ -79,11 +81,16 @@ final class AppRouter {
     /// 작성 화면을 띄울 카테고리. nil 이면 닫혀 있다
     var writeCategory: Category? {
         didSet {
-            if writeCategory == nil { writePreviousWishId = nil }
+            if writeCategory == nil {
+                writePreviousWishId = nil
+                writeCompanion = nil
+            }
         }
     }
     /// "이어서 적기"로 연 작성 화면의 앞 위시 id. 작성 화면이 닫히면 비운다 (GH-84 R-2)
     private(set) var writePreviousWishId: String?
+    /// 사람별 모아보기 "…랑 하고 싶은 것 적기"로 연 작성 화면에 미리 넣을 사람. 작성 화면이 닫히면 비운다 (GH-122 R-6)
+    private(set) var writeCompanion: WishCompanion?
     /// 스플래시가 끝나 메인 탭이 보이는지. 그 전에 온 링크는 맡아 뒀다가 메인이 뜰 때 처리한다
     private(set) var isMainReady = false
     /// `seepSheet`로 띄운 시트 수. 시트가 떠 있으면 위젯 링크를 무시한다
@@ -214,6 +221,8 @@ final class AppRouter {
             dependency.deepLinkStore.reservedDeepLink = url.absoluteString
             return nil
         }
+        // 단축어로 연 작성에는 모아보기에서 미뤄 둔 사람을 싣지 않는다
+        writeCompanion = nil
         if writeCategory != nil {
             writeCategory = category
             return deepLink
@@ -227,15 +236,43 @@ final class AppRouter {
         return deepLink
     }
 
+    /// 적금 계획 알림을 눌렀을 때 (GH-121 R-6). 위젯 링크와 달리 탭에 쌓인 화면(다른 위시 상세 등)이 있어도 비우고 그 위시 상세를 연다.
+    /// 시트·작성 화면이 떠 있으면 입력 중일 수 있어 위젯 링크처럼 버린다. 메인이 뜨기 전이면 맡아 둔다
+    @discardableResult
+    func openFromNotification(url: URL) -> WidgetDeepLink? {
+        if isMainReady, presentedModalCount == 0, writeCategory == nil,
+           case .wish(let id, _) = WidgetDeepLink(string: url.absoluteString),
+           dependency.wishRepository.fetchWish(id: id) != nil {
+            wishPath = []
+            finishedPath = []
+            settingsPath = []
+            padSectionPath = []
+        }
+        return open(url: url)
+    }
+
     /// 이룬 위시에 이어서 같은 카테고리의 작성 화면을 연다. 닫히는 시트가 있으면 다 닫힌 뒤 연다 (GH-84 R-1~R-3)
     func openChainedWrite(from wish: Wish) {
         guard writeCategory == nil else { return }
+        writeCompanion = nil
         writePreviousWishId = wish.id
         if presentedModalCount > 0 {
             pendingIntentCategory = wish.category
             return
         }
         writeCategory = wish.category
+    }
+
+    /// 그 사람이 들어간 작성 화면을 연다. 카테고리는 홈에서 마지막으로 본 것이고 문서에서 바꿀 수 있다 (GH-122 R-6)
+    func openCompanionWrite(with companion: WishCompanion) {
+        guard writeCategory == nil else { return }
+        writePreviousWishId = nil
+        writeCompanion = companion
+        if presentedModalCount > 0 {
+            pendingIntentCategory = homeCategory
+            return
+        }
+        writeCategory = homeCategory
     }
 
     /// 시트가 모두 닫힌 뒤(`modalDidDisappear`로 0이 되면) 미뤄 둔 작성 화면을 띄운다
@@ -292,9 +329,16 @@ final class AppRouter {
             writeCategory = category
             return true
 
-        case .wish(let id, _):
+        case .wish(let id, let source):
             // 위젯이 갱신되기 전에 위시가 지워졌으면 홈만 보여준다 (GH-47 R-10, GH-48 R-9)
-            guard let wish = dependency.wishRepository.fetchWish(id: id) else { return false }
+            guard let wish = dependency.wishRepository.fetchWish(id: id) else {
+                // 근처 알림은 눌렀다는 것 자체가 앱을 연 이유라 홈을 보여 준다 (GH-126 R-8)
+                return source == .nearbyAlert ? handle(.home(source: source)) : false
+            }
+            // 근처 알림이 남아 있던 사이에 이뤘으면 상세 대신 홈을 연다 (GH-126 R-8)
+            if source == .nearbyAlert, wish.isSuccess {
+                return handle(.home(source: source))
+            }
             if isRegularLayout {
                 // 아이패드에서는 그 위시의 사이드바 항목 + 상세 열을 연다 (GH-99 R-13)
                 selectPadSection(wish.isSuccess ? .finished : .category(wish.category))
@@ -404,6 +448,19 @@ extension AppRouter {
         case .widgetGuide, .controlGuide, .license:
             guard padSection == .settings else { return false }
             padSettingsDetail = destination
+            return true
+        case .companionWishes:
+            // 상세 열에서 눌러도 목록 열에 쌓는다. 모아보기에서 고른 위시는 다시 상세 열에 열린다
+            switch padSection {
+            case .category:
+                wishPath.append(destination)
+            case .finished:
+                finishedPath.append(destination)
+            case .badges, .placeMap:
+                padSectionPath.append(destination)
+            case .settings:
+                return false
+            }
             return true
         case .search, .yearReviewList:
             switch padSection {

@@ -122,6 +122,12 @@ enum LogObjectId: String {
     case checkStep = "check_step"
     case addSaving = "add_saving"
     case saveSaving = "save_saving"
+    /// 상세 "적금 계획" 줄 "＋ 계획 세우기"/"변경" (GH-121)
+    case savingPlan = "saving_plan"
+    /// 적금 계획 시트 "계획 세우기"(저장). 금액은 보내지 않는다 (GH-121)
+    case saveSavingPlan = "save_saving_plan"
+    /// 적금 계획 넣는 날 알림을 눌러 상세 진입 (GH-121)
+    case savingPlanNotification = "saving_plan_notification"
     case finishNoteSheet = "finish_note_sheet"
     case saveFinishNote = "save_finish_note"
     /// 완료 소감 시트의 이룬 날 사진 칸 / 사진을 붙여 저장 · 상세 "담을 때 → 이룬 날" 섹션 (GH-153)
@@ -150,6 +156,10 @@ enum LogObjectId: String {
     case keepSleepingWish = "keep_sleeping_wish"
     case releaseSleepingWish = "release_sleeping_wish"
     case addPlace = "add_place"
+    /// 상세 장소 섹션 "근처에 가면 알려줘요" 토글 (+enabled: 켜려는 값) (GH-126)
+    case nearbyAlert = "nearby_alert"
+    /// 근처 알림 10개 한도 토스트 노출 (GH-126)
+    case nearbyAlertLimitToast = "nearby_alert_limit_toast"
     case selectPlace = "select_place"
     case placeMap = "place_map"
     case placeMapWish = "place_map_wish"
@@ -184,6 +194,11 @@ enum LogObjectId: String {
     case activityGrass = "activity_grass"
     case activityDay = "activity_day"
     case activityDayWish = "activity_day_wish"
+    /// 완료 소감 시트 기대 비교 세 칸 중 하나를 고름 (+expectation: worse·same·better) (GH-139)
+    case selectExpectation = "select_expectation"
+    /// 이룬 싶 탭 "기대보다 좋았어요" 요약 카드 노출 · "모아 보기" (GH-139)
+    case expectationSummary = "expectation_summary"
+    case expectationBetterFilter = "expectation_better_filter"
     case notificationSetting = "notification_setting"
     case viewTypeSetting = "view_type_setting"
     /// 설정 "화면 모드"에서 고름 (+type) (GH-85)
@@ -207,6 +222,10 @@ enum LogObjectId: String {
     case autoStartWish = "auto_start_wish"
     /// 선택 모드 일괄 삭제 확인 (+count) (GH-86)
     case deleteSelectedWishes = "delete_selected_wishes"
+    /// 선택 모드 "n개 보내기" (+count, +category) (GH-125)
+    case shareSelectedWishes = "share_selected_wishes"
+    /// 골라서 보내기 미리보기 "보내기" (+count, +type: dday_link·dday·link·none) (GH-125)
+    case sendWishList = "send_wish_list"
     case widgetGuide = "widget_guide"
     case controlGuide = "control_guide"
     case rateApp = "rate_app"
@@ -267,4 +286,18 @@ enum LogObjectId: String {
     case expandWishTotal = "expand_wish_total"
     /// 펼친 "다 합치면" 카드의 싶 한 줄 → 상세 (GH-148)
     case wishTotalItem = "wish_total_item"
+    /// 작성·수정 언제까지 시트 항목 (+type: date·month·year·next_year·none) (GH-118)
+    case selectDeadlineKind = "select_deadline_kind"
+    /// 상세 기간 지난 카드 노출 (GH-118)
+    case deadlineOverCard = "deadline_over_card"
+    /// 상세 기간 지난 카드 "미루기" (+type: month·year·next_year) (GH-118)
+    case postponeDeadline = "postpone_deadline"
+    /// 상세 기간 지난 카드 "기한 없애기" (+type) (GH-118)
+    case clearDeadline = "clear_deadline"
+    /// "누구랑" 시트 "정했어요" (+count: 고른 인원 수) (GH-122)
+    case companionSave = "companion_save"
+    /// 상세 "누구랑" 사람 칩 → 사람별 모아보기 (GH-122)
+    case companionChip = "companion_chip"
+    /// 사람별 모아보기 "공유" (GH-122)
+    case companionShare = "companion_share"
 }

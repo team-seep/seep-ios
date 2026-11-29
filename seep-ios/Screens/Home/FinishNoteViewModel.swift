@@ -5,7 +5,11 @@ extension FinishNoteViewModel {
     enum Action: Equatable {
         case onAppear
         case inputNote(String)
+        /// 기대 비교 세 칸. 고른 칸을 다시 누르면 선택을 푼다 (GH-139 R-2)
+        case selectFeeling(FinishFeeling)
         case tapSave
+        /// 입력 칸의 Return. 소감을 쓴 경우에만 저장한다 — 칸만 고르고 소감을 쓰려다 Return 을 눌러 닫히지 않게 (GH-139)
+        case submitNote
         case tapSkip
         /// "＋ 이어서 적기" — 입력한 소감은 저장하고 닫은 뒤 작성 화면을 연다 (GH-84 R-1)
         case tapChainNext
@@ -39,6 +43,9 @@ extension FinishNoteViewModel {
         /// 입력 칸에 보일 문자열 (최대 길이로 자른 값)
         var noteText = ""
         var countText = Strings.Home.FinishNote.countFormat(0, FinishNoteViewModel.maxLength)
+        /// 고른 기대 비교. nil 이면 고르지 않음 (GH-139 R-2)
+        var selectedFeeling: FinishFeeling?
+        /// 소감이나 기대 비교 중 하나라도 있으면 켠다 (GH-139 R-3)
         var isSaveEnabled = false
         /// 고른 이룬 날 사진. nil 이면 빈 칸 (GH-153 R-3)
         var photoURL: URL?
@@ -79,7 +86,7 @@ extension FinishNoteViewModel {
     }
 }
 
-/// 완료 직후 "이루고 나니 어때요?" 한 줄 소감 + 이룬 날 사진 시트 (GH-25 R-1~R-3, GH-153 R-3~R-4)
+/// 완료 직후 "기대했던 것과 비교하면 어땠어요?" 세 칸 + 한 줄 소감 + 이룬 날 사진 시트 (GH-25 R-1~R-3, GH-139 R-2~R-4, GH-153 R-3~R-4)
 @Observable
 final class FinishNoteViewModel {
     /// 소감 최대 글자 수. 이모지 하나를 한 글자로 센다 (R-2)
@@ -125,8 +132,12 @@ final class FinishNoteViewModel {
             }
         case .inputNote(let text):
             apply(note: text)
+        case .selectFeeling(let feeling):
+            select(feeling: feeling)
         case .tapSave:
             save()
+        case .submitNote:
+            if !Self.trimmed(state.noteText).isEmpty { save() }
         case .tapSkip:
             sendClickLog(objectId: .skipFinishNote)
             // 사진도 소감도 남기지 않는다. 고른 파일은 지우고, 앞선 저장에서 이미 붙인 사진도 뗀다 (GH-153 R-4)
@@ -166,19 +177,40 @@ final class FinishNoteViewModel {
         updateSaveEnabled()
     }
 
-    /// 소감이나 사진 하나만 있어도 저장할 수 있다 (GH-153 R-4). 붙였던 사진을 지운 것도 저장할 변경이다
+    private func select(feeling: FinishFeeling) {
+        if state.selectedFeeling == feeling {
+            state.selectedFeeling = nil
+        } else {
+            state.selectedFeeling = feeling
+            // 고를 때만 남긴다. 푸는 동작은 세지 않는다 (TC-11)
+            dependency.logManager.sendEvent(event: ClickEvent(
+                screen: screenName,
+                objectType: .button,
+                objectId: .selectExpectation,
+                extraParameters: [.expectation: feeling.rawValue]
+            ))
+        }
+        updateSaveEnabled()
+    }
+
+    /// 소감·기대 비교·사진 중 하나만 있어도 저장할 수 있다 (GH-139 R-3, GH-153 R-4). 붙였던 사진을 지운 것도 저장할 변경이다
     private func updateSaveEnabled() {
-        let hasChange = !Self.trimmed(state.noteText).isEmpty
+        let hasChange = hasNoteInput
             || pickedPhotoFileName != nil
             || pickedPhotoFileName != attachedPhotoFileName
         state.isSaveEnabled = hasChange && !state.isPhotoSaving
     }
 
+    /// 소감 쪽에 저장할 것이 있는지: 공백을 자른 소감이나 고른 기대 비교 (GH-139 R-3)
+    private var hasNoteInput: Bool {
+        !Self.trimmed(state.noteText).isEmpty || state.selectedFeeling != nil
+    }
+
     private func save() {
         guard state.isSaveEnabled else { return }
-        let hasNote = !Self.trimmed(state.noteText).isEmpty
+        let hasNote = hasNoteInput
         guard let savedWish = saveMoment() else { return }
-        // save_finish_note 는 "남기기"로 소감을 저장한 것만 센다(이어서 적기는 chain_next_wish)
+        // save_finish_note 는 "저장할게요"로 소감·기대 비교를 저장한 것만 센다(사진만이면 save_finish_photo, 이어서 적기는 chain_next_wish)
         if hasNote { sendClickLog(objectId: .saveFinishNote) }
         onSave?(savedWish)
         route = .dismiss
@@ -193,7 +225,7 @@ final class FinishNoteViewModel {
         onSave?(saved)
     }
 
-    /// 소감·사진이 있으면 저장하고(실패하면 이어 적지 않는다), 없으면 건너뛰기와 같다 (GH-84 R-1, GH-153 R-4)
+    /// 소감·기대 비교·사진이 있으면 저장하고(실패하면 이어 적지 않는다), 없으면 건너뛰기와 같다 (GH-84 R-1, GH-139 R-3, GH-153 R-4)
     private func chainNext() {
         guard !state.isPhotoSaving else { return }
         var previous = wish
@@ -230,8 +262,8 @@ final class FinishNoteViewModel {
             }
         }
         let note = Self.trimmed(state.noteText)
-        if !note.isEmpty {
-            switch dependency.wishRepository.updateFinishNote(wishId: wish.id, note: note) {
+        if hasNoteInput {
+            switch dependency.wishRepository.updateFinishNote(wishId: wish.id, note: note, feeling: state.selectedFeeling) {
             case .success(let saved):
                 savedWish = saved
             case .failure(let error):

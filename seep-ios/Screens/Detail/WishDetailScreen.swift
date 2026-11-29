@@ -58,10 +58,12 @@ private struct WishDetailContent: View {
     @State private var sharingWish: SharingWish?
     @State private var errorMessage: String?
     @State private var savingInput: SavingInputViewModel?
+    @State private var savingPlanInput: SavingPlanInputViewModel?
     @State private var deletingSavingId: String?
     @State private var isAddAgainAlertPresented = false
     @State private var isCalendarDeniedAlertPresented = false
     @State private var isPlaceSearchPresented = false
+    @State private var isNearbyAlertDeniedAlertPresented = false
     @State private var isPhotoPickerPresented = false
     @State private var pickedPhoto: PhotosPickerItem?
 
@@ -143,6 +145,13 @@ private struct WishDetailContent: View {
         } message: {
             Text(Strings.Detail.Calendar.DeniedAlert.message)
         }
+        .alert(Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.title), isPresented: $isNearbyAlertDeniedAlertPresented) {
+            Button(role: .cancel) {} label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.close) }
+            Button {
+                // UIApplication.openSettingsURLString 과 같은 값 (UIKit 없이 앱 설정 열기)
+                if let url = URL(string: "app-settings:") { openURL(url) }
+            } label: { Text(Strings.Detail.Place.NearbyAlert.PermissionAlert.settings) }
+        }
         .alert(Text(verbatim: ""), isPresented: errorBinding) {
             Button {} label: { Text(Strings.commonOk) }
         } message: {
@@ -150,6 +159,9 @@ private struct WishDetailContent: View {
         }
         .seepSheet(item: $savingInput) { inputViewModel in
             SavingInputSheet(viewModel: inputViewModel)
+        }
+        .seepSheet(item: $savingPlanInput) { inputViewModel in
+            SavingPlanInputSheet(viewModel: inputViewModel)
         }
         .seepSheet(isPresented: $isPlaceSearchPresented, detent: .large) {
             PlaceSearchSheet { place in
@@ -212,6 +224,14 @@ private struct WishDetailContent: View {
                 )
                 .padding(.top, 20)
             }
+            if let deadlineOver = viewModel.state.deadlineOver {
+                DetailDeadlineOverCard(
+                    card: deadlineOver,
+                    onPostpone: { viewModel.send(.tapPostponeDeadline) },
+                    onClear: { viewModel.send(.tapClearDeadline) }
+                )
+                .padding(.top, 20)
+            }
             if sections.contains(.memo), let memo = summary.memo {
                 DocumentBody(text: memo)
                     .padding(.top, Layout.bodySpacing)
@@ -237,6 +257,26 @@ private struct WishDetailContent: View {
             if let chain = viewModel.state.chain {
                 DetailChainSection(chain: chain) { viewModel.send(.tapChainWish(id: $0)) }
             }
+        case .companion:
+            if let companions = viewModel.state.wish?.companions, !companions.isEmpty {
+                // "변경"은 수정 문서로 바꾼다 — 수정 버튼이 있는 상세에서만 (GH-122)
+                DocumentSection(
+                    title: Strings.Companion.title,
+                    actionTitle: viewModel.isEditVisible ? Strings.Companion.change : nil,
+                    action: { viewModel.send(.tapEdit) }
+                ) {
+                    WishFormFlowLayout(spacing: 8) {
+                        ForEach(companions) { person in
+                            Button {
+                                viewModel.send(.tapCompanion(person))
+                            } label: {
+                                CompanionChip(name: person.name, isSelected: false)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
         case .steps:
             if let steps = viewModel.steps {
                 DocumentSection(
@@ -259,9 +299,13 @@ private struct WishDetailContent: View {
                     actionTitle: Strings.Detail.Section.savingsAdd,
                     action: { savings.send(.tapAdd) }
                 ) {
-                    DetailSavingsBody(progress: progress, savings: savings.state.savings) {
-                        savings.send(.tapDelete(savingId: $0))
-                    }
+                    DetailSavingsBody(
+                        progress: progress,
+                        savings: savings.state.savings,
+                        planRow: savings.state.planRow,
+                        onPlan: { savings.send(.tapPlan) },
+                        onDelete: { savings.send(.tapDelete(savingId: $0)) }
+                    )
                 }
             }
         case .link:
@@ -284,6 +328,10 @@ private struct WishDetailContent: View {
                 ) {
                     DetailPlaceBody(
                         place: place.state.place,
+                        nearbyAlert: place.isNearbyAlertVisible ? .init(
+                            isOn: place.state.isNearbyAlertOn,
+                            onChange: { place.send(.toggleNearbyAlert($0)) }
+                        ) : nil,
                         onAdd: { place.send(.tapPlace) },
                         onDelete: { place.send(.tapDelete) }
                     )
@@ -335,6 +383,8 @@ private struct WishDetailContent: View {
             router?.openChainedWrite(from: wish)
         case .wishDetail(let id, let isFinished):
             router?.push(.wishDetail(id: id, isFinished: isFinished))
+        case .companionWishes(let person):
+            router?.push(.companionWishes(personId: person.personId, name: person.name))
         case .errorAlert(let message):
             errorMessage = message
         case .autoStartToast(let message):
@@ -344,6 +394,8 @@ private struct WishDetailContent: View {
                 // 상세를 떠난 뒤 눌렀으면 홈은 onAppear 가 다시 오지 않는다. '하는 중' 칩·n일째를 다시 읽게 한다
                 router?.wishesDidChange()
             }
+        case .toast(let message):
+            toastCenter?.show(message)
         case .close:
             // 아이패드 상세 열은 쌓인 화면이 아니라 열을 비운다 (GH-99 R-5)
             if isPadDetailPane {
@@ -369,6 +421,8 @@ private struct WishDetailContent: View {
         switch route {
         case .savingInput(let inputViewModel):
             savingInput = inputViewModel
+        case .savingPlanInput(let inputViewModel):
+            savingPlanInput = inputViewModel
         case .deleteAlert(let savingId):
             deletingSavingId = savingId
         case .errorAlert(let message):
@@ -410,6 +464,10 @@ private struct WishDetailContent: View {
             isPlaceSearchPresented = true
         case .errorAlert(let message):
             errorMessage = message
+        case .nearbyAlertPermissionAlert:
+            isNearbyAlertDeniedAlertPresented = true
+        case .toast(let message):
+            toastCenter?.show(message)
         }
         viewModel.place?.send(.routeHandled)
     }
