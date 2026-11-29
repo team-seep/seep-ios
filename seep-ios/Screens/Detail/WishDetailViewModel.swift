@@ -357,10 +357,7 @@ final class WishDetailViewModel {
     }
 
     private func makeSectionViewModels(wish: Wish) {
-        let steps = DetailStepsViewModel(
-            config: .init(wish: wish),
-            dependency: .init(wishRepository: dependency.wishRepository, logManager: dependency.logManager)
-        )
+        let steps = dependency.makeSteps(wish: wish)
         steps.onUpdate = { [weak self] steps in
             guard let self else { return }
             let doneBefore = state.wish?.steps.filter(\.isDone).count ?? 0
@@ -372,16 +369,7 @@ final class WishDetailViewModel {
         }
         self.steps = steps
 
-        let savings = WishSavingsViewModel(
-            config: .init(wish: wish),
-            dependency: .init(
-                wishRepository: dependency.wishRepository,
-                notificationManager: dependency.notificationManager,
-                logManager: dependency.logManager,
-                now: dependency.now,
-                calendar: dependency.calendar
-            )
-        )
+        let savings = dependency.makeSavings(wish: wish)
         savings.onUpdate = { [weak self] savings in
             guard let self else { return }
             let countBefore = state.wish?.savings.count ?? 0
@@ -397,10 +385,7 @@ final class WishDetailViewModel {
         }
         self.savings = savings
 
-        let journal = WishJournalViewModel(
-            config: .init(wish: wish, isEditable: config.mode == .fromHome),
-            dependency: .init(wishRepository: dependency.wishRepository, logManager: dependency.logManager, now: dependency.now)
-        )
+        let journal = dependency.makeJournal(wish: wish, isEditable: config.mode == .fromHome)
         // 일지를 남기면 점검 시각도 바뀌므로(GH-95 R-6) 위시를 다시 읽어 수정 문서로 넘길 값을 맞춘다
         journal.onUpdate = { [weak self] in
             guard let self, let wish = dependency.wishRepository.fetchWish(id: config.wishId) else { return }
@@ -408,33 +393,11 @@ final class WishDetailViewModel {
         }
         self.journal = journal
 
-        calendar = WishCalendarViewModel(
-            config: .init(wish: wish, isAddable: config.mode == .fromHome),
-            dependency: .init(
-                calendarManager: dependency.calendarManager,
-                preference: dependency.preference,
-                logManager: dependency.logManager
-            )
-        )
+        calendar = dependency.makeCalendar(wish: wish, isAddable: config.mode == .fromHome)
+        link = dependency.makeLink(wish: wish)
 
-        link = DetailLinkViewModel(
-            config: .init(wish: wish),
-            dependency: .init(
-                linkMetadataProvider: dependency.linkMetadataProvider,
-                linkPreviewCache: dependency.linkPreviewCache,
-                logManager: dependency.logManager
-            )
-        )
-
-        let place = DetailPlaceViewModel(
-            // 근처 알림 토글은 홈에서 연 상세에만 (GH-126 R-2)
-            config: .init(wish: wish, isNearbyAlertEditable: config.mode == .fromHome),
-            dependency: .init(
-                wishRepository: dependency.wishRepository,
-                nearbyAlertScheduler: dependency.nearbyAlertScheduler,
-                logManager: dependency.logManager
-            )
-        )
+        // 근처 알림 토글은 홈에서 연 상세에만 (GH-126 R-2)
+        let place = dependency.makePlace(wish: wish, isNearbyAlertEditable: config.mode == .fromHome)
         place.onUpdate = { [weak self] place in
             self?.update { $0.place = place }
         }
@@ -443,14 +406,7 @@ final class WishDetailViewModel {
         }
         self.place = place
 
-        let photo = WishPhotoViewModel(
-            config: .init(wish: wish, isEditable: config.mode == .fromFinish),
-            dependency: .init(
-                wishRepository: dependency.wishRepository,
-                photoStorage: dependency.photoStorage,
-                logManager: dependency.logManager
-            )
-        )
+        let photo = dependency.makePhoto(wish: wish, isEditable: config.mode == .fromFinish)
         photo.onUpdate = { [weak self] fileName in
             guard let self else { return }
             update { $0.photoFileName = fileName }
@@ -459,28 +415,13 @@ final class WishDetailViewModel {
         }
         self.photo = photo
 
-        let finishPhoto = WishFinishPhotoViewModel(
-            config: .init(wish: wish),
-            dependency: .init(
-                wishRepository: dependency.wishRepository,
-                photoStorage: dependency.photoStorage,
-                logManager: dependency.logManager,
-                calendar: dependency.calendar
-            )
-        )
+        let finishPhoto = dependency.makeFinishPhoto(wish: wish)
         finishPhoto.onUpdate = { [weak self] fileName in
             self?.update { $0.finishPhotoFileName = fileName }
         }
         self.finishPhoto = finishPhoto
 
-        nearby = DetailNearbyViewModel(
-            config: .init(wish: wish),
-            dependency: .init(
-                wishRepository: dependency.wishRepository,
-                photoStorage: dependency.photoStorage,
-                logManager: dependency.logManager
-            )
-        )
+        nearby = dependency.makeNearby(wish: wish)
     }
 
     private func reloadSections(wish: Wish) {
