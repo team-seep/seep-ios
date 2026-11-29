@@ -136,6 +136,8 @@ final class AppRouter {
     }
     /// 싶 섹션 상세 열에 새해 챌린지 화면을 보이는지 (GH-166 R-16)
     private(set) var padShowsNewYearChallenge = false
+    /// 챌린지 링크가 왔는데 Remote Config 가 아직 적용 전이라 꺼져 보였다. 적용되면 한 번 다시 본다 (GH-166 R-14)
+    private var pendingChallengeLink = false
     /// 설정 오른쪽 열의 하위 화면 (R-11)
     var padSettingsDetail: AppDestination?
     /// 배지·지도 열에 쌓는 화면. 이 두 항목은 상세 열이 없어 지금처럼 쌓는다
@@ -351,15 +353,41 @@ final class AppRouter {
             return true
 
         case .challenge:
-            // 기간 밖이거나 Remote Config 가 꺼져 있으면 홈만 연다. 남은 캐시·공유된 링크 대비 (GH-166 R-15)
-            guard dependency.activeNewYearChallenge() != nil else {
-                showHome()
-                return true
-            }
+            // 기간 밖이거나 Remote Config 가 꺼져 있으면 홈만 연다. 남은 캐시·공유된 링크 대비 (GH-166 R-15).
+            // 처음 설치 직후처럼 아직 적용 전이라 꺼져 보일 수 있어, 적용을 마치면 한 번 더 본다 (R-14)
             showHome()
-            push(.newYearChallenge)
+            if dependency.activeNewYearChallenge() != nil {
+                push(.newYearChallenge)
+            } else {
+                pendingChallengeLink = true
+            }
             return true
         }
+    }
+
+    /// Remote Config 적용을 마쳤다. 홈 카드를 다시 읽고, 꺼져 보여 홈만 연 챌린지 링크가 있으면 이제 켜졌는지 본다 (GH-166 R-14)
+    func remoteConfigDidActivate() {
+        wishesDidChange()
+        guard pendingChallengeLink else { return }
+        pendingChallengeLink = false
+        // 그사이 다른 화면으로 옮겼으면 끼어들지 않는다 (GH-50)
+        guard !isShowingAboveRoot, !padShowsNewYearChallenge, dependency.activeNewYearChallenge() != nil else { return }
+        if isRegularLayout {
+            guard case .category = padSection else { return }
+        } else {
+            guard selectedTab == .wish else { return }
+        }
+        push(.newYearChallenge)
+    }
+
+    /// 싶 탭 홈 목록이 맨 위에 보이는지(다른 탭·쌓인 화면·시트가 없음). 홈 카드 노출·완료 화면 판단용 (GH-166)
+    var isHomeVisible: Bool {
+        if isRegularLayout {
+            guard case .category = padSection else { return false }
+        } else {
+            guard selectedTab == .wish else { return false }
+        }
+        return wishPath.isEmpty && presentedModalCount == 0 && writeCategory == nil
     }
 
     private func showHome() {

@@ -235,3 +235,38 @@ extension HomeNewYearChallengeFeatureTests {
         )
     }
 }
+
+extension HomeNewYearChallengeFeatureTests {
+    func test_GH166_TC10_홈이가려진동안10개가되면_완료를기록하지않고_챌린지화면에맡긴다() {
+        // Given: 9개, 카드를 눌러 챌린지 화면이 홈 위에 있다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
+        let sut = makeViewModelForStack()
+        sut.send(.onAppear)
+        sut.send(.tapNewYearChallengeCard)
+
+        // When: 챌린지 화면에서 10번째를 저장해 홈이 다시 읽는다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        sut.send(.wishesChanged)
+
+        // Then
+        XCTAssertNil(sut.state.newYearChallengeComplete)
+        XCTAssertTrue(preference.completedNewYearChallengeIds.isEmpty)
+        XCTAssertTrue(logManager.sentEvents.filter { $0.name == .newyearChallengeComplete }.isEmpty)
+        XCTAssertEqual(sut.state.newYearChallengeCard?.isCompleted, true)
+    }
+
+    func test_GH166_TC21_다른곳에서위시가바뀌어다시읽거나_다른탭에있으면_노출을다시보내지않는다() {
+        // Given
+        let sut = makeViewModelForStack()
+        sut.send(.onAppear)
+
+        // When
+        sut.send(.wishesChanged)
+        router.select(.finished)
+        sut.send(.onAppear)
+
+        // Then
+        let impressions = logManager.sentEvents.filter { $0.name == .impression && objectId($0) == "newyear_challenge_card" }
+        XCTAssertEqual(impressions.count, 1)
+    }
+}

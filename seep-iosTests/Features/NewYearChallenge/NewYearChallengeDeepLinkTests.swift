@@ -87,6 +87,48 @@ final class NewYearChallengeDeepLinkTests: ViewModelTestCase {
         XCTAssertEqual(eventClicks.count, 1)
     }
 
+    func test_GH166_TC13_처음설치라RemoteConfig적용전이면_적용을마친뒤챌린지화면이열린다() {
+        // Given: 적용 전이라 꺼져 보인다
+        activeChallenge = nil
+        open(link)
+        log(router.mainDidAppear())
+        XCTAssertTrue(router.wishPath.isEmpty)
+
+        // When: 적용을 마치니 켜져 있다
+        activeChallenge = NewYearChallengeFixture.challenge
+        let token = router.wishesChangedToken
+        router.remoteConfigDidActivate()
+        router.remoteConfigDidActivate()
+
+        // Then: 한 번만 연다, 홈 카드도 다시 읽는다
+        XCTAssertEqual(router.wishPath, [.newYearChallenge])
+        XCTAssertEqual(router.wishesChangedToken, token + 2)
+    }
+
+    func test_GH166_TC13_적용전에다른화면으로옮겼거나_적용뒤에도꺼져있으면_끼어들지않는다() {
+        // Given
+        activeChallenge = nil
+        router.mainDidAppear()
+        open(link)
+
+        // When: 그사이 위시 상세를 열었다
+        router.push(.wishDetail(id: "wish-1", isFinished: false))
+        activeChallenge = NewYearChallengeFixture.challenge
+        router.remoteConfigDidActivate()
+
+        // Then
+        XCTAssertEqual(router.wishPath, [.wishDetail(id: "wish-1", isFinished: false)])
+
+        // Given / When: 적용 뒤에도 꺼져 있다
+        router.setPath([], for: .wish)
+        activeChallenge = nil
+        open(link)
+        router.remoteConfigDidActivate()
+
+        // Then
+        XCTAssertTrue(router.wishPath.isEmpty)
+    }
+
     // MARK: GH-166 TC14
 
     func test_GH166_TC14_기간밖이거나꺼져있으면_홈만열린다() {

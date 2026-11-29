@@ -236,7 +236,7 @@ private struct HomeViewEvents: ViewModifier {
                 if tab == .wish { viewModel.send(.syncWidgetChanges) }
             }
             .onChange(of: router.wishesChangedToken) { _, _ in
-                viewModel.send(.onAppear)
+                viewModel.send(.wishesChanged)
             }
             .onChange(of: router.homeCategory) { _, category in
                 // 작성을 마치면 그 카테고리를 보여준다 (R-9)

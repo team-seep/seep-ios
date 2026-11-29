@@ -7,6 +7,8 @@ extension HomeViewModel {
     enum Action: Equatable {
         /// 화면이 나타날 때마다. 처음이면 배지 초기화까지 하고, 다시 나타나면 상세·검색·지도에서 바뀐 것을 반영한다 (TC-113)
         case onAppear
+        /// 다른 곳(작성·상세·아이패드 상세 열·Remote Config 적용)에서 위시가 바뀌어 다시 읽는다. 화면이 새로 나타난 것은 아니다
+        case wishesChanged
         case selectCategory(Category)
         /// 태그 필터 칩. nil 이면 '전체' (GH-136 R-3)
         case selectTag(String?)
@@ -281,14 +283,15 @@ final class HomeViewModel {
 
     func send(_ action: Action) {
         switch action {
-        case .onAppear:
+        case .onAppear, .wishesChanged:
             if !didFirstLoad {
                 didFirstLoad = true
                 initializeBadgesIfNeeded()
                 widgetSyncedAt = dependency.now()
             }
             didSendWishTotalImpression = false
-            didSendNewYearChallengeImpression = false
+            // 챌린지 카드 노출은 화면이 실제로 나타날 때만 다시 센다 (GH-166 TC-21)
+            if action == .onAppear { didSendNewYearChallengeImpression = false }
             fetchWishes()
 
         case .selectCategory(let category):
@@ -863,8 +866,10 @@ extension HomeViewModel {
             displayCount: progress.displayCount,
             isCompleted: progress.isCompleted
         )
-        // 홈에서 적다가 처음 목표에 닿은 순간에도 완료 화면을 한 번 띄운다 (R-11). 켤 때부터 다 채운 상태면 카드만 바꾼다
-        if let previous, previous.challenge.id == challenge.id, !previous.isCompleted,
+        // 홈에서 적다가 처음 목표에 닿은 순간에도 완료 화면을 한 번 띄운다 (R-11). 켤 때부터 다 채운 상태면 카드만 바꾼다.
+        // 홈이 가려져 있으면(챌린지 화면이 위에 있음 등) 기록하지 않고 챌린지 화면에 맡긴다 — 보이지 않는 화면에서 한 번뿐인 완료를 쓰지 않게
+        if let previous, previous.challenge.id == challenge.id, !previous.isCompleted, isHomeOnTop,
+           dependency.router?.padShowsNewYearChallenge != true,
            challenge.markCompletedIfNeeded(progress: progress, store: dependency.preference, logManager: dependency.logManager) {
             state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: challenge)
         }
@@ -872,14 +877,19 @@ extension HomeViewModel {
     }
 
     private func sendNewYearChallengeImpressionIfNeeded() {
-        // 챌린지 화면이 홈 위에 쌓여 있는 동안(직접 적기 저장 등으로 다시 읽을 때)은 카드가 안 보인다
-        guard !didSendNewYearChallengeImpression, dependency.router?.wishPath.isEmpty ?? true else { return }
+        // 다른 탭·쌓인 화면(챌린지 화면 등)에 가려져 다시 읽을 때는 카드가 안 보인다
+        guard !didSendNewYearChallengeImpression, isHomeOnTop else { return }
         didSendNewYearChallengeImpression = true
         dependency.logManager.sendEvent(event: ImpressionEvent(
             screen: screenName,
             objectType: .card,
             objectId: .newyearChallengeCard
         ))
+    }
+
+    /// 라우터가 없으면(테스트·미리보기) 보이는 것으로 본다
+    private var isHomeOnTop: Bool {
+        dependency.router?.isHomeVisible ?? true
     }
 
     private func tapNewYearChallengeCard() {

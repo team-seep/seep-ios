@@ -45,6 +45,10 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
     func fetchAndActivate() async {
         _ = try? await instance.fetch(withExpirationDuration: Constant.timeout)
         _ = try? await instance.activate()
+        // 처음 설치처럼 적용된 값이 없을 때 온 링크·숨은 카드를 다시 보게 알린다 (GH-166 R-14)
+        await MainActor.run {
+            NotificationCenter.default.post(name: .remoteConfigDidActivate, object: nil)
+        }
     }
     
     func fetchYearReviewPeriod() -> YearReviewPeriod? {
@@ -92,6 +96,11 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
         #endif
         return instance[Constant.syncEnabledKey].boolValue
     }
+}
+
+extension Notification.Name {
+    /// Remote Config 를 받아 적용을 마쳤다(성공·실패 모두). 앱 실행마다 한 번
+    static let remoteConfigDidActivate = Notification.Name("remoteConfigDidActivate")
 }
 
 enum RemoteConfigError: LocalizedError {

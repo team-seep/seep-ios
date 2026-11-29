@@ -43,6 +43,9 @@ struct RootView: View {
         .onOpenURL { url in
             log(router.open(url: url))
         }
+        .onReceive(NotificationCenter.default.publisher(for: .remoteConfigDidActivate)) { _ in
+            router.remoteConfigDidActivate()
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
