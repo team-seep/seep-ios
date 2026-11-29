@@ -47,4 +47,10 @@ extension ScreenName {
     static let license = ScreenName(rawValue: "license")
     /// 상세 일지 한 줄 남기기 시트 (GH-95)
     static let journalBottomSheet = ScreenName(rawValue: "journal_bottom_sheet")
+    /// 새해 챌린지 화면 (GH-166)
+    static let newyearChallenge = ScreenName(rawValue: "newyear_challenge")
+    /// 새해 챌린지 완료·공유 화면 (GH-166)
+    static let newyearChallengeComplete = ScreenName(rawValue: "newyear_challenge_complete")
+    /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
+    static let appStoreEvent = ScreenName(rawValue: "app_store_event")
 }

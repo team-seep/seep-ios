@@ -43,6 +43,9 @@ protocol WishRepository {
     
     /// 카테고리와 무관하게 완료한 위시 전체. 배지 계산용 (GH-35 R-3)
     func fetchAllFinishedWishes() -> [Wish]
+
+    /// 카테고리·완료 여부와 무관하게 `createdAt`이 [from, to) 안인 살아 있는 위시, 먼저 담은 순. 새해 챌린지 진행도용 (GH-166)
+    func fetchWishesCreated(from: Date, to: Date) -> [Wish]
     
     /// [from, to) 안에 싶에 다가간 행동(담음·단계 체크·모은 돈·일지·이룸). 이룬 싶 탭 잔디용 (GH-146 R-2)
     func fetchActivities(from: Date, to: Date) -> [WishActivity]
@@ -250,6 +253,13 @@ final class WishRepositoryImpl: WishRepository {
             guard let finishDate = wish.finishDate else { return false }
             return finishDate >= from && finishDate < to
         }
+    }
+
+    func fetchWishesCreated(from: Date, to: Date) -> [Wish] {
+        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) } ?? []
+        return wishes
+            .filter { $0.createdAt >= from && $0.createdAt < to }
+            .sorted { $0.createdAt < $1.createdAt }
     }
 
     func fetchAllFinishedWishes() -> [Wish] {

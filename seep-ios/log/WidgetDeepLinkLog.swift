@@ -9,6 +9,8 @@ extension WidgetDeepLink.Source {
             return .lockscreenDdayWidget
         case .lockscreenRemain:
             return .lockscreenRemainWidget
+        case .appEvent:
+            return .newyearChallengeEvent
         case .checkWidget, .control, .shortcut:
             // 체크 위젯 줄 열기는 트래킹 대상이 아니고, 컨트롤·단축어는 writeIntentClickEvent 가 보낸다 (GH-49)
             return nil
@@ -17,6 +19,12 @@ extension WidgetDeepLink.Source {
 
     var clickEvent: ClickEvent? {
         guard let logObjectId else { return nil }
-        return ClickEvent(screen: .lockScreenWidget, objectType: .widget, objectId: logObjectId)
+        switch self {
+        case .appEvent:
+            // App Store 인앱 이벤트 카드 "열기" (GH-166 TC-25)
+            return ClickEvent(screen: .appStoreEvent, objectType: .banner, objectId: logObjectId)
+        case .lockscreenDday, .lockscreenRemain, .checkWidget, .control, .shortcut:
+            return ClickEvent(screen: .lockScreenWidget, objectType: .widget, objectId: logObjectId)
+        }
     }
 }

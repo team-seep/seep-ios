@@ -263,4 +263,16 @@ enum LogObjectId: String {
     case expandWishTotal = "expand_wish_total"
     /// 펼친 "다 합치면" 카드의 싶 한 줄 → 상세 (GH-148)
     case wishTotalItem = "wish_total_item"
+    /// 홈 새해 챌린지 카드 노출·탭 (GH-166)
+    case newyearChallengeCard = "newyear_challenge_card"
+    /// 홈 새해 챌린지 카드 X (GH-166)
+    case closeNewyearChallengeCard = "close_newyear_challenge_card"
+    /// 새해 챌린지 예시 "담기" (+category) (GH-166)
+    case addChallengeTemplate = "add_challenge_template"
+    /// 새해 챌린지 "직접 적기" (GH-166)
+    case writeChallengeWish = "write_challenge_wish"
+    /// 새해 챌린지 완료 화면 "공유하기" (GH-166)
+    case shareNewyearChallenge = "share_newyear_challenge"
+    /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
+    case newyearChallengeEvent = "newyear_challenge_event"
 }

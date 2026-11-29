@@ -1,0 +1,201 @@
+import SwiftUI
+
+/// 새해 챌린지 화면 (GH-166 R-6 ~ R-10). 싶 탭 스택에 push 되고(아이패드는 상세 열, R-16), 뒤로 버튼은 시스템 바가 그린다
+struct NewYearChallengeScreen: View {
+    @State private var viewModel = NewYearChallengeViewModel()
+    @Environment(AppRouter.self) private var router
+    @Environment(ToastCenter.self) private var toastCenter
+    @State private var errorMessage: String?
+
+    private let horizontalInset: CGFloat = 20
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let challenge = viewModel.state.challenge {
+                    header(challenge: challenge)
+                    categoryTabs
+                        .padding(.top, 24)
+                    templates
+                        .padding(.top, 20)
+                }
+            }
+            .padding(.horizontal, horizontalInset)
+            .padding(.top, 4)
+            // 하단 CTA 에 가리지 않게
+            .padding(.bottom, 50 + 24 + 24)
+            .frame(maxWidth: SeepLayout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .overlay(alignment: .bottom) {
+            if viewModel.state.challenge != nil {
+                SeepCTA(title: Strings.Challenge.Newyear.write) {
+                    viewModel.send(.tapWrite)
+                }
+                .padding(.bottom, 24)
+            }
+        }
+        .background(Color.gray2.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .trackScreen(viewModel.screenName)
+        .onAppear { viewModel.send(.onAppear) }
+        .onChange(of: router.wishesChangedToken) { _, _ in
+            // 직접 적기로 저장하고 돌아오면 진행도를 다시 읽는다 (R-9)
+            viewModel.send(.reload)
+        }
+        .onChange(of: viewModel.route) { _, route in handle(route) }
+        .seepFullScreenCover(item: completeBinding) { presentation in
+            NewYearChallengeCompleteScreen(challenge: presentation.challenge)
+        }
+        .alert(
+            errorMessage ?? "",
+            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
+            actions: {
+                Button(Strings.Home.ErrorAlert.confirm, role: .cancel) { errorMessage = nil }
+            }
+        )
+    }
+
+    // MARK: 헤드라인 · 진행
+
+    private func header(challenge: NewYearChallenge) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NewYearChallengeHeadline.text(
+                full: Strings.Challenge.Newyear.headlineFormat(String(challenge.targetYear), challenge.goal),
+                bold: Strings.Challenge.Newyear.headlineBoldFormat(challenge.goal),
+                highlight: Strings.Challenge.Newyear.headlineHighlightFormat(challenge.goal),
+                highlightColor: .seepBlue
+            )
+            .lineSpacing(9)
+            .foregroundStyle(Color.gray5)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 8)
+
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let endDate = viewModel.state.endDate {
+                    Text(verbatim: Strings.Challenge.Newyear.guideFormat(DisplayDate.monthDay(endDate)))
+                        .font(.appleMedium(size: 13))
+                        .foregroundStyle(Color.gray4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                progressText(goal: challenge.goal)
+            }
+            .padding(.top, 24)
+
+            NewYearChallengeProgressBar(
+                filled: viewModel.state.displayCount,
+                total: challenge.goal,
+                color: .tennisGreen,
+                height: 6,
+                spacing: 4
+            )
+            .padding(.top, 10)
+        }
+    }
+
+    private func progressText(goal: Int) -> Text {
+        var count = AttributedString("\(viewModel.state.displayCount)")
+        count.foregroundColor = .tennisGreen
+        var total = AttributedString("/\(goal)")
+        total.foregroundColor = .gray5
+        var text = count + total
+        text.font = .appleBold(size: 15)
+        return Text(text)
+    }
+
+    // MARK: 카테고리 · 예시
+
+    private var categoryTabs: some View {
+        HomeCategoryTabs(selected: viewModel.state.category) { viewModel.send(.selectCategory($0)) }
+    }
+
+    private var templates: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(Strings.Challenge.Newyear.templatesTitle)
+                    .font(.appleMedium(size: 13))
+                    .foregroundStyle(Color.gray4)
+                Spacer(minLength: 8)
+                Button {
+                    viewModel.send(.tapMoreTemplates)
+                } label: {
+                    Text(Strings.Challenge.Newyear.moreTemplates)
+                        .font(.appleBold(size: 14))
+                        .foregroundStyle(Color.seepBlue)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            ForEach(viewModel.state.rows) { row in
+                templateRow(row)
+            }
+        }
+    }
+
+    private func templateRow(_ row: NewYearChallengeViewModel.TemplateRow) -> some View {
+        HStack(spacing: 12) {
+            Text(verbatim: row.template.emoji)
+                .font(.system(size: 24))
+                .frame(width: 32)
+            Text(verbatim: row.template.title)
+                .font(.appleSemiBold(size: 16))
+                .foregroundStyle(row.isAdded ? Color.gray4 : Color.gray5)
+                .lineLimit(2)
+            Spacer(minLength: 8)
+            if row.isAdded {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Color.tennisGreen)
+                    Text(Strings.Challenge.Newyear.added)
+                        .font(.appleMedium(size: 14))
+                        .foregroundStyle(Color.gray4)
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                Button {
+                    viewModel.send(.tapAddTemplate(id: row.id))
+                } label: {
+                    Text(Strings.Challenge.Newyear.add)
+                        .font(.appleBold(size: 15))
+                        .foregroundStyle(Color.seepBlue)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .frame(minHeight: 64)
+        .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // MARK: Route
+
+    private var completeBinding: Binding<NewYearChallengeCompletePresentation?> {
+        Binding(
+            get: { viewModel.state.completePresentation },
+            set: { newValue in
+                if newValue == nil { viewModel.send(.completeDismissed) }
+            }
+        )
+    }
+
+    private func handle(_ route: NewYearChallengeViewModel.Route?) {
+        guard let route else { return }
+        switch route {
+        case .write(let category):
+            router.openWriteKeepingCurrentScreen(category: category)
+        case .toast(let message):
+            toastCenter.show(message)
+        case .errorAlert(let message):
+            errorMessage = message
+        }
+        viewModel.send(.routeHandled)
+    }
+}

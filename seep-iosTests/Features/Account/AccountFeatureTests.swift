@@ -92,6 +92,7 @@ private struct SyncFlagRemoteConfig: RemoteConfigRepository {
     func fetchForceUpdateVersion() async -> Result<String, Error> { .success("") }
     func fetchAndActivate() async {}
     func fetchYearReviewPeriod() -> YearReviewPeriod? { nil }
+    func fetchNewYearChallenge() -> NewYearChallenge? { nil }
     func fetchLegacyRealmReimportToken() -> String { "" }
     func fetchSyncEnabled() -> Bool { isSyncEnabled }
 }

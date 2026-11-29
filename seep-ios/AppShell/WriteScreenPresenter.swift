@@ -11,11 +11,8 @@ struct WriteScreenPresenter: ViewModifier {
         content
             .seepFullScreenCover(item: $router.writeCategory, style: .pageSheetOnRegular) { category in
                 WishFormScreen(mode: .add(category), previousWishId: router.writePreviousWishId) { savedWish in
-                    router.writeCategory = nil
-                    if let savedWish {
-                        // 작성을 마치면 그 카테고리를 보여준다 (R-9)
-                        router.showSavedWish(category: savedWish.category)
-                    }
+                    // 작성을 마치면 그 카테고리를 보여준다 (R-9). 새해 챌린지에서 열었으면 챌린지에 남는다 (GH-166 R-9)
+                    router.writeDidFinish(savedWish: savedWish)
                 }
             }
     }

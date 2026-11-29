@@ -1,0 +1,193 @@
+import Foundation
+import Observation
+
+extension NewYearChallengeViewModel {
+    enum Action: Equatable {
+        /// 화면이 나타날 때. 작성 화면에서 돌아올 때도 다시 읽는다 (R-9)
+        case onAppear
+        /// 다른 곳에서 위시가 바뀌었다(작성 화면 저장 등)
+        case reload
+        case selectCategory(Category)
+        /// "다른 예시" (R-7)
+        case tapMoreTemplates
+        /// 예시 "담기" (R-8)
+        case tapAddTemplate(id: String)
+        /// "직접 적기" (R-9)
+        case tapWrite
+        case completeDismissed
+        case routeHandled
+    }
+
+    struct State: Equatable {
+        /// 기간이 끝났거나 꺼졌으면 nil — 빈 화면 대신 안내 없이 헤드라인을 숨긴다
+        var challenge: NewYearChallenge?
+        var endDate: Date?
+        var category: Category = .wantToDo
+        /// 진행 표시(목표에서 멈춤, R-10)
+        var displayCount = 0
+        var rows: [TemplateRow] = []
+        var completePresentation: NewYearChallengeCompletePresentation?
+
+        var goal: Int { challenge?.goal ?? 0 }
+    }
+
+    struct TemplateRow: Equatable, Identifiable {
+        let template: NewYearChallengeTemplate
+        /// 같은 카테고리에 기간 안에 만든 같은 제목의 위시가 있으면 담은 것으로 본다 (R-8)
+        let isAdded: Bool
+
+        var id: String { template.id }
+    }
+
+    enum Route: Equatable {
+        case write(Category)
+        case toast(String)
+        case errorAlert(message: String)
+    }
+
+    struct Dependency {
+        let wishRepository: WishRepository
+        let remoteConfigRepository: RemoteConfigRepository
+        let store: NewYearChallengeStoring
+        let logManager: LogManagerProtocol
+        let now: () -> Date
+        let calendar: Calendar
+
+        init(
+            wishRepository: WishRepository = WishRepositoryImpl(),
+            remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
+            store: NewYearChallengeStoring = Preference.shared,
+            logManager: LogManagerProtocol = LogManager.shared,
+            now: @escaping () -> Date = Date.init,
+            calendar: Calendar = .current
+        ) {
+            self.wishRepository = wishRepository
+            self.remoteConfigRepository = remoteConfigRepository
+            self.store = store
+            self.logManager = logManager
+            self.now = now
+            self.calendar = calendar
+        }
+    }
+}
+
+/// 새해 챌린지 완료·공유 풀스크린 (R-11)
+struct NewYearChallengeCompletePresentation: Identifiable, Equatable {
+    let challenge: NewYearChallenge
+    var id: String { challenge.id }
+}
+
+/// 새해 챌린지 화면: 진행도 + 카테고리별 시즌 예시 + 직접 적기 (GH-166 R-6 ~ R-10)
+@Observable
+final class NewYearChallengeViewModel {
+    let screenName: ScreenName = .newyearChallenge
+    private(set) var state = State()
+    private(set) var route: Route?
+
+    private let dependency: Dependency
+    /// 카테고리마다 지금 보이는 예시의 시작 위치 (R-7)
+    private var templateOffsets: [Category: Int] = [:]
+    private var progress: NewYearChallengeProgress?
+
+    init(dependency: Dependency = Dependency()) {
+        self.dependency = dependency
+    }
+
+    func send(_ action: Action) {
+        switch action {
+        case .onAppear, .reload:
+            reload()
+
+        case .selectCategory(let category):
+            state.category = category
+            rebuildRows()
+
+        case .tapMoreTemplates:
+            let count = NewYearChallengeTemplate.all(category: state.category).count
+            guard count > 0 else { return }
+            templateOffsets[state.category] = ((templateOffsets[state.category] ?? 0) + NewYearChallengeTemplate.pageSize) % count
+            rebuildRows()
+
+        case .tapAddTemplate(let id):
+            addTemplate(id: id)
+
+        case .tapWrite:
+            guard state.challenge != nil else { return }
+            sendClickLog(objectId: .writeChallengeWish, extraParameters: [.category: state.category.rawValue])
+            route = .write(state.category)
+
+        case .completeDismissed:
+            state.completePresentation = nil
+
+        case .routeHandled:
+            route = nil
+        }
+    }
+
+    private func reload() {
+        guard let challenge = NewYearChallenge.active(
+            remoteConfigRepository: dependency.remoteConfigRepository,
+            now: dependency.now(),
+            calendar: dependency.calendar
+        ) else {
+            state.challenge = nil
+            progress = nil
+            state.displayCount = 0
+            state.rows = []
+            return
+        }
+        let progress = NewYearChallengeProgress.make(
+            challenge: challenge,
+            wishRepository: dependency.wishRepository,
+            calendar: dependency.calendar
+        )
+        self.progress = progress
+        state.challenge = challenge
+        state.endDate = challenge.endDate(calendar: dependency.calendar)
+        state.displayCount = progress.displayCount
+        rebuildRows()
+        // 처음 목표에 닿은 순간 한 번 완료 화면을 띄운다 (R-11)
+        if challenge.markCompletedIfNeeded(progress: progress, store: dependency.store, logManager: dependency.logManager) {
+            state.completePresentation = NewYearChallengeCompletePresentation(challenge: challenge)
+        }
+    }
+
+    private func rebuildRows() {
+        let wishes = progress?.wishes ?? []
+        state.rows = NewYearChallengeTemplate
+            .page(category: state.category, offset: templateOffsets[state.category] ?? 0)
+            .map { template in
+                TemplateRow(template: template, isAdded: Self.isAdded(template, in: wishes))
+            }
+    }
+
+    private static func isAdded(_ template: NewYearChallengeTemplate, in wishes: [Wish]) -> Bool {
+        wishes.contains { $0.category == template.category && $0.title == template.title }
+    }
+
+    private func addTemplate(id: String) {
+        guard state.challenge != nil,
+              let row = state.rows.first(where: { $0.id == id }),
+              !row.isAdded else { return }
+        let template = row.template
+        // 제목·이모지만, 날짜 없이 (R-8)
+        let wish = Wish(emoji: template.emoji, category: template.category, title: template.title, createdAt: dependency.now())
+        switch dependency.wishRepository.addWish(wish) {
+        case .success:
+            sendClickLog(objectId: .addChallengeTemplate, extraParameters: [.category: template.category.rawValue])
+            route = .toast(Strings.Challenge.Newyear.Toast.added)
+            reload()
+        case .failure(let error):
+            route = .errorAlert(message: error.localizedDescription)
+        }
+    }
+
+    private func sendClickLog(objectId: LogObjectId, extraParameters: [ParameterName: Any]? = nil) {
+        dependency.logManager.sendEvent(event: ClickEvent(
+            screen: screenName,
+            objectType: .button,
+            objectId: objectId,
+            extraParameters: extraParameters
+        ))
+    }
+}

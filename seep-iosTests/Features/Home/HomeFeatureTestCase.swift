@@ -91,9 +91,10 @@ class HomeFeatureTestCase: ViewModelTestCase {
     }
 }
 
-/// 연말 회고 기간만 돌려주는 Remote Config 대역 (GH-34 R-9)
+/// 연말 회고 기간·새해 챌린지만 돌려주는 Remote Config 대역 (GH-34 R-9, GH-166 R-1)
 struct StubRemoteConfigRepository: RemoteConfigRepository {
     let period: YearReviewPeriod?
+    var newYearChallenge: NewYearChallenge?
 
     func fetchForceUpdateVersion() async -> Result<String, Error> {
         .success("")
@@ -107,6 +108,10 @@ struct StubRemoteConfigRepository: RemoteConfigRepository {
 
     func fetchYearReviewPeriod() -> YearReviewPeriod? {
         period
+    }
+
+    func fetchNewYearChallenge() -> NewYearChallenge? {
+        newYearChallenge
     }
 
     func fetchLegacyRealmReimportToken() -> String {

@@ -6,6 +6,8 @@ protocol RemoteConfigRepository {
     func fetchAndActivate() async
     /// 마지막으로 적용된 연말 회고 노출 기간. 값이 없거나 틀리면 nil (GH-34 R-9)
     func fetchYearReviewPeriod() -> YearReviewPeriod?
+    /// 마지막으로 적용된 새해 챌린지 설정. 값이 없거나 틀리면 nil (GH-166 R-1)
+    func fetchNewYearChallenge() -> NewYearChallenge?
     /// 마지막으로 적용된 Realm 재이전 토큰. 비어 있으면 재이전하지 않는다 (GH-96 R-2)
     func fetchLegacyRealmReimportToken() -> String
     /// 로그인·동기화 킬 스위치. 마지막으로 적용된 값, 받은 적 없으면 false (GH-93 R-30)
@@ -16,6 +18,7 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
     enum Constant {
         static let timeout: TimeInterval = 1800
         static let yearReviewPeriodKey = "year_review_period"
+        static let newYearChallengeKey = "newyear_challenge"
         static let legacyRealmReimportTokenKey = "legacy_realm_reimport_token"
         static let syncEnabledKey = "sync_enabled"
     }
@@ -46,6 +49,16 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
     
     func fetchYearReviewPeriod() -> YearReviewPeriod? {
         return YearReviewPeriod.parse(instance[Constant.yearReviewPeriodKey].stringValue)
+    }
+
+    func fetchNewYearChallenge() -> NewYearChallenge? {
+        #if DEBUG
+        // 개발 빌드에서 콘솔 값 없이 확인하려면 실행 인자 `-newyear_challenge '{"enabled":true,…}'`
+        if let override = UserDefaults.standard.string(forKey: Constant.newYearChallengeKey) {
+            return NewYearChallenge.parse(override)
+        }
+        #endif
+        return NewYearChallenge.parse(instance[Constant.newYearChallengeKey].stringValue)
     }
 
     func fetchLegacyRealmReimportToken() -> String {

@@ -18,4 +18,6 @@ enum EventName: String {
     case syncPull = "sync_pull"
     /// 동기화 실패 (+error_type: sign_in·push·pull·photo_upload·photo_download) (GH-93)
     case syncError = "sync_error"
+    /// 새해 챌린지 목표 도달 (+count). 기기·챌린지당 1회 (GH-166)
+    case newyearChallengeComplete = "newyear_challenge_complete"
 }
