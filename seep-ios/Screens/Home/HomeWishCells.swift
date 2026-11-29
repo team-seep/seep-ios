@@ -178,11 +178,15 @@ struct HomeWishTile: View {
 
     @ViewBuilder
     private var bottomBadges: some View {
-        if item.inProgressDays == nil {
+        if let nextStep = item.nextStep, let progress = item.stepProgress {
+            nextStepBadges(nextStep: nextStep, progress: progress)
+        } else if item.inProgressDays == nil {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 9) {
                     HomeDdayBadge(endDate: item.wish.endDate)
-                    progressBadge
+                    if let progress = item.stepProgress {
+                        HomeStepProgress(progress: progress)
+                    }
                 }
                 if let tag = item.tagText {
                     TagBadges(text: tag, extraCount: item.extraTagCount)
@@ -192,6 +196,21 @@ struct HomeWishTile: View {
         } else {
             inProgressBadges
         }
+    }
+
+    /// 칸이 좁아 D-day 옆에 두면 단계 제목이 거의 안 보인다. 칩에 한 줄을 주고 태그는 D-day 줄로 올린다(모자라면 빠진다) (GH-142 R-6)
+    private func nextStepBadges(nextStep: WishStep, progress: WishStepProgress) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 9) {
+                    ddayAndDays
+                    tagBadges
+                }
+                ddayAndDays
+            }
+            HomeNextStepChip(step: nextStep, progress: progress, action: onCheckNextStep)
+        }
+        .padding(.trailing, 36)
     }
 
     /// D-day + "n일째" · 단계 진행도 / 태그. 칸이 좁으면 진행도를 둘째 줄로 내리고, 그래도 모자라면 태그가 빠진다 (GH-143 R-5)
@@ -229,16 +248,11 @@ struct HomeWishTile: View {
         .fixedSize(horizontal: true, vertical: false)
     }
 
-    /// 다음 단계가 있으면 칩(제목이 말줄임될 수 있어 폭을 고정하지 않는다), 없으면 진행도 (GH-142 R-6)
     @ViewBuilder
     private var progressBadge: some View {
         if let progress = item.stepProgress {
-            if let nextStep = item.nextStep {
-                HomeNextStepChip(step: nextStep, progress: progress, action: onCheckNextStep)
-            } else {
-                HomeStepProgress(progress: progress)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+            HomeStepProgress(progress: progress)
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 
