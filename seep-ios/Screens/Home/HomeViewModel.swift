@@ -37,6 +37,8 @@ extension HomeViewModel {
         case shareWishListDismissed
         case tapWish(Wish)
         case tapFinish(Wish)
+        /// 셀의 다음 단계 칩 — 상세에 들어가지 않고 그 단계만 체크 (GH-142 R-3)
+        case tapNextStep(Wish)
         case tapPinMenu(Wish)
         case delete(Wish)
         case tapSearch
@@ -407,6 +409,9 @@ final class HomeViewModel {
             guard !wish.isSuccess else { return }
             sendClickLog(objectId: .finish, extraParameters: [.category: state.category.rawValue])
             finish(wish)
+
+        case .tapNextStep(let wish):
+            checkNextStep(of: wish)
 
         case .tapPinMenu(let wish):
             togglePin(wish: wish)
@@ -787,6 +792,37 @@ extension HomeViewModel {
                 objectType: .banner,
                 objectId: .finishedTabDot
             ))
+        }
+    }
+}
+
+// MARK: 다음 단계 칩 (GH-142)
+extension HomeViewModel {
+    /// 다음 단계를 체크한다. 남은 단계가 그것뿐이면 체크하고 완료 흐름으로 이어간다 (R-3, R-4, R-5)
+    private func checkNextStep(of wish: Wish) {
+        guard !state.isReordering, !state.isSelecting,
+              let index = wishes.firstIndex(where: { $0.id == wish.id }),
+              !wishes[index].isSuccess,
+              let step = WishStep.next(in: wishes[index].steps) else { return }
+        sendClickLog(objectId: .checkNextStep, extraParameters: [.category: state.category.rawValue])
+
+        switch dependency.wishRepository.toggleStep(wishId: wish.id, stepId: step.id) {
+        case .success(let steps):
+            wishes[index].steps = steps
+            // 완료에 실패해도 셀이 저장된 단계(다 함)를 보이도록 먼저 다시 그린다 (R-5)
+            rebuildItems()
+            // 아이패드에서 옆 상세 열이 이 위시면 단계를 다시 읽게 한다. 안 그러면 거기서 누를 때 체크가 되돌려진다
+            if dependency.router?.padSelection?.id == wish.id {
+                dependency.router?.wishesDidChange()
+            }
+            if let next = WishStep.next(in: steps) {
+                showToast(Strings.Home.NextStep.toastFormat(step.title, next.title))
+            } else {
+                // 마지막 단계였다: 위젯(GH-48 finishWish(lastStepId:))처럼 바로 완료 흐름으로 (R-4)
+                finish(wishes[index])
+            }
+        case .failure(let error):
+            showError(error)
         }
     }
 }

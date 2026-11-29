@@ -5,6 +5,8 @@ struct HomeWishItem: Equatable, Identifiable {
     let wish: Wish
     /// 단계가 없으면 nil — 셀에서 진행도를 숨긴다 (GH-5)
     let stepProgress: WishStepProgress?
+    /// 홈에서 바로 체크할 다음 단계. 단계가 없거나 다 했거나 이룬 싶이면 nil — 셀이 진행도를 그린다 (GH-142 R-1, R-2)
+    let nextStep: WishStep?
     /// 완료됐고 소감이 있을 때만 값이 있다 (GH-25 R-5)
     let finishNote: String?
     /// 셀에 핀 아이콘을 보여줄지 (GH-33 R-7)
@@ -21,6 +23,7 @@ struct HomeWishItem: Equatable, Identifiable {
     init(wish: Wish, photoStorage: WishPhotoStorage, now: Date = Date(), calendar: Calendar = .current) {
         self.wish = wish
         self.stepProgress = WishStepProgress(steps: wish.steps)
+        self.nextStep = wish.isSuccess ? nil : WishStep.next(in: wish.steps)
         self.finishNote = (wish.isSuccess && !wish.finishNote.isEmpty) ? wish.finishNote : nil
         self.isPinned = wish.isPinned
         self.canShowPinMenu = !wish.isSuccess

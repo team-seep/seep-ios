@@ -18373,6 +18373,78 @@
         }
       }
     },
+    "home.next_step.accessibility_format" : {
+      "comment" : "홈 화면 · 셀의 다음 단계 칩 VoiceOver (GH-142). %1$@ = 다음 단계 이름, %2$d = 끝낸 단계 수, %3$d = 전체 단계 수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check next step, %1$@, %2$d/%3$d"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のステップをチェック、%1$@、%2$d/%3$d"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 단계 체크하기, %1$@, %2$d/%3$d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "勾选下一步，%1$@，%2$d/%3$d"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "勾選下一步，%1$@，%2$d/%3$d"
+          }
+        }
+      }
+    },
+    "home.next_step.toast_format" : {
+      "comment" : "홈 화면 · 셀의 다음 단계 칩으로 단계를 체크했을 때 토스트 (GH-142). %1$@ = 방금 체크한 단계 이름, %2$@ = 다음 단계 이름",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 Done: '%1$@' · Next: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 「%1$@」できました · 次: %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 '%1$@' 했어요 · 다음: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已完成「%1$@」· 下一步：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已完成「%1$@」· 下一步：%2$@"
+          }
+        }
+      }
+    },
     "home.pin.limit_toast" : {
       "comment" : "홈 화면",
       "extractionState" : "manual",
