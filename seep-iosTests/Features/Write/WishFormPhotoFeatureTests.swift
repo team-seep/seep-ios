@@ -187,4 +187,39 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         // Then
         XCTAssertEqual(wishRepository.updatedWishes.first?.photoFileName, "wish-1-new.jpg")
     }
+
+    // MARK: GH-171 TC3
+
+    func test_GH171_TC3_사진을쓰는중에취소·버리기를눌러도_무시하고_저장한위시로한번만끝난다() {
+        // Given 사진을 바꾸고 완료를 눌러 파일을 쓰는 중이다
+        let form = makeEdit(photoWish())
+        photoStorage.defersSavePhoto = true
+        form.send(.pickPhoto(imageData))
+        form.send(.tapSave)
+        XCTAssertNil(form.route)
+
+        // When 그사이 취소·버리기가 온다
+        form.send(.tapClose)
+        form.send(.confirmDiscard)
+        XCTAssertNil(form.route)
+        photoStorage.completePendingSave()
+
+        // Then 저장한 위시로 끝난다
+        XCTAssertEqual(finishedWish(form)?.photoFileName, "wish-1-new.jpg")
+        XCTAssertEqual(wishRepository.updatedWishes.count, 1)
+    }
+
+    func test_GH171_TC4_제목을비우고저장하면_안내와함께키보드를내리라는route가나온다() {
+        // Given
+        let form = makeEdit(photoWish())
+        form.send(.inputTitle(""))
+
+        // When
+        form.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(form.route, .dismissKeyboard)
+        XCTAssertNotNil(form.state.titleError)
+        XCTAssertTrue(wishRepository.updatedWishes.isEmpty)
+    }
 }

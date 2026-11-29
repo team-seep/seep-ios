@@ -30,7 +30,8 @@ final class WishFormFeatureTests: WishFormFeatureTestCase {
         // GH-70 R-7: 날짜는 기본으로 없어 날짜 안내는 뜨지 않는다
         XCTAssertNil(viewModel.state.deadlineError)
         XCTAssertTrue(wishRepository.addedWishes.isEmpty)
-        XCTAssertNil(viewModel.route)
+        // 닫히지 않고 키보드만 내린다 (GH-171)
+        XCTAssertEqual(viewModel.route, .dismissKeyboard)
     }
 
     func test_GH64_TC402_제목은18자까지만_들어가고_18자에닿으면_안내한다() {
