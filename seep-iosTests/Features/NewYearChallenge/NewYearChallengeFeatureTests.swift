@@ -32,6 +32,13 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         ))
     }
 
+    private func makeCompleteSut() -> NewYearChallengeCompleteViewModel {
+        NewYearChallengeCompleteViewModel(
+            config: .init(challenge: NewYearChallengeFixture.challenge),
+            dependency: .init(wishRepository: repository, store: store, logManager: logManager, calendar: NewYearChallengeFixture.calendar)
+        )
+    }
+
     private func objectId(_ event: any LogEventType) -> String? {
         event.parameters[ParameterName.objectId.rawValue] as? String
     }
@@ -190,9 +197,10 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         sut.send(.onAppear)
         XCTAssertNil(sut.state.completePresentation)
 
-        // When
+        // When: 10번째를 담으면 완료 화면을 띄우고, 화면이 보이면 기록한다
         sut.send(.tapAddTemplate(id: try XCTUnwrap(sut.state.rows.first?.id)))
         let presented = sut.state.completePresentation
+        makeCompleteSut().send(.onAppear)
         sut.send(.completeDismissed)
         sut.send(.tapAddTemplate(id: try XCTUnwrap(sut.state.rows.first(where: { !$0.isAdded })?.id)))
         let reopened = makeSut()
@@ -206,6 +214,52 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         XCTAssertEqual(store.completedNewYearChallengeIds, ["newyear2027"])
     }
 
+    func test_GH166_TC10_띄우기만하고보이지않은완료화면은_기록하지않고_다음에다시띄운다() {
+        // Given: 10개, 화면을 열어 완료 화면을 띄우려 했지만 보이기 전에 닫혔다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        let sut = makeSut()
+        sut.send(.onAppear)
+        XCTAssertNotNil(sut.state.completePresentation)
+
+        // When
+        sut.send(.completeDismissed)
+        sut.send(.reload)
+
+        // Then
+        XCTAssertTrue(store.completedNewYearChallengeIds.isEmpty)
+        XCTAssertNotNil(sut.state.completePresentation)
+        XCTAssertTrue(logManager.sentEvents.filter { $0.name == .newyearChallengeComplete }.isEmpty)
+    }
+
+    func test_GH166_TC10_작성화면이닫히는중이거나_화면이가려져있으면_완료화면을미뤘다가_다닫히면띄운다() {
+        // Given: 9개, 직접 적기 작성 화면이 떠 있다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
+        let sut = makeSut()
+        sut.send(.onAppear)
+        sut.send(.modalsChanged(isClear: false))
+
+        // When: 10번째를 저장하고 작성 화면이 닫히는 중에 다시 읽는다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        sut.send(.reload)
+        let whileClosing = sut.state.completePresentation
+        sut.send(.modalsChanged(isClear: true))
+
+        // Then
+        XCTAssertNil(whileClosing)
+        XCTAssertNotNil(sut.state.completePresentation)
+
+        // Given / When: 다른 탭으로 가 가려진 동안 동기화로 다시 읽는다
+        let hidden = makeSut()
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
+        hidden.send(.onAppear)
+        hidden.send(.onDisappear)
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        hidden.send(.reload)
+
+        // Then
+        XCTAssertNil(hidden.state.completePresentation)
+    }
+
     // MARK: GH-166 TC11
 
     func test_GH166_TC11_기간안에담은싶12개면_공유카드에먼저담은10개가들어간다() {
@@ -213,7 +267,7 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(12).reversed()
         let sut = NewYearChallengeCompleteViewModel(
             config: .init(challenge: NewYearChallengeFixture.challenge),
-            dependency: .init(wishRepository: repository, logManager: logManager, calendar: NewYearChallengeFixture.calendar)
+            dependency: .init(wishRepository: repository, store: store, logManager: logManager, calendar: NewYearChallengeFixture.calendar)
         )
 
         // When
@@ -230,7 +284,7 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         // Given
         let sut = NewYearChallengeCompleteViewModel(
             config: .init(challenge: NewYearChallengeFixture.challenge),
-            dependency: .init(wishRepository: repository, logManager: logManager, calendar: NewYearChallengeFixture.calendar)
+            dependency: .init(wishRepository: repository, store: store, logManager: logManager, calendar: NewYearChallengeFixture.calendar)
         )
 
         // When
@@ -292,13 +346,11 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
         let sut = makeSut()
         sut.send(.onAppear)
 
-        // When
+        // When: 완료 화면이 보이고(두 번 열어도) 공유하기
         sut.send(.tapAddTemplate(id: try XCTUnwrap(sut.state.rows.first?.id)))
-        sut.send(.reload)
-        let complete = NewYearChallengeCompleteViewModel(
-            config: .init(challenge: NewYearChallengeFixture.challenge),
-            dependency: .init(wishRepository: repository, logManager: logManager, calendar: NewYearChallengeFixture.calendar)
-        )
+        let complete = makeCompleteSut()
+        complete.send(.onAppear)
+        makeCompleteSut().send(.onAppear)
         complete.send(.didTapShare)
 
         // Then

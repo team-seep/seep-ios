@@ -238,6 +238,10 @@ private struct HomeViewEvents: ViewModifier {
             .onChange(of: router.wishesChangedToken) { _, _ in
                 viewModel.send(.wishesChanged)
             }
+            .onChange(of: router.presentedModalCount == 0 && router.writeCategory == nil) { _, isClear in
+                // 작성 화면이 다 닫힌 뒤 완료 화면을 띄운다(닫히는 중에 띄우면 빠질 수 있다, GH-166 R-11)
+                if isClear { viewModel.send(.modalsCleared) }
+            }
             .onChange(of: router.homeCategory) { _, category in
                 // 작성을 마치면 그 카테고리를 보여준다 (R-9)
                 if category != viewModel.state.category { viewModel.send(.selectCategory(category)) }

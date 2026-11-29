@@ -55,6 +55,8 @@ extension HomeViewModel {
         case tapNewYearChallengeCard
         case closeNewYearChallengeCard
         case newYearChallengeCompleteDismissed
+        /// 시트·작성 화면이 모두 닫혔다. 홈에서 적다가 목표에 닿았으면 그때 완료 화면을 띄운다 (R-11)
+        case modalsCleared
 
         // 다 합치면 카드 (GH-148)
         /// 카드를 눌러 펼치기·접기 (R-6)
@@ -262,6 +264,9 @@ final class HomeViewModel {
     private var didSendYearReviewImpression = false
     /// 이번 화면 진입에서 새해 챌린지 카드 노출을 보냈는지. 화면이 나타날 때마다 다시 보낸다 (GH-166 TC-21)
     private var didSendNewYearChallengeImpression = false
+    /// 이번 실행에서 목표 전 진행도를 본 챌린지 id. 켤 때부터 다 채운 상태면 완료 화면을 저절로 띄우지 않는다 (R-11)
+    private var newYearChallengeSeenIncompleteIds: Set<String> = []
+    private var newYearChallengeProgress: NewYearChallengeProgress?
     /// 이번 화면 진입에서 합계 카드 노출을 보냈는지. 화면이 나타날 때마다 다시 보낸다 (GH-148 TC-14)
     private var didSendWishTotalImpression = false
     /// 이번 실행에서 카테고리별로 카드에 올리기로 고른 위시 id — 실행당 카테고리별 1번만 고른다
@@ -428,6 +433,9 @@ final class HomeViewModel {
 
         case .newYearChallengeCompleteDismissed:
             state.newYearChallengeComplete = nil
+
+        case .modalsCleared:
+            presentNewYearChallengeCompletionIfNeeded()
 
         case .toggleWishTotal:
             toggleWishTotal()
@@ -852,6 +860,7 @@ extension HomeViewModel {
             calendar: dependency.calendar
         ), !dependency.preference.closedNewYearChallengeIds.contains(challenge.id) else {
             state.newYearChallengeCard = nil
+            newYearChallengeProgress = nil
             return
         }
         let progress = NewYearChallengeProgress.make(
@@ -859,21 +868,30 @@ extension HomeViewModel {
             wishRepository: dependency.wishRepository,
             calendar: dependency.calendar
         )
-        let previous = state.newYearChallengeCard
+        newYearChallengeProgress = progress
+        if !progress.isCompleted { newYearChallengeSeenIncompleteIds.insert(challenge.id) }
         state.newYearChallengeCard = HomeNewYearChallengeCard(
             challenge: challenge,
             endDate: challenge.endDate(calendar: dependency.calendar),
             displayCount: progress.displayCount,
             isCompleted: progress.isCompleted
         )
-        // 홈에서 적다가 처음 목표에 닿은 순간에도 완료 화면을 한 번 띄운다 (R-11). 켤 때부터 다 채운 상태면 카드만 바꾼다.
-        // 홈이 가려져 있으면(챌린지 화면이 위에 있음 등) 기록하지 않고 챌린지 화면에 맡긴다 — 보이지 않는 화면에서 한 번뿐인 완료를 쓰지 않게
-        if let previous, previous.challenge.id == challenge.id, !previous.isCompleted, isHomeOnTop,
-           dependency.router?.padShowsNewYearChallenge != true,
-           challenge.markCompletedIfNeeded(progress: progress, store: dependency.preference, logManager: dependency.logManager) {
-            state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: challenge)
-        }
+        presentNewYearChallengeCompletionIfNeeded()
         sendNewYearChallengeImpressionIfNeeded()
+    }
+
+    /// 홈에서 적다가 목표에 닿았으면 완료 화면을 띄운다(이번 실행에서 목표 전을 봤을 때만, R-11).
+    /// 홈이 맨 위에 보이고 시트·작성 화면이 없을 때만 — 가려져 있으면 챌린지 화면이나 모달이 닫힌 뒤(`modalsCleared`)에 맡긴다.
+    /// 기록은 완료 화면이 보일 때 한다
+    private func presentNewYearChallengeCompletionIfNeeded() {
+        guard state.newYearChallengeComplete == nil,
+              let card = state.newYearChallengeCard,
+              let progress = newYearChallengeProgress,
+              newYearChallengeSeenIncompleteIds.contains(card.challenge.id),
+              card.challenge.needsCompletion(progress: progress, store: dependency.preference),
+              isHomeOnTop,
+              dependency.router?.padShowsNewYearChallenge != true else { return }
+        state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: card.challenge)
     }
 
     private func sendNewYearChallengeImpressionIfNeeded() {

@@ -39,7 +39,14 @@ struct NewYearChallengeScreen: View {
         .background(Color.gray2.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(viewModel.screenName)
-        .onAppear { viewModel.send(.onAppear) }
+        .onAppear {
+            viewModel.send(.modalsChanged(isClear: isModalClear))
+            viewModel.send(.onAppear)
+        }
+        .onDisappear { viewModel.send(.onDisappear) }
+        .onChange(of: isModalClear) { _, isClear in
+            viewModel.send(.modalsChanged(isClear: isClear))
+        }
         .onChange(of: router.wishesChangedToken) { _, _ in
             // 직접 적기로 저장하고 돌아오면 진행도를 다시 읽는다 (R-9)
             viewModel.send(.reload)
@@ -55,6 +62,11 @@ struct NewYearChallengeScreen: View {
                 Button(Strings.Home.ErrorAlert.confirm, role: .cancel) { errorMessage = nil }
             }
         )
+    }
+
+    /// 시트·작성 화면이 하나도 없는지 (완료 화면을 띄워도 되는지)
+    private var isModalClear: Bool {
+        router.presentedModalCount == 0 && router.writeCategory == nil
     }
 
     // MARK: 헤드라인 · 진행

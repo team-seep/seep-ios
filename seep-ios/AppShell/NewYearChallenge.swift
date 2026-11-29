@@ -137,7 +137,13 @@ extension NewYearChallenge {
         return challenge
     }
 
-    /// 처음 목표에 닿았으면 이 기기·이 챌린지에서 한 번만 기록하고 완료 이벤트를 보낸다. 처음이면 true (R-11, TC-24)
+    /// 목표에 닿았고 이 기기에서 아직 완료 화면을 보지 않았는지. 보여 줄지 판단만 하고 기록은 하지 않는다 (R-11)
+    func needsCompletion(progress: NewYearChallengeProgress, store: NewYearChallengeStoring) -> Bool {
+        progress.isCompleted && !store.completedNewYearChallengeIds.contains(id)
+    }
+
+    /// 완료 화면이 실제로 보였을 때 부른다. 이 기기·이 챌린지에서 한 번만 기록하고 완료 이벤트를 보낸다. 처음이면 true (R-11, TC-24).
+    /// 띄우려다 보이지 않은 완료 화면이 한 번뿐인 기록을 쓰지 않게, 띄울 때가 아니라 보일 때 기록한다
     func markCompletedIfNeeded(
         progress: NewYearChallengeProgress,
         store: NewYearChallengeStoring,

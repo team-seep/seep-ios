@@ -5,8 +5,12 @@ extension NewYearChallengeViewModel {
     enum Action: Equatable {
         /// 화면이 나타날 때. 작성 화면에서 돌아올 때도 다시 읽는다 (R-9)
         case onAppear
+        /// 다른 탭으로 가거나 화면이 닫혔다. 가려진 동안은 완료 화면을 띄우지 않는다
+        case onDisappear
         /// 다른 곳에서 위시가 바뀌었다(작성 화면 저장 등)
         case reload
+        /// 시트·작성 화면이 모두 닫혔는지. 다른 화면이 닫히는 중에 띄운 풀스크린은 빠질 수 있어 다 닫힌 뒤 띄운다
+        case modalsChanged(isClear: Bool)
         case selectCategory(Category)
         /// "다른 예시" (R-7)
         case tapMoreTemplates
@@ -89,6 +93,8 @@ final class NewYearChallengeViewModel {
     /// 카테고리마다 지금 보이는 예시의 시작 위치 (R-7)
     private var templateOffsets: [Category: Int] = [:]
     private var progress: NewYearChallengeProgress?
+    private var isVisible = false
+    private var isModalClear = true
 
     init(dependency: Dependency = Dependency()) {
         self.dependency = dependency
@@ -96,8 +102,19 @@ final class NewYearChallengeViewModel {
 
     func send(_ action: Action) {
         switch action {
-        case .onAppear, .reload:
+        case .onAppear:
+            isVisible = true
             reload()
+
+        case .onDisappear:
+            isVisible = false
+
+        case .reload:
+            reload()
+
+        case .modalsChanged(let isClear):
+            isModalClear = isClear
+            presentCompletionIfNeeded()
 
         case .selectCategory(let category):
             state.category = category
@@ -147,10 +164,15 @@ final class NewYearChallengeViewModel {
         state.endDate = challenge.endDate(calendar: dependency.calendar)
         state.displayCount = progress.displayCount
         rebuildRows()
-        // 처음 목표에 닿은 순간 한 번 완료 화면을 띄운다 (R-11)
-        if challenge.markCompletedIfNeeded(progress: progress, store: dependency.store, logManager: dependency.logManager) {
-            state.completePresentation = NewYearChallengeCompletePresentation(challenge: challenge)
-        }
+        presentCompletionIfNeeded()
+    }
+
+    /// 목표에 닿았고 아직 완료 화면을 못 봤으면 띄운다. 보이고 다른 모달이 없을 때만. 기록은 완료 화면이 보일 때 한다 (R-11)
+    private func presentCompletionIfNeeded() {
+        guard isVisible, isModalClear, state.completePresentation == nil,
+              let challenge = state.challenge, let progress,
+              challenge.needsCompletion(progress: progress, store: dependency.store) else { return }
+        state.completePresentation = NewYearChallengeCompletePresentation(challenge: challenge)
     }
 
     private func rebuildRows() {

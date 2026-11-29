@@ -35,15 +35,18 @@ extension NewYearChallengeCompleteViewModel {
 
     struct Dependency {
         let wishRepository: WishRepository
+        let store: NewYearChallengeStoring
         let logManager: LogManagerProtocol
         let calendar: Calendar
 
         init(
             wishRepository: WishRepository = WishRepositoryImpl(),
+            store: NewYearChallengeStoring = Preference.shared,
             logManager: LogManagerProtocol = LogManager.shared,
             calendar: Calendar = .current
         ) {
             self.wishRepository = wishRepository
+            self.store = store
             self.logManager = logManager
             self.calendar = calendar
         }
@@ -75,6 +78,8 @@ final class NewYearChallengeCompleteViewModel {
                 calendar: dependency.calendar
             )
             state.wishes = progress.shareWishes.map { ShareItem(id: $0.id, emoji: $0.emoji, title: $0.title) }
+            // 보였으니 이 기기에서 다시 저절로 띄우지 않는다. 처음이면 완료 이벤트 (R-11, TC-24)
+            _ = config.challenge.markCompletedIfNeeded(progress: progress, store: dependency.store, logManager: dependency.logManager)
 
         case .didTapShare:
             dependency.logManager.sendEvent(event: ClickEvent(

@@ -142,24 +142,36 @@ final class HomeNewYearChallengeFeatureTests: HomeFeatureTestCase {
         XCTAssertTrue(router.wishPath.isEmpty)
     }
 
-    func test_GH166_TC10_홈에서적다가처음10개가되면_완료화면이한번뜨고_완료이벤트를보낸다() {
-        // Given: 9개인 홈
+    func test_GH166_TC10_홈에서적다가처음10개가되면_작성화면이다닫힌뒤완료화면을띄우고_보이면다시안띄운다() {
+        // Given: 9개인 홈, 적기 화면이 떠 있다
         repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
         let sut = makeViewModel()
         sut.send(.onAppear)
-        XCTAssertNil(sut.state.newYearChallengeComplete)
+        router.writeCategory = .wantToDo
 
-        // When: 작성 화면에서 하나 저장하고 돌아온다
+        // When: 10번째를 저장해 다시 읽을 때는 작성 화면이 아직 닫히는 중
         repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
-        sut.send(.onAppear)
+        sut.send(.wishesChanged)
+        let whileClosing = sut.state.newYearChallengeComplete
+        router.writeCategory = nil
+        sut.send(.modalsCleared)
+        let presented = sut.state.newYearChallengeComplete
+
+        // 완료 화면이 보여 기록됐다
+        _ = NewYearChallengeFixture.challenge.markCompletedIfNeeded(
+            progress: NewYearChallengeProgress(wishes: repository.createdWishes, goal: 10),
+            store: preference,
+            logManager: logManager
+        )
         sut.send(.newYearChallengeCompleteDismissed)
         repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(11)
         sut.send(.onAppear)
 
         // Then
-        XCTAssertEqual(logManager.sentEvents.filter { $0.name == .newyearChallengeComplete }.count, 1)
+        XCTAssertNil(whileClosing)
+        XCTAssertEqual(presented?.challenge.id, "newyear2027")
         XCTAssertNil(sut.state.newYearChallengeComplete)
-        XCTAssertEqual(preference.completedNewYearChallengeIds, ["newyear2027"])
+        XCTAssertEqual(logManager.sentEvents.filter { $0.name == .newyearChallengeComplete }.count, 1)
     }
 
     // MARK: GH-166 TC21
@@ -237,7 +249,7 @@ extension HomeNewYearChallengeFeatureTests {
 }
 
 extension HomeNewYearChallengeFeatureTests {
-    func test_GH166_TC10_홈이가려진동안10개가되면_완료를기록하지않고_챌린지화면에맡긴다() {
+    func test_GH166_TC10_홈이가려진동안10개가되면_홈은띄우지도기록하지도않는다() {
         // Given: 9개, 카드를 눌러 챌린지 화면이 홈 위에 있다
         repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
         let sut = makeViewModelForStack()
