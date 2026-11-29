@@ -21,12 +21,11 @@ enum WidgetCheckAction: Equatable {
         if wish.isSuccess {
             return Strings.Widget.Check.Caption.finished
         }
-        let steps = sortedSteps(wish)
-        guard let nextStep = steps.first(where: { !$0.isDone }) else {
+        guard let nextStep = WishStep.next(in: wish.steps) else {
             return Strings.Widget.Check.Caption.finish
         }
-        let doneCount = steps.filter(\.isDone).count
-        return Strings.Widget.Check.Caption.nextStepFormat(nextStep.title, doneCount + 1, steps.count)
+        let doneCount = wish.steps.filter(\.isDone).count
+        return Strings.Widget.Check.Caption.nextStepFormat(nextStep.title, doneCount + 1, wish.steps.count)
     }
 
     private static func sortedSteps(_ wish: Wish) -> [WishStep] {
