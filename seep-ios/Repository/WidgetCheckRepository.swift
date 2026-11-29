@@ -79,6 +79,8 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 record.pinnedAt = nil
                 // 기대 비교는 이번 완료에 대한 답이다. v13 전 앱이 완료를 취소하면 서버에 옛 답이 남으므로 새로 묻는다 (GH-139 R-9)
                 record.finishFeeling = ""
+                // 앱의 완료처럼 근처 알림을 끈다. 예약은 앱이 열릴 때 `HomeWidgetCheckSync`가 지운다 (GH-126 R-7)
+                record.nearbyAlertOn = false
             }
         }
         if case .success = result {
@@ -95,6 +97,7 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 // 다시 완료하면 소감·기대 비교를 새로 묻는다 (앱의 완료 취소와 같은 규칙, GH-25 R-6, GH-139 R-9)
                 record.finishNote = ""
                 record.finishFeeling = ""
+                record.nearbyAlertOn = false
             }
         }
         if case .success = result {

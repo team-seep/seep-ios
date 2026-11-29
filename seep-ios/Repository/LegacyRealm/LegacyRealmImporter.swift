@@ -201,6 +201,8 @@ struct LegacyRealmImporter {
                 savingPlanCycle: "",
                 savingPlanDay: 0,
                 savingPlanAmount: 0,
+                // Realm 시절에는 근처 알림이 없었다 (GH-126)
+                nearbyAlertOn: false,
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

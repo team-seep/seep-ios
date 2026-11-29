@@ -56,6 +56,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var savingPlanDay: Int
     /// 한 번 넣는 금액(통화의 최소 단위). 0 이면 계획 없음
     var savingPlanAmount: Int
+    /// "근처에 가면 알려줘요"를 켰는지. 완료·삭제·장소 지우기·카테고리 변경이면 끈다 (GH-126, 마이그레이션 v16)
+    var nearbyAlertOn: Bool
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -67,6 +69,7 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
         static let finishDate = Column(CodingKeys.finishDate)
         static let manualOrder = Column(CodingKeys.manualOrder)
         static let previousWishId = Column(CodingKeys.previousWishId)
+        static let nearbyAlertOn = Column(CodingKeys.nearbyAlertOn)
         static let deletedAt = Column(CodingKeys.deletedAt)
     }
 }
@@ -212,6 +215,7 @@ extension WishRecord {
         self.savingPlanCycle = wish.savingPlan?.cycle.rawValue ?? ""
         self.savingPlanDay = wish.savingPlan?.day ?? 0
         self.savingPlanAmount = wish.savingPlan?.amount ?? 0
+        self.nearbyAlertOn = wish.nearbyAlertOn
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -361,6 +365,7 @@ extension Wish {
             previousWishId: record.previousWishId,
             startedAt: record.startedAt,
             savingPlan: SavingPlan(storedCycle: record.savingPlanCycle, day: record.savingPlanDay, amount: record.savingPlanAmount),
+            nearbyAlertOn: record.nearbyAlertOn,
             createdAt: record.createdAt
         )
     }
