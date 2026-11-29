@@ -50,6 +50,8 @@ struct Wish: Equatable, Hashable {
     var startedAt: Date?
     /// 적금 계획(넣는 주기·한 번 금액). nil 이면 계획 없음 (GH-121)
     var savingPlan: SavingPlan?
+    /// "근처에 가면 알려줘요"를 켰는지. 장소 300m 안에 들어오면 로컬 알림 한 번 (GH-126)
+    var nearbyAlertOn: Bool
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)
@@ -138,6 +140,7 @@ struct Wish: Equatable, Hashable {
         previousWishId: String? = nil,
         startedAt: Date? = nil,
         savingPlan: SavingPlan? = nil,
+        nearbyAlertOn: Bool = false,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -170,6 +173,7 @@ struct Wish: Equatable, Hashable {
         self.previousWishId = previousWishId
         self.startedAt = startedAt
         self.savingPlan = savingPlan
+        self.nearbyAlertOn = nearbyAlertOn
         self.createdAt = createdAt
     }
 }

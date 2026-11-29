@@ -21,6 +21,8 @@ enum WidgetDeepLink: Equatable {
         case shortcut
         /// 적금 계획 넣는 날 로컬 알림 (GH-121)
         case savingPlanNotification = "saving_plan_notification"
+        /// 근처 알림을 눌러 연 위시 상세 (GH-126 R-8). 위시가 이뤄졌거나 지워졌으면 홈을 연다
+        case nearbyAlert = "nearby_alert"
     }
 
     static let scheme = "widget"

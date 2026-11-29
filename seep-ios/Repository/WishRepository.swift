@@ -66,6 +66,11 @@ protocol WishRepository {
     /// 기한을 바꾸고 반영된 위시를 돌려준다. 상세의 "다음 기간으로 미루기"·"기한 없애기" (GH-118 R-6, R-7).
     /// 기한을 없애면(`endDate` nil) 알림도 같이 지운다 — 알림은 날짜가 있어야 한다(작성 문서와 같은 규칙)
     func updateDeadline(wishId: String, endDate: Date?, kind: DeadlineKind) -> Result<Wish, RepositoryError>
+    /// "근처에 가면 알려줘요" 켬/끔 (GH-126 R-1)
+    func updateNearbyAlert(wishId: String, isOn: Bool) -> Result<Wish, RepositoryError>
+
+    /// 근처 알림을 켠 살아 있고 못 이룬 위시. 개수 제한·다시 걸기에 쓴다 (GH-126 R-5, R-6)
+    func fetchNearbyAlertWishes() -> [Wish]
     
     /// 사진 파일 이름을 저장하고(빈 값이면 사진 없음), 반영된 위시를 돌려준다 (GH-36 R-9).
     func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
@@ -154,12 +159,15 @@ final class WishRepositoryImpl: WishRepository {
                 // 기대 비교는 이번 완료에 대한 답이다. v13 전 앱이 완료를 취소하면 merge 쓰기가 이 필드를 남겨
                 // 옛 답이 돌아올 수 있어 완료할 때마다 비운다 (GH-139 R-9)
                 record.finishFeeling = ""
+                // 이룬 곳 근처 알림은 끈다. 완료를 취소해도 돌아오지 않는다 (GH-126 R-7)
+                record.nearbyAlertOn = false
             }
             var finishedWish = wish
             finishedWish.isSuccess = true
             finishedWish.finishDate = finishDate
             finishedWish.pinnedAt = nil
             finishedWish.finishFeeling = nil
+            finishedWish.nearbyAlertOn = false
             return finishedWish
         }
     }
@@ -310,6 +318,8 @@ final class WishRepositoryImpl: WishRepository {
             record.placeAddress = place?.address ?? ""
             record.latitude = place?.latitude ?? 0
             record.longitude = place?.longitude ?? 0
+            // 장소를 지우면 근처 알림도 끈다 (GH-126 R-7)
+            if place == nil { record.nearbyAlertOn = false }
         }
     }
 
@@ -324,6 +334,20 @@ final class WishRepositoryImpl: WishRepository {
             }
             return try Self.fetchExisting(id: wishId, in: db)
         }
+    }
+
+    func updateNearbyAlert(wishId: String, isOn: Bool) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { record in
+            // 권한 팝업을 기다리는 사이 위젯·동기화로 이뤘거나 장소가 빠졌으면 켜지 않는다 (R-2, R-7). 끄기는 언제나 된다
+            let canTurnOn = !record.isSuccess && record.category == Category.wantToGo.rawValue && !record.placeName.isEmpty
+            record.nearbyAlertOn = isOn && canTurnOn
+        }
+    }
+
+    func fetchNearbyAlertWishes() -> [Wish] {
+        let request = WishRecordStore.aliveWishes()
+            .filter(WishRecord.Columns.nearbyAlertOn == true && WishRecord.Columns.isSuccess == false)
+        return read { try WishRecordStore.fetchWishes(request, in: $0) } ?? []
     }
 
     func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
@@ -348,6 +372,8 @@ final class WishRepositoryImpl: WishRepository {
             // 다시 완료하면 소감·기대 비교를 새로 묻는다 (GH-25 R-6, GH-139 R-9)
             record.finishNote = ""
             record.finishFeeling = ""
+            // 근처 알림은 꺼진 채로 돌아온다. 완료 때 껐지만 다른 기기·구버전이 쓴 값도 맞춘다 (GH-126 R-7)
+            record.nearbyAlertOn = false
         }
     }
 
@@ -392,6 +418,10 @@ final class WishRepositoryImpl: WishRepository {
                 // 카테고리를 바꾸면 새 카테고리의 맨 위로 간다 (GH-73 R-8)
                 if record.category != wish.category.rawValue {
                     record.manualOrder = newCategoryTop
+                }
+                // 장소는 가고 싶어요에서만 보인다. 다른 카테고리로 옮기면 근처 알림을 끈다 (GH-126 R-10)
+                if wish.category != .wantToGo {
+                    record.nearbyAlertOn = false
                 }
                 record.emoji = wish.emoji
                 record.category = wish.category.rawValue

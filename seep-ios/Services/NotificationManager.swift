@@ -3,10 +3,11 @@ import UserNotifications
 
 
 protocol NotificationManagerProtocol {
-    /// D-day 알림과 적금 계획 넣는 날 알림(GH-121)을 위시 상태에 맞춰 예약한다. 계획 알림이 필요 없는 상태면 지운다
+    /// D-day 알림과 적금 계획 넣는 날 알림(GH-121)을 위시 상태에 맞춰 예약하고, 켜 둔 위시면 근처 알림(GH-126)도 예약한다.
+    /// 계획 알림이 필요 없는 상태면 지운다
     func reserveNotifications(wish: Wish)
-    
-    /// D-day 알림과 적금 계획 넣는 날 알림을 모두 지운다
+
+    /// 위시의 D-day 알림·적금 계획 넣는 날 알림·근처 알림(GH-126)을 모두 지운다. 완료·삭제 어느 경로로 불러도 근처 알림이 남지 않는다 (R-7)
     func cancelNotifications(wish: Wish)
 
     /// 적금 계획 넣는 날 알림만 위시 상태에 맞춘다(필요하면 예약, 아니면 지움). 계획 저장·지우기·모은 돈 기록 뒤에 부른다 (GH-121 R-6)
@@ -50,13 +51,25 @@ final class NotificationManager: NotificationManagerProtocol {
     static let shared = NotificationManager()
 
     private let scheduler: LocalNotificationScheduling
+    private let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
 
-    init(scheduler: LocalNotificationScheduling = SystemNotificationScheduler()) {
+    init(
+        scheduler: LocalNotificationScheduling = SystemNotificationScheduler(),
+        nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared
+    ) {
         self.scheduler = scheduler
+        self.nearbyAlertScheduler = nearbyAlertScheduler
     }
-    
+
     func reserveNotifications(wish: Wish) {
         updateSavingPlanNotification(wish: wish)
+        // 동기화로 받은 위시·수정 저장한 위시도 켜져 있으면 다시 건다. 권한이 없으면 스케줄러가 건너뛴다 (GH-126 서버 저장 절)
+        if wish.nearbyAlertOn {
+            let nearbyScheduler = nearbyAlertScheduler
+            // Task 가 시작되기 전에 완료·삭제로 취소돼도 다시 걸지 않게, 취소 횟수는 지금 읽어 넘긴다
+            let cancelCount = nearbyScheduler.cancelCount(wishId: wish.id)
+            Task { await nearbyScheduler.schedule(wish: wish, cancelCount: cancelCount) }
+        }
         guard let deadline = wish.endDate else { return }
         for notification in wish.notifications {
             self.reserveNotification(
@@ -72,6 +85,7 @@ final class NotificationManager: NotificationManagerProtocol {
             self.cancelNotification(notification: notification)
         }
         scheduler.removePendingRequests(identifiers: SavingPlanNotification.identifiers(wishId: wish.id))
+        nearbyAlertScheduler.cancel(wishId: wish.id)
     }
 
     func updateSavingPlanNotification(wish: Wish) {
