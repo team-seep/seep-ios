@@ -350,8 +350,9 @@ struct HomeNextStepChip: View {
     let action: () -> Void
 
     private static let height: CGFloat = 20
-    /// 바로 위가 제목 줄이라 위로는 넓히지 않는다(제목 탭은 상세로, R-3). 아래로만 넓혀 44를 맞춘다
-    private static let touchBottomExtension: CGFloat = 44 - 20
+    /// 바로 위가 제목 줄이라 위로는 넓히지 않는다(제목 탭은 상세로, R-3). 아래로만 넓혀 약 44를 맞춘다.
+    /// 리스트 셀(70) 아래 간격(10)을 넘어 다음 셀까지 닿지 않게 23에서 멈춘다
+    private static let touchBottomExtension: CGFloat = 23
 
     var body: some View {
         Button(action: action) {
