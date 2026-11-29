@@ -10,6 +10,7 @@
 		011B43DB0E1A1B61DC91D78A /* MockPhotoTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75A88B7ECAB510E00B18E557 /* MockPhotoTextRecognizer.swift */; };
 		012407114E25D9456F51D890 /* widgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6EFCA00DD17FF3A6D149210D /* widgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		018EF85EEFB0F1B8D0D7C8A4 /* WishJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D791DD9ADB0DE2606530147 /* WishJournal.swift */; };
+		023001C97B29C017A091D81A /* WishChain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A858876AFF271B08ED3F0C /* WishChain.swift */; };
 		0436ED4A98F6205F5AD8AD88 /* SmallWriteEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972065AC622F8F17137D5FF9 /* SmallWriteEntry.swift */; };
 		05697DDCA1E67F85322B219C /* PhotoTextSuggesterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F743C0D19EB43095153F37 /* PhotoTextSuggesterTests.swift */; };
 		05DAF96FEF014F92BEDD6610 /* SeepAppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D21BCF2F241852FC678AB2 /* SeepAppShortcuts.swift */; };
@@ -339,6 +340,7 @@
 		513DA4E27E5D3301A9F4E265 /* ViewType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewType.swift; sourceTree = "<group>"; };
 		517FBAD224D304A301C405F7 /* DatabaseMigrationFollowUpTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseMigrationFollowUpTests.swift; sourceTree = "<group>"; };
 		51D21BCF2F241852FC678AB2 /* SeepAppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeepAppShortcuts.swift; sourceTree = "<group>"; };
+		52A858876AFF271B08ED3F0C /* WishChain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishChain.swift; sourceTree = "<group>"; };
 		52ECB48C9236072F4A871449 /* RealmConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmConfiguration.swift; sourceTree = "<group>"; };
 		53FD28DD9290682A807BCB10 /* RemoteConfigRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteConfigRepository.swift; sourceTree = "<group>"; };
 		551CB02C5DD8E01EDF6A4CE6 /* NearbyAlertRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyAlertRequest.swift; sourceTree = "<group>"; };
@@ -740,6 +742,7 @@
 				D158944C664BF8E48976F97C /* WidgetCheckRepository.swift */,
 				D4936DD5791912BB787ED537 /* WidgetWishRepository.swift */,
 				83E284DD3C58B210BB8B8A19 /* WishActivityQuery.swift */,
+				52A858876AFF271B08ED3F0C /* WishChain.swift */,
 				225CF347AB0286BABCA34092 /* WishRecordStore.swift */,
 				C42B6BAFC44B0F9D31B1AF78 /* WishRepository.swift */,
 			);
@@ -1385,6 +1388,7 @@
 				D2A9F73B93CE8EC981975B81 /* Wish.swift in Sources */,
 				FE28474643D71ECF22FEC76A /* WishActivity.swift in Sources */,
 				84E2606B230FE68ADB1FCCB8 /* WishActivityQuery.swift in Sources */,
+				023001C97B29C017A091D81A /* WishChain.swift in Sources */,
 				7DCEAEF6C517FB54677FF65D /* WishCompanion.swift in Sources */,
 				C3068FA7D079FBF756EA493E /* WishDTO.swift in Sources */,
 				2A7CAA98047CEED03A3136DF /* WishJournal.swift in Sources */,
