@@ -129,6 +129,23 @@ final class NewYearChallengeDeepLinkTests: ViewModelTestCase {
         XCTAssertTrue(router.wishPath.isEmpty)
     }
 
+    func test_GH166_TC20_아이패드에서적용을기다리는동안위시를열었으면_적용뒤에도바꾸지않는다() {
+        // Given
+        router.setRegularLayout(true)
+        router.mainDidAppear()
+        activeChallenge = nil
+        open(link)
+        router.push(.wishDetail(id: "wish-1", isFinished: false))
+
+        // When
+        activeChallenge = NewYearChallengeFixture.challenge
+        router.remoteConfigDidActivate()
+
+        // Then
+        XCTAssertEqual(router.padSelection, PadWishSelection(id: "wish-1", isFinished: false))
+        XCTAssertFalse(router.padShowsNewYearChallenge)
+    }
+
     // MARK: GH-166 TC14
 
     func test_GH166_TC14_기간밖이거나꺼져있으면_홈만열린다() {

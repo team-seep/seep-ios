@@ -47,6 +47,7 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
         _ = try? await instance.activate()
         // 처음 설치처럼 적용된 값이 없을 때 온 링크·숨은 카드를 다시 보게 알린다 (GH-166 R-14)
         await MainActor.run {
+            RemoteConfigActivation.didActivate = true
             NotificationCenter.default.post(name: .remoteConfigDidActivate, object: nil)
         }
     }
@@ -96,6 +97,11 @@ struct RemoteConfigRepositoryImpl: RemoteConfigRepository {
         #endif
         return instance[Constant.syncEnabledKey].boolValue
     }
+}
+
+/// 이번 실행에서 Remote Config 적용을 마쳤는지. 알림이 화면이 구독하기 전에 지나가도 놓치지 않게 남긴다 (GH-166 R-14)
+enum RemoteConfigActivation {
+    @MainActor static var didActivate = false
 }
 
 extension Notification.Name {

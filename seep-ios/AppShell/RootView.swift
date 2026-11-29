@@ -69,6 +69,10 @@ struct RootView: View {
         // 콜드 스타트 잠금은 스플래시 다음, 메인이 뜨는 순간에 덮는다 (GH-46 R-5)
         appLock.send(.mainDidAppear)
         log(router.mainDidAppear())
+        // 적용 알림이 구독 전에 지나갔으면(오프라인에서 바로 실패 등) 여기서 한 번 받는다 (GH-166 R-14)
+        if RemoteConfigActivation.didActivate {
+            router.remoteConfigDidActivate()
+        }
     }
 
     /// 위젯은 GA 를 직접 보내지 못해, 링크로 화면을 옮겼을 때 앱이 클릭 로그를 남긴다 (GH-47, GH-49)

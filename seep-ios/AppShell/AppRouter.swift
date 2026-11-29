@@ -371,7 +371,8 @@ final class AppRouter {
         guard pendingChallengeLink else { return }
         pendingChallengeLink = false
         // 그사이 다른 화면으로 옮겼으면 끼어들지 않는다 (GH-50)
-        guard !isShowingAboveRoot, !padShowsNewYearChallenge, dependency.activeNewYearChallenge() != nil else { return }
+        guard !isShowingAboveRoot, !padShowsNewYearChallenge, padSelection == nil,
+              dependency.activeNewYearChallenge() != nil else { return }
         if isRegularLayout {
             guard case .category = padSection else { return }
         } else {
