@@ -14,12 +14,29 @@ final class MockWishPhotoStorage: WishPhotoStorage {
     private(set) var deletePhotosCalledWishIds: [String] = []
     private(set) var loadThumbnailCalls: [(fileName: String, maxPixelSize: Int)] = []
 
+    /// true 면 `completePendingSave()`를 부를 때까지 끝내지 않는다(파일 쓰는 중 상태를 만든다)
+    var defersSavePhoto = false
+    private var pendingSaveCompletion: (() -> Void)?
+
     func savePhoto(imageData: Data, wishId: String, completion: @escaping (Result<String, WishPhotoStorageError>) -> Void) {
         savePhotoCalls.append((imageData, wishId))
-        if case .success(let fileName) = savePhotoResult {
-            existingFileNames.insert(fileName)
+        let finish = { [self] in
+            if case .success(let fileName) = savePhotoResult {
+                existingFileNames.insert(fileName)
+            }
+            completion(savePhotoResult)
         }
-        completion(savePhotoResult)
+        if defersSavePhoto {
+            pendingSaveCompletion = finish
+        } else {
+            finish()
+        }
+    }
+
+    func completePendingSave() {
+        let completion = pendingSaveCompletion
+        pendingSaveCompletion = nil
+        completion?()
     }
 
     func photoURL(fileName: String) -> URL? {

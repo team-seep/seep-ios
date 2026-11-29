@@ -310,4 +310,63 @@ final class WishDocumentFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(events[1].screen, .wishEdit)
         XCTAssertEqual(events[1].extraParameters?[.block] as? String, "date")
     }
+
+    // MARK: GH-171 TC3 끝낸 뒤 또 누르기
+
+    func test_GH171_TC3_작성을저장해끝낸뒤_저장을또눌러도_위시가하나만생긴다() {
+        // Given 저장해 끝났다(편집기가 키보드가 내려가길 기다리는 중)
+        let viewModel = makeWrite(category: .wantToDo)
+        viewModel.send(.tapSave)
+        XCTAssertNotNil(finishedWish(viewModel))
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.tapSave)
+        viewModel.send(.tapClose)
+
+        // Then
+        XCTAssertEqual(wishRepository.addedWishes.count, 1)
+        XCTAssertNil(viewModel.route)
+    }
+
+    func test_GH171_TC3_수정을완료해끝낸뒤_완료를또눌러도_다시저장하지않는다() {
+        // Given
+        let wish = Wish(id: "wish-1", emoji: "🏄", title: "서핑 배우기")
+        let viewModel = makeEdit(wish)
+        viewModel.send(.inputTitle("서핑 강습 받기"))
+        viewModel.send(.tapSave)
+        XCTAssertEqual(finishedWish(viewModel)?.title, "서핑 강습 받기")
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(wishRepository.updatedWishes.count, 1)
+        XCTAssertNil(viewModel.route)
+    }
+
+    func test_GH171_TC3_버리기로끝낸뒤_취소를또눌러도_버리기확인이다시나오지않는다() {
+        // Given
+        let wish = Wish(id: "wish-1", emoji: "🏄", title: "서핑 배우기")
+        let viewModel = makeEdit(wish)
+        viewModel.send(.inputTitle("서핑 강습 받기"))
+        viewModel.send(.tapClose)
+        viewModel.send(.routeHandled)
+        viewModel.send(.confirmDiscard)
+        XCTAssertEqual(viewModel.route, .finish(nil))
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.tapClose)
+        viewModel.send(.confirmDiscard)
+
+        // Then
+        XCTAssertNil(viewModel.route)
+        XCTAssertTrue(wishRepository.updatedWishes.isEmpty)
+        let discards = logManager.sentEvents
+            .compactMap { $0 as? ClickEvent }
+            .filter { ($0.extraParameters?[.objectId] as? LogObjectId) == .discardWrite }
+        XCTAssertEqual(discards.count, 1)
+    }
 }

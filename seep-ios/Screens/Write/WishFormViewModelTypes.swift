@@ -154,6 +154,8 @@ extension WishFormViewModel {
         case photoPicker
         /// "봉인한 편지를 새로 쓸까요?" (GH-61 R-4)
         case rewriteLetterAlert
+        /// 저장을 못 했다(제목·날짜·링크 안내). 안내가 키보드에 가리지 않게 키보드를 내린다 (GH-171)
+        case dismissKeyboard
     }
 
     struct State: Equatable {
