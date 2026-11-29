@@ -203,6 +203,8 @@ struct LegacyRealmImporter {
                 savingPlanAmount: 0,
                 // Realm 시절에는 근처 알림이 없었다 (GH-126)
                 nearbyAlertOn: false,
+                // Realm 시절에는 이룬 날 사진이 없었다 (GH-153)
+                finishPhotoFileName: "",
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

@@ -1,136 +1,6 @@
 import Foundation
 import Observation
 
-/// 상세를 어디서 열었는지. 이룬 싶 탭(완료 목록)에서 열면 수정 버튼이 없고 ⋯ 메뉴가 달라진다 (GH-59 R-8, R-9)
-enum DetailMode: Equatable {
-    case fromHome
-    case fromFinish
-}
-
-extension WishDetailViewModel {
-    enum Action: Equatable {
-        /// 화면이 보일 때마다 저장소에서 위시를 다시 읽는다 (다른 화면·위젯에서 바뀌었을 수 있다)
-        case onAppear
-        /// 상단 바 "수정" (R-8)
-        case tapEdit
-        /// 상단 바 ⋯ (R-9)
-        case tapMore
-        case selectMoreItem(DetailMoreMenu.Item)
-        /// 삭제 확인 알럿에서 "삭제"
-        case confirmDelete
-        /// 완료 취소 확인 알럿에서 "취소할게요"
-        case confirmCancelFinish
-        /// 수정 화면에서 저장하고 돌아왔다 (R-11)
-        case editFinished(Wish)
-        /// "이어지는 싶"의 다른 싶 줄 (GH-84 R-5)
-        case tapChainWish(id: String)
-        /// "누구랑" 사람 칩 → 사람별 모아보기 (GH-122 R-5)
-        case tapCompanion(WishCompanion)
-        /// 상태 줄 "시작했어요" (GH-143 R-2)
-        case tapStart
-        /// 상태 줄 "되돌리기" (GH-143 R-2)
-        case tapUnstart
-        /// 자동 시작 토스트의 "되돌리기". 시작 시각만 지우고 단계·저금은 그대로 둔다 (GH-143 R-3)
-        case undoAutoStart
-        /// 기간 지난 카드 "다음 기간으로 미루기" (GH-118 R-6, R-7)
-        case tapPostponeDeadline
-        /// 기간 지난 카드 "기한 없애기" (GH-118 R-6)
-        case tapClearDeadline
-        case routeHandled
-    }
-
-    enum Route: Equatable {
-        case edit(Wish)
-        case moreMenu([DetailMoreMenu.Item])
-        case confirmDelete
-        case confirmCancelFinish
-        case sharePhoto(Wish)
-        /// 이룬 위시에 이어서 작성 화면을 연다 (GH-84 R-3)
-        case chainedWrite(Wish)
-        /// 체인의 다른 위시 상세로 간다 (GH-84 R-5)
-        case wishDetail(id: String, isFinished: Bool)
-        /// 사람별 모아보기로 간다 (GH-122 R-5)
-        case companionWishes(WishCompanion)
-        case errorAlert(String)
-        /// 단계 체크·저금 기록으로 자동 시작했다. "되돌리기" 버튼이 있는 토스트를 띄운다 (GH-143 R-3)
-        case autoStartToast(String)
-        /// 미루기 결과 등 버튼 없는 토스트 (GH-118 R-7)
-        case toast(String)
-        /// 삭제·완료 취소 뒤, 또는 위시가 지워져 있으면 상세를 닫는다
-        case close
-    }
-
-    /// 자동 시작을 부른 동작 (`auto_start_wish` 의 `trigger`)
-    enum AutoStartTrigger: String {
-        case step
-        case saving
-    }
-
-    struct Config {
-        let wishId: String
-        let mode: DetailMode
-    }
-
-    struct State: Equatable {
-        var wish: Wish?
-        var summary: WishDetailSummary?
-        var sections: [DetailSection] = []
-        var letter: DetailLetter = .hidden
-        /// 이어진 싶이 있을 때만 (GH-84 R-4, R-6)
-        var chain: WishChain?
-        /// 메타 줄 아래 상태 줄. nil 이면 그리지 않는다(시작 기록 없는 이룬 싶) (GH-143 R-2, R-6)
-        var startStatus: WishStartStatus?
-        /// 기간 기한이 지난 안 이룬 싶의 "아직 하고 싶어요?" 카드. nil 이면 그리지 않는다 (GH-118 R-6)
-        var deadlineOver: DeadlineOverCard?
-    }
-
-    /// "아직 하고 싶어요?" 카드 (GH-118 R-6)
-    struct DeadlineOverCard: Equatable {
-        /// "이번 달 안으로 미루기" · "올해 안으로 미루기"
-        let postponeTitle: String
-    }
-
-    struct Dependency {
-        let wishRepository: WishRepository
-        let notificationManager: NotificationManagerProtocol
-        let logManager: LogManagerProtocol
-        let preference: Preference
-        let photoStorage: WishPhotoStorage
-        let linkMetadataProvider: LinkMetadataProviding
-        let linkPreviewCache: LinkPreviewCaching
-        let calendarManager: CalendarManagerProtocol
-        let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
-        let now: () -> Date
-        let calendar: Calendar
-
-        init(
-            wishRepository: WishRepository = WishRepositoryImpl(),
-            notificationManager: NotificationManagerProtocol = NotificationManager.shared,
-            logManager: LogManagerProtocol = LogManager.shared,
-            preference: Preference = .shared,
-            photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
-            linkMetadataProvider: LinkMetadataProviding = LinkMetadataProvider(),
-            linkPreviewCache: LinkPreviewCaching = LinkPreviewCache.shared,
-            calendarManager: CalendarManagerProtocol = CalendarManager.shared,
-            nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
-            now: @escaping () -> Date = Date.init,
-            calendar: Calendar = .current
-        ) {
-            self.wishRepository = wishRepository
-            self.notificationManager = notificationManager
-            self.logManager = logManager
-            self.preference = preference
-            self.photoStorage = photoStorage
-            self.linkMetadataProvider = linkMetadataProvider
-            self.linkPreviewCache = linkPreviewCache
-            self.calendarManager = calendarManager
-            self.nearbyAlertScheduler = nearbyAlertScheduler
-            self.now = now
-            self.calendar = calendar
-        }
-    }
-}
-
 /// 위시 상세 = 읽는 문서 (GH-59 D2, GH-64 P2).
 /// 문서 머리(제목·D-day·메타·메모)와 섹션 구성·상단 바·⋯ 메뉴·삭제·완료 취소를 맡고,
 /// 섹션별 동작(단계 체크·모은 돈·링크·장소·사진·캘린더)은 섹션 ViewModel 이 맡아 바뀐 값을 돌려준다.
@@ -147,6 +17,7 @@ final class WishDetailViewModel {
     private(set) var link: DetailLinkViewModel?
     private(set) var place: DetailPlaceViewModel?
     private(set) var photo: WishPhotoViewModel?
+    private(set) var finishPhoto: WishFinishPhotoViewModel?
 
     private let config: Config
     private let dependency: Dependency
@@ -248,7 +119,7 @@ final class WishDetailViewModel {
         case .delete:
             route = .confirmDelete
         case .cancelFinish:
-            route = .confirmCancelFinish
+            route = .confirmCancelFinish(deletesFinishPhoto: finishPhoto?.hasFinishPhoto ?? false)
         }
     }
 
@@ -271,6 +142,10 @@ final class WishDetailViewModel {
         guard let wish = state.wish else { return }
         switch dependency.wishRepository.cancelFinish(wishId: wish.id) {
         case .success(let restoredWish):
+            // 저장소는 이룬 날 사진 이름만 지운다. 파일은 여기서 지운다 (GH-153 R-9)
+            if !wish.finishPhotoFileName.isEmpty {
+                dependency.photoStorage.deletePhoto(fileName: wish.finishPhotoFileName)
+            }
             // 완료하면서 취소한 D-day 알림을 다시 예약한다 (GH-64 TC-605)
             dependency.notificationManager.reserveNotifications(wish: restoredWish)
             apply(wish: restoredWish)
@@ -559,9 +434,26 @@ final class WishDetailViewModel {
             )
         )
         photo.onUpdate = { [weak self] fileName in
-            self?.update { $0.photoFileName = fileName }
+            guard let self else { return }
+            update { $0.photoFileName = fileName }
+            // 왼쪽 "담을 때" 칸도 같은 사진이다
+            if let wish = state.wish { self.finishPhoto?.send(.reload(wish)) }
         }
         self.photo = photo
+
+        let finishPhoto = WishFinishPhotoViewModel(
+            config: .init(wish: wish),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                logManager: dependency.logManager,
+                calendar: dependency.calendar
+            )
+        )
+        finishPhoto.onUpdate = { [weak self] fileName in
+            self?.update { $0.finishPhotoFileName = fileName }
+        }
+        self.finishPhoto = finishPhoto
     }
 
     private func reloadSections(wish: Wish) {
@@ -572,6 +464,7 @@ final class WishDetailViewModel {
         link?.send(.reload(wish))
         place?.send(.reload(wish))
         photo?.send(.reload(wish))
+        finishPhoto?.send(.reload(wish))
     }
 
     private func sendClickLog(objectId: LogObjectId, type: String? = nil) {

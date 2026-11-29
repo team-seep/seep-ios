@@ -130,6 +130,10 @@ enum LogObjectId: String {
     case savingPlanNotification = "saving_plan_notification"
     case finishNoteSheet = "finish_note_sheet"
     case saveFinishNote = "save_finish_note"
+    /// 완료 소감 시트의 이룬 날 사진 칸 / 사진을 붙여 저장 · 상세 "담을 때 → 이룬 날" 섹션 (GH-153)
+    case addFinishPhoto = "add_finish_photo"
+    case saveFinishPhoto = "save_finish_photo"
+    case finishPhotoPair = "finish_photo_pair"
     case skipFinishNote = "skip_finish_note"
     case addCalendar = "add_calendar"
     case confirmAddCalendar = "confirm_add_calendar"

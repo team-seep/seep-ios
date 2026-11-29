@@ -58,6 +58,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var savingPlanAmount: Int
     /// "근처에 가면 알려줘요"를 켰는지. 완료·삭제·장소 지우기·카테고리 변경이면 끈다 (GH-126, 마이그레이션 v16)
     var nearbyAlertOn: Bool
+    /// 이룬 날 사진 파일 이름(`Application Support/WishPhotos/` 안, 위시 사진과 같은 꼴). 비어 있으면 없음 (GH-153, 마이그레이션 v18)
+    var finishPhotoFileName: String
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -242,6 +244,7 @@ extension WishRecord {
         self.savingPlanDay = wish.savingPlan?.day ?? 0
         self.savingPlanAmount = wish.savingPlan?.amount ?? 0
         self.nearbyAlertOn = wish.nearbyAlertOn
+        self.finishPhotoFileName = wish.finishPhotoFileName
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -425,6 +428,7 @@ extension Wish {
             startedAt: record.startedAt,
             savingPlan: SavingPlan(storedCycle: record.savingPlanCycle, day: record.savingPlanDay, amount: record.savingPlanAmount),
             nearbyAlertOn: record.nearbyAlertOn,
+            finishPhotoFileName: record.finishPhotoFileName,
             createdAt: record.createdAt
         )
     }

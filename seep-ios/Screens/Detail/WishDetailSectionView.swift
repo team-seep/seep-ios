@@ -96,6 +96,10 @@ struct WishDetailSectionView: View {
             }
         case .letter:
             DetailLetterSection(letter: viewModel.state.letter)
+        case .finishPhoto, .finishPhotoAdd:
+            if let finishPhoto = viewModel.finishPhoto {
+                DetailFinishPhotoSection(finishPhoto: finishPhoto)
+            }
         case .photo:
             if let photo = viewModel.photo {
                 // 바꾸기·빈 자리는 이룬 싶 탭 상세에만 (GH-61 R-12)

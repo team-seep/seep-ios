@@ -37,6 +37,10 @@ internal enum Strings {
   /// 취소시 다시 메인 홈에서
   /// 확인할 수 있습니다!
   internal static var detailCancelFinishDescription: String { Strings.tr("Localization", "detail_cancel_finish_description", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!") }
+  /// 취소시 다시 메인 홈에서
+  /// 확인할 수 있습니다!
+  /// 이룬 날 사진도 지워져요.
+  internal static var detailCancelFinishDescriptionWithPhoto: String { Strings.tr("Localization", "detail_cancel_finish_description_with_photo", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n이룬 날 사진도 지워져요.") }
   /// 아니요
   internal static var detailCancelFinishNo: String { Strings.tr("Localization", "detail_cancel_finish_no", fallback: "아니요") }
   /// 취소할래요
@@ -619,6 +623,48 @@ internal enum Strings {
       }
       /// 오늘까지
       internal static var untilToday: String { Strings.tr("Localization", "detail.dday.until_today", fallback: "오늘까지") }
+    }
+    internal enum FinishPhoto {
+      /// ＋ 이룬 날 사진 남기기
+      internal static var add: String { Strings.tr("Localization", "detail.finish_photo.add", fallback: "＋ 이룬 날 사진 남기기") }
+      /// 이룬 날
+      internal static var after: String { Strings.tr("Localization", "detail.finish_photo.after", fallback: "이룬 날") }
+      /// 담을 때
+      internal static var before: String { Strings.tr("Localization", "detail.finish_photo.before", fallback: "담을 때") }
+      /// %d일
+      internal static func daysFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.days_format", p1, fallback: "%d일")
+      }
+      /// 이룬 날 사진 지우기
+      internal static var delete: String { Strings.tr("Localization", "detail.finish_photo.delete", fallback: "이룬 날 사진 지우기") }
+      /// 담은 지 %@ 만에 이뤘어요
+      internal static func durationFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.duration_format", String(describing: p1), fallback: "담은 지 %@ 만에 이뤘어요")
+      }
+      /// 담은 날 바로 이뤘어요
+      internal static var durationSameDay: String { Strings.tr("Localization", "detail.finish_photo.duration_same_day", fallback: "담은 날 바로 이뤘어요") }
+      /// %d개월
+      internal static func monthsFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.months_format", p1, fallback: "%d개월")
+      }
+      /// 다른 사진 고르기
+      internal static var pickAnother: String { Strings.tr("Localization", "detail.finish_photo.pick_another", fallback: "다른 사진 고르기") }
+      /// %1$@, %2$@
+      internal static func tileAccessibilityFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.tile_accessibility_format", String(describing: p1), String(describing: p2), fallback: "%1$@, %2$@")
+      }
+      /// 담을 때 → 이룬 날
+      internal static var title: String { Strings.tr("Localization", "detail.finish_photo.title", fallback: "담을 때 → 이룬 날") }
+      /// 닫기
+      internal static var viewerClose: String { Strings.tr("Localization", "detail.finish_photo.viewer_close", fallback: "닫기") }
+      /// %d년
+      internal static func yearsFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.years_format", p1, fallback: "%d년")
+      }
+      /// %1$@ %2$@
+      internal static func yearsMonthsFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "detail.finish_photo.years_months_format", String(describing: p1), String(describing: p2), fallback: "%1$@ %2$@")
+      }
     }
     internal enum Journal {
       /// ＋ 남기기
@@ -1262,6 +1308,18 @@ internal enum Strings {
       internal static var letterTitleToday: String { Strings.tr("Localization", "home.finish_note.letter_title_today", fallback: "오늘의 내가\n편지를 보냈어요") }
       /// 한 줄 소감 (선택)
       internal static var noteLabel: String { Strings.tr("Localization", "home.finish_note.note_label", fallback: "한 줄 소감 (선택)") }
+      /// ＋ 앨범에서 고르기
+      internal static var photoAdd: String { Strings.tr("Localization", "home.finish_note.photo_add", fallback: "＋ 앨범에서 고르기") }
+      /// 담을 때 사진 옆에 나란히 남아요
+      internal static var photoCaption: String { Strings.tr("Localization", "home.finish_note.photo_caption", fallback: "담을 때 사진 옆에 나란히 남아요") }
+      /// 바꾸기
+      internal static var photoChange: String { Strings.tr("Localization", "home.finish_note.photo_change", fallback: "바꾸기") }
+      /// 지우기
+      internal static var photoDelete: String { Strings.tr("Localization", "home.finish_note.photo_delete", fallback: "지우기") }
+      /// 선택
+      internal static var photoOptional: String { Strings.tr("Localization", "home.finish_note.photo_optional", fallback: "선택") }
+      /// 이룬 날 사진
+      internal static var photoTitle: String { Strings.tr("Localization", "home.finish_note.photo_title", fallback: "이룬 날 사진") }
       /// 예) 생각보다 훨씬 좋았어요!
       internal static var placeholder: String { Strings.tr("Localization", "home.finish_note.placeholder", fallback: "예) 생각보다 훨씬 좋았어요!") }
       /// 저장할게요

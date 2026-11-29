@@ -7,6 +7,7 @@ protocol WishRepository {
     
     func fetchNotFinishCount(category: Category) -> Int
     
+    /// 완료한다. 지난 완료가 남긴 이룬 날 사진 이름은 지운다(파일은 부르는 쪽이 지운다, GH-153)
     func finishWish(wish: Wish) -> Result<Wish, RepositoryError>
     
     func deleteWish(id: String)
@@ -81,6 +82,9 @@ protocol WishRepository {
     
     /// 사진 파일 이름을 저장하고(빈 값이면 사진 없음), 반영된 위시를 돌려준다 (GH-36 R-9).
     func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
+
+    /// 이룬 날 사진 파일 이름을 저장하고(빈 값이면 없음), 반영된 위시를 돌려준다. 위시 사진은 건드리지 않는다 (GH-153 R-2)
+    func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
     
     /// id 로 위시 하나를 읽는다. 없으면(지워졌으면) nil. 잠금화면 위젯 링크로 상세를 열 때 쓴다 (GH-47 R-14)
     func fetchWish(id: String) -> Wish?
@@ -95,7 +99,7 @@ protocol WishRepository {
     /// (모은 돈 기록·장소·완료 상태는 건드리지 않는다) (GH-64 P2). 사진·편지는 수정 문서 블록 값으로 저장한다 (GH-61 R-11)
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError>
     
-    /// 완료를 취소하고(완료일·소감·기대 비교도 지운다), 반영된 위시를 돌려준다. 상세 ⋯ "완료 취소하기" (GH-64 TC-605, GH-25 R-6)
+    /// 완료를 취소하고(완료일·소감·기대 비교·이룬 날 사진 이름도 지운다 GH-139, GH-153 R-9), 반영된 위시를 돌려준다. 사진 파일은 부르는 쪽이 지운다. 상세 ⋯ "완료 취소하기" (GH-64 TC-605, GH-25 R-6)
     func cancelFinish(wishId: String) -> Result<Wish, RepositoryError>
 
     /// "내가 정한 순서"에서 위시를 옮긴다. `orderedIds`는 옮긴 뒤 화면의 순서(고정 위시 제외).
@@ -174,6 +178,8 @@ final class WishRepositoryImpl: WishRepository {
                 record.finishFeeling = ""
                 // 이룬 곳 근처 알림은 끈다. 완료를 취소해도 돌아오지 않는다 (GH-126 R-7)
                 record.nearbyAlertOn = false
+                // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
+                record.finishPhotoFileName = ""
             }
             var finishedWish = wish
             finishedWish.isSuccess = true
@@ -181,6 +187,7 @@ final class WishRepositoryImpl: WishRepository {
             finishedWish.pinnedAt = nil
             finishedWish.finishFeeling = nil
             finishedWish.nearbyAlertOn = false
+            finishedWish.finishPhotoFileName = ""
             return finishedWish
         }
     }
@@ -379,6 +386,10 @@ final class WishRepositoryImpl: WishRepository {
         return updateAndFetch(wishId: wishId) { $0.photoFileName = fileName }
     }
 
+    func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { $0.finishPhotoFileName = fileName }
+    }
+
     func fetchWish(id: String) -> Wish? {
         return read { try WishRecordStore.fetchWish(id: id, in: $0) } ?? nil
     }
@@ -399,6 +410,8 @@ final class WishRepositoryImpl: WishRepository {
             record.finishFeeling = ""
             // 근처 알림은 꺼진 채로 돌아온다. 완료 때 껐지만 다른 기기·구버전이 쓴 값도 맞춘다 (GH-126 R-7)
             record.nearbyAlertOn = false
+            // 이룬 날 사진도 그 완료의 기록이라 같이 지운다 (GH-153 R-9)
+            record.finishPhotoFileName = ""
         }
     }
 
