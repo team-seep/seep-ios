@@ -146,6 +146,15 @@ final class MockWishRepository: WishRepository {
         return fetchAllFinishedWishesResult
     }
 
+    /// 실제 구현처럼 [from, to) 안에 만든 위시만 먼저 담은 순으로 돌려준다. `addWish`가 성공하면 여기에도 더한다 (GH-166)
+    var createdWishes: [Wish] = []
+
+    func fetchWishesCreated(from: Date, to: Date) -> [Wish] {
+        createdWishes
+            .filter { $0.createdAt >= from && $0.createdAt < to }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
     /// 기간 필터만 흉내 낸다 (GH-146)
     var fetchActivitiesResult: [WishActivity] = []
     private(set) var fetchActivitiesCalls: [(from: Date, to: Date)] = []
@@ -262,7 +271,9 @@ final class MockWishRepository: WishRepository {
 
     func addWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
         addedWishes.append(wish)
-        return addWishResult ?? .success(wish)
+        let result = addWishResult ?? .success(wish)
+        if case .success(let saved) = result { createdWishes.append(saved) }
+        return result
     }
 
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {

@@ -96,6 +96,26 @@ final class Preference {
         }
     }
     
+    /// 홈 새해 챌린지 카드를 X로 닫은 챌린지 id (GH-166 R-4). 기기 전용
+    var closedNewYearChallengeIds: [String] {
+        set {
+            instance.set(newValue, forKey: "closedNewYearChallengeIds")
+        }
+        get {
+            instance.stringArray(forKey: "closedNewYearChallengeIds") ?? []
+        }
+    }
+
+    /// 새해 챌린지 완료 화면을 이미 띄운 챌린지 id (GH-166 R-11). 기기 전용
+    var completedNewYearChallengeIds: [String] {
+        set {
+            instance.set(newValue, forKey: "completedNewYearChallengeIds")
+        }
+        get {
+            instance.stringArray(forKey: "completedNewYearChallengeIds") ?? []
+        }
+    }
+
     /// 축하 시트를 이미 보여준(또는 업데이트 직후 축하 없이 넘긴) 배지 id. 완료 취소로 잠겨도 지우지 않는다 (GH-35 R-7, R-9)
     var celebratedBadgeIds: Set<String> {
         set {

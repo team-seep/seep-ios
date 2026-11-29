@@ -185,10 +185,13 @@ targets:
           DISPLAY_NAME: 싶Dev
           PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.dev
           REALM_NAME: dev.realm
+          # App Store 인앱 이벤트 링크 스킴. 운영 앱과 같이 깔아도 겹치지 않게 따로 쓴다 (GH-166 R-13)
+          APP_URL_SCHEME: seep-dev
         Release:
           DISPLAY_NAME: 싶
           PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios
           REALM_NAME: default.realm
+          APP_URL_SCHEME: seep
 
   widgetExtension:
     type: app-extension

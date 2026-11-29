@@ -21,6 +21,8 @@ enum AppDestination: Hashable {
     case widgetGuide
     case controlGuide
     case license
+    /// 새해 챌린지 (GH-166 R-4, R-13)
+    case newYearChallenge
 }
 
 /// 아이패드 사이드바 항목 (GH-99 R-4). 싶: 카테고리 3개 / 돌아보기: 이룬 싶·배지·지도 / 앱: 설정
@@ -64,13 +66,19 @@ final class AppRouter {
     struct Dependency {
         let wishRepository: WishRepository
         let deepLinkStore: ReservedDeepLinkStoring
+        /// 지금 켜져 있는 새해 챌린지. 링크를 받을 때만 읽는다 (GH-166 R-15)
+        let activeNewYearChallenge: () -> NewYearChallenge?
 
         init(
             wishRepository: WishRepository = WishRepositoryImpl(),
-            deepLinkStore: ReservedDeepLinkStoring = Preference.shared
+            deepLinkStore: ReservedDeepLinkStoring = Preference.shared,
+            activeNewYearChallenge: @escaping () -> NewYearChallenge? = {
+                NewYearChallenge.active(remoteConfigRepository: RemoteConfigRepositoryImpl(), now: Date(), calendar: .current)
+            }
         ) {
             self.wishRepository = wishRepository
             self.deepLinkStore = deepLinkStore
+            self.activeNewYearChallenge = activeNewYearChallenge
         }
     }
 
@@ -84,9 +92,12 @@ final class AppRouter {
             if writeCategory == nil {
                 writePreviousWishId = nil
                 writeCompanion = nil
+                writeKeepsCurrentScreen = false
             }
         }
     }
+    /// 새해 챌린지 "직접 적기"로 연 작성 화면인지. 저장해도 홈으로 돌아가지 않고 챌린지 화면에 남는다 (GH-166 R-9)
+    private(set) var writeKeepsCurrentScreen = false
     /// "이어서 적기"로 연 작성 화면의 앞 위시 id. 작성 화면이 닫히면 비운다 (GH-84 R-2)
     private(set) var writePreviousWishId: String?
     /// 사람별 모아보기 "…랑 하고 싶은 것 적기"로 연 작성 화면에 미리 넣을 사람. 작성 화면이 닫히면 비운다 (GH-122 R-6)
@@ -123,7 +134,15 @@ final class AppRouter {
     /// 사이드바에서 고른 항목 (R-4)
     private(set) var padSection: PadSection = .category(.wantToDo)
     /// 홈·이룬 싶 목록 옆 상세 열의 위시. nil 이면 빈 상세 (R-5, R-7)
-    var padSelection: PadWishSelection?
+    var padSelection: PadWishSelection? {
+        didSet {
+            if padSelection != nil { padShowsNewYearChallenge = false }
+        }
+    }
+    /// 싶 섹션 상세 열에 새해 챌린지 화면을 보이는지 (GH-166 R-16)
+    private(set) var padShowsNewYearChallenge = false
+    /// 챌린지 링크가 왔는데 Remote Config 가 아직 적용 전이라 꺼져 보였다. 적용되면 한 번 다시 본다 (GH-166 R-14)
+    private var pendingChallengeLink = false
     /// 설정 오른쪽 열의 하위 화면 (R-11)
     var padSettingsDetail: AppDestination?
     /// 배지·지도 열에 쌓는 화면. 이 두 항목은 상세 열이 없어 지금처럼 쌓는다
@@ -251,6 +270,25 @@ final class AppRouter {
         return open(url: url)
     }
 
+    /// 새해 챌린지 "직접 적기". 저장하면 챌린지 화면으로 돌아온다 (GH-166 R-9)
+    func openWriteKeepingCurrentScreen(category: Category) {
+        guard writeCategory == nil else { return }
+        writeCategory = category
+        writeKeepsCurrentScreen = true
+    }
+
+    /// 작성 화면이 닫혔다. 저장했으면 그 카테고리의 홈을 보여주고, 챌린지에서 열었으면 챌린지에 남는다 (GH-64 R-9, GH-166 R-9)
+    func writeDidFinish(savedWish: Wish?) {
+        let keepsCurrentScreen = writeKeepsCurrentScreen
+        writeCategory = nil
+        guard let savedWish else { return }
+        if keepsCurrentScreen {
+            wishesDidChange()
+        } else {
+            showSavedWish(category: savedWish.category)
+        }
+    }
+
     /// 이룬 위시에 이어서 같은 카테고리의 작성 화면을 연다. 닫히는 시트가 있으면 다 닫힌 뒤 연다 (GH-84 R-1~R-3)
     func openChainedWrite(from wish: Wish) {
         guard writeCategory == nil else { return }
@@ -353,12 +391,53 @@ final class AppRouter {
             return true
 
         case .home:
-            if isRegularLayout {
-                if case .category = padSection {} else { selectPadSection(.category(homeCategory)) }
+            showHome()
+            return true
+
+        case .challenge:
+            // 기간 밖이거나 Remote Config 가 꺼져 있으면 홈만 연다. 남은 캐시·공유된 링크 대비 (GH-166 R-15).
+            // 처음 설치 직후처럼 아직 적용 전이라 꺼져 보일 수 있어, 적용을 마치면 한 번 더 본다 (R-14)
+            showHome()
+            if dependency.activeNewYearChallenge() != nil {
+                push(.newYearChallenge)
             } else {
-                selectedTab = .wish
+                pendingChallengeLink = true
             }
             return true
+        }
+    }
+
+    /// Remote Config 적용을 마쳤다. 홈 카드를 다시 읽고, 꺼져 보여 홈만 연 챌린지 링크가 있으면 이제 켜졌는지 본다 (GH-166 R-14)
+    func remoteConfigDidActivate() {
+        wishesDidChange()
+        guard pendingChallengeLink else { return }
+        pendingChallengeLink = false
+        // 그사이 다른 화면으로 옮겼으면 끼어들지 않는다 (GH-50)
+        guard !isShowingAboveRoot, !padShowsNewYearChallenge, padSelection == nil,
+              dependency.activeNewYearChallenge() != nil else { return }
+        if isRegularLayout {
+            guard case .category = padSection else { return }
+        } else {
+            guard selectedTab == .wish else { return }
+        }
+        push(.newYearChallenge)
+    }
+
+    /// 싶 탭 홈 목록이 맨 위에 보이는지(다른 탭·쌓인 화면·시트가 없음). 홈 카드 노출·완료 화면 판단용 (GH-166)
+    var isHomeVisible: Bool {
+        if isRegularLayout {
+            guard case .category = padSection else { return false }
+        } else {
+            guard selectedTab == .wish else { return false }
+        }
+        return wishPath.isEmpty && presentedModalCount == 0 && writeCategory == nil
+    }
+
+    private func showHome() {
+        if isRegularLayout {
+            if case .category = padSection {} else { selectPadSection(.category(homeCategory)) }
+        } else {
+            selectedTab = .wish
         }
     }
 
@@ -398,6 +477,7 @@ extension AppRouter {
     func selectPadSection(_ section: PadSection) {
         padSection = section
         padSelection = nil
+        padShowsNewYearChallenge = false
         padSettingsDetail = nil
         padSectionPath = []
         // 보이지 않는 열의 스택도 비운다. 남아 있으면 `isShowingAboveRoot`가 위젯 링크를 막는다
@@ -423,6 +503,7 @@ extension AppRouter {
     /// 상세 열을 비운다(상세에서 지우기·완료 취소를 마쳤을 때)
     func closePadDetail() {
         padSelection = nil
+        padShowsNewYearChallenge = false
     }
 
     /// 아이패드에서 다르게 여는 화면이면 열고 true. false 면 지금 탭에 쌓는다
@@ -439,6 +520,12 @@ extension AppRouter {
             case .settings:
                 return false
             }
+        case .newYearChallenge:
+            // 싶 섹션을 고르고 상세 열에 연다 (GH-166 R-16)
+            if case .category = padSection {} else { selectPadSection(.category(homeCategory)) }
+            padSelection = nil
+            padShowsNewYearChallenge = true
+            return true
         case .badgeCollection:
             selectPadSection(.badges)
             return true
@@ -503,6 +590,9 @@ extension AppRouter {
         if case .wishDetail(let id, let isFinished) = tabPath.last {
             padSelection = PadWishSelection(id: id, isFinished: isFinished)
             tabPath.removeLast()
+        } else if selectedTab == .wish, tabPath.last == .newYearChallenge {
+            padShowsNewYearChallenge = true
+            tabPath.removeLast()
         }
         setPath(tabPath, for: selectedTab)
     }
@@ -519,6 +609,8 @@ extension AppRouter {
         case .category, .finished:
             if let selection = padSelection {
                 setPath(path(for: selectedTab) + [.wishDetail(id: selection.id, isFinished: selection.isFinished)], for: selectedTab)
+            } else if padShowsNewYearChallenge {
+                setPath(path(for: selectedTab) + [.newYearChallenge], for: selectedTab)
             }
         case .settings:
             if let detail = padSettingsDetail {
@@ -526,6 +618,7 @@ extension AppRouter {
             }
         }
         padSelection = nil
+        padShowsNewYearChallenge = false
         padSettingsDetail = nil
         padSectionPath = []
     }
