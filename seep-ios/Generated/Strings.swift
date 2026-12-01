@@ -416,6 +416,10 @@ internal enum Strings {
       }
       /// 다른 예시
       internal static var moreTemplates: String { Strings.tr("Localization", "challenge.newyear.more_templates", fallback: "다른 예시") }
+      /// 아직 담은 위시가 없어요
+      internal static var myWishesEmpty: String { Strings.tr("Localization", "challenge.newyear.my_wishes_empty", fallback: "아직 담은 위시가 없어요") }
+      /// 내가 담은 위시
+      internal static var myWishesTitle: String { Strings.tr("Localization", "challenge.newyear.my_wishes_title", fallback: "내가 담은 위시") }
       /// 이렇게 시작해 봐요
       internal static var templatesTitle: String { Strings.tr("Localization", "challenge.newyear.templates_title", fallback: "이렇게 시작해 봐요") }
       /// 📝 직접 적기

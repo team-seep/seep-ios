@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 새해 챌린지 화면 (GH-166 R-6 ~ R-10). 싶 탭 스택에 push 되고(아이패드는 상세 열, R-16), 뒤로 버튼은 시스템 바가 그린다
+/// 새해 챌린지 화면 (GH-166 R-6 ~ R-10, 내가 담은 위시 GH-178). 싶 탭 스택에 push 되고(아이패드는 상세 열, R-16), 뒤로 버튼은 시스템 바가 그린다
 struct NewYearChallengeScreen: View {
     @State private var viewModel = NewYearChallengeViewModel()
     @Environment(AppRouter.self) private var router
@@ -15,8 +15,11 @@ struct NewYearChallengeScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let challenge = viewModel.state.challenge {
                     header(challenge: challenge)
+                    // 진행 바에 세어진 내 위시를 예시보다 위에 둔다 (GH-178)
+                    myWishes
+                        .padding(.top, 28)
                     categoryTabs
-                        .padding(.top, 24)
+                        .padding(.top, 32)
                     templates
                         .padding(.top, 20)
                 }
@@ -123,6 +126,52 @@ struct NewYearChallengeScreen: View {
         return Text(text)
     }
 
+    // MARK: 내가 담은 위시 (GH-178)
+
+    private var myWishes: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                sectionTitle(Strings.Challenge.Newyear.myWishesTitle)
+                Text(verbatim: "\(viewModel.state.myWishes.count)")
+                    .font(.appleBold(size: 15))
+                    .foregroundStyle(Color.tennisGreen)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .frame(minHeight: 44, alignment: .leading)
+
+            if viewModel.state.myWishes.isEmpty {
+                Text(Strings.Challenge.Newyear.myWishesEmpty)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray4)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
+            } else {
+                // 예시와 같이 홈 보기 방식을 따른다 (GH-166 TC-28)
+                switch viewModel.state.viewType {
+                case .list:
+                    ForEach(viewModel.state.myWishes) { wish in
+                        NewYearChallengeMyWishRow(wish: wish) {
+                            viewModel.send(.tapMyWish(id: wish.id))
+                        }
+                    }
+                case .grid:
+                    grid(viewModel.state.myWishes) { wish in
+                        NewYearChallengeMyWishTile(wish: wish) {
+                            viewModel.send(.tapMyWish(id: wish.id))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.appleBold(size: 15))
+            .foregroundStyle(Color.gray5)
+    }
+
     // MARK: 카테고리 · 예시
 
     private var categoryTabs: some View {
@@ -132,9 +181,8 @@ struct NewYearChallengeScreen: View {
     private var templates: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(Strings.Challenge.Newyear.templatesTitle)
-                    .font(.appleMedium(size: 13))
-                    .foregroundStyle(Color.gray4)
+                sectionTitle(Strings.Challenge.Newyear.templatesTitle)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 Button {
                     viewModel.send(.tapMoreTemplates)
@@ -154,13 +202,17 @@ struct NewYearChallengeScreen: View {
                     templateRow(row)
                 }
             case .grid:
-                templateGrid
+                grid(viewModel.state.rows) { row in
+                    NewYearChallengeTemplateTile(row: row) {
+                        viewModel.send(.tapAddTemplate(id: row.id))
+                    }
+                }
             }
         }
     }
 
-    /// 홈 그리드와 같은 열 수·간격 (`HomeGridLayout`)
-    private var templateGrid: some View {
+    /// 홈 그리드와 같은 열 수·간격 (`HomeGridLayout`). 내 위시와 예시가 같은 폭이라 잰 폭을 같이 쓴다
+    private func grid<Item: Identifiable, Tile: View>(_ items: [Item], @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
         LazyVGrid(
             columns: Array(
                 repeating: GridItem(.flexible(), spacing: HomeGridLayout.spacing),
@@ -168,11 +220,7 @@ struct NewYearChallengeScreen: View {
             ),
             spacing: HomeGridLayout.spacing
         ) {
-            ForEach(viewModel.state.rows) { row in
-                NewYearChallengeTemplateTile(row: row) {
-                    viewModel.send(.tapAddTemplate(id: row.id))
-                }
-            }
+            ForEach(items, content: tile)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
     }
@@ -232,6 +280,8 @@ struct NewYearChallengeScreen: View {
         switch route {
         case .write(let category):
             router.openWriteKeepingCurrentScreen(category: category)
+        case .wishDetail(let id, let isFinished):
+            router.push(.wishDetail(id: id, isFinished: isFinished))
         case .templateAdded(let message):
             toastCenter.show(message)
             router.wishesDidChange()

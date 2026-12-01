@@ -320,4 +320,6 @@ enum LogObjectId: String {
     case nearbyWishCard = "nearby_wish_card"
     /// "가는 김에" "지도에서 보기" (GH-134)
     case nearbyWishMap = "nearby_wish_map"
+    /// 새해 챌린지 "내가 담은 위시"의 위시 → 상세 (+category) (GH-178)
+    case challengeMyWish = "challenge_my_wish"
 }

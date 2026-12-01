@@ -4141,6 +4141,78 @@
         }
       }
     },
+    "challenge.newyear.my_wishes_empty" : {
+      "comment" : "새해 챌린지 검수 피드백 (GH-178) 챌린지 화면 · 기간 안에 담은 위시가 하나도 없을 때 \"내가 담은 위시\" 아래 안내",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wishes added yet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ追加したウィッシュはありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 담은 위시가 없어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有添加心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有加入心願"
+          }
+        }
+      }
+    },
+    "challenge.newyear.my_wishes_title" : {
+      "comment" : "새해 챌린지 검수 피드백 (GH-178) 챌린지 화면 · 예시 위 섹션 제목. 바로 뒤에 담은 개수 숫자가 따로 붙는다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My wishes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加したウィッシュ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내가 담은 위시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我添加的心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我加入的心願"
+          }
+        }
+      }
+    },
     "challenge.newyear.share_card.goal_format" : {
       "comment" : "새해 챌린지 (GH-166) 공유 카드 오른쪽 위 작은 글자. %d = 목표 개수",
       "extractionState" : "manual",

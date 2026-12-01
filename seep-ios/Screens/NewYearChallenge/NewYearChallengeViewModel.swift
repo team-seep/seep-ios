@@ -18,6 +18,8 @@ extension NewYearChallengeViewModel {
         case tapAddTemplate(id: String)
         /// "직접 적기" (R-9)
         case tapWrite
+        /// "내가 담은 위시"의 위시 → 상세 (GH-178)
+        case tapMyWish(id: String)
         case completeDismissed
         case routeHandled
     }
@@ -30,6 +32,8 @@ extension NewYearChallengeViewModel {
         /// 진행 표시(목표에서 멈춤, R-10)
         var displayCount = 0
         var rows: [TemplateRow] = []
+        /// 기간 안에 담아 진행 바에 세어진 위시, 방금 담은 것이 맨 앞. 카테고리 탭과 상관없이 전부 (GH-178)
+        var myWishes: [MyWishRow] = []
         /// 예시를 홈과 같은 목록/그리드로 보여 준다. 화면에 전환 버튼은 없고 홈 설정을 따른다 (검수 피드백, TC-28)
         var viewType: ViewType = .list
         var completePresentation: NewYearChallengeCompletePresentation?
@@ -45,8 +49,27 @@ extension NewYearChallengeViewModel {
         var id: String { template.id }
     }
 
+    /// "내가 담은 위시" 한 줄. `Wish ==`는 id 만 비교해 제목·완료가 바뀌어도 다시 그리지 않으므로 보여 줄 값만 담는다
+    struct MyWishRow: Equatable, Identifiable {
+        let id: String
+        let emoji: String
+        let title: String
+        let category: Category
+        let isFinished: Bool
+
+        init(wish: Wish) {
+            id = wish.id
+            emoji = wish.emoji
+            title = wish.title
+            category = wish.category
+            isFinished = wish.isSuccess
+        }
+    }
+
     enum Route: Equatable {
         case write(Category)
+        /// 내 위시를 눌렀다 → 기존 상세 화면 (GH-178)
+        case wishDetail(id: String, isFinished: Bool)
         /// 예시를 담았다. 토스트를 띄우고 다른 화면(아이패드 목록·사이드바 개수)에 위시가 바뀌었다고 알린다
         case templateAdded(toast: String)
         case errorAlert(message: String)
@@ -88,7 +111,7 @@ struct NewYearChallengeCompletePresentation: Identifiable, Equatable {
     var id: String { challenge.id }
 }
 
-/// 새해 챌린지 화면: 진행도 + 카테고리별 시즌 예시 + 직접 적기 (GH-166 R-6 ~ R-10)
+/// 새해 챌린지 화면: 진행도 + 내가 담은 위시(GH-178) + 카테고리별 시즌 예시 + 직접 적기 (GH-166 R-6 ~ R-10)
 @Observable
 final class NewYearChallengeViewModel {
     let screenName: ScreenName = .newyearChallenge
@@ -140,6 +163,11 @@ final class NewYearChallengeViewModel {
             sendClickLog(objectId: .writeChallengeWish, extraParameters: [.category: state.category.rawValue])
             route = .write(state.category)
 
+        case .tapMyWish(let id):
+            guard let wish = state.myWishes.first(where: { $0.id == id }) else { return }
+            sendClickLog(objectId: .challengeMyWish, extraParameters: [.category: wish.category.rawValue])
+            route = .wishDetail(id: wish.id, isFinished: wish.isFinished)
+
         case .completeDismissed:
             state.completePresentation = nil
 
@@ -159,6 +187,7 @@ final class NewYearChallengeViewModel {
             progress = nil
             state.displayCount = 0
             state.rows = []
+            state.myWishes = []
             return
         }
         let progress = NewYearChallengeProgress.make(
@@ -170,6 +199,7 @@ final class NewYearChallengeViewModel {
         state.challenge = challenge
         state.endDate = challenge.endDate(calendar: dependency.calendar)
         state.displayCount = progress.displayCount
+        state.myWishes = progress.wishes.reversed().map(MyWishRow.init(wish:))
         rebuildRows()
         presentCompletionIfNeeded()
     }
