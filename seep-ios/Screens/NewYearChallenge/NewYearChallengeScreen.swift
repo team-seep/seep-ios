@@ -61,7 +61,10 @@ struct NewYearChallengeScreen: View {
         }
         .onChange(of: viewModel.route) { _, route in handle(route) }
         .seepFullScreenCover(item: completeBinding) { presentation in
-            NewYearChallengeCompleteScreen(challenge: presentation.challenge)
+            // "위시 고치기": 이 화면 위에 떠 있으니 닫기만 하면 챌린지 화면이다 (GH-178 R-10)
+            NewYearChallengeCompleteScreen(challenge: presentation.challenge) {
+                viewModel.send(.completeDismissed)
+            }
         }
         .alert(
             errorMessage ?? "",
@@ -81,17 +84,12 @@ struct NewYearChallengeScreen: View {
 
     private func header(challenge: NewYearChallenge) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            NewYearChallengeHeadline.text(
-                full: Strings.Challenge.Newyear.headlineFormat(String(challenge.targetYear), challenge.goal),
-                bold: Strings.Challenge.Newyear.headlineBoldFormat(challenge.goal),
-                highlight: Strings.Challenge.Newyear.headlineHighlightFormat(challenge.goal),
-                highlightColor: .seepBlue
-            )
-            .lineSpacing(9)
-            .foregroundStyle(Color.gray5)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, 8)
+            headline(challenge: challenge)
+                .lineSpacing(9)
+                .foregroundStyle(Color.gray5)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 8)
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if let endDate = viewModel.state.endDate {
@@ -113,7 +111,49 @@ struct NewYearChallengeScreen: View {
                 spacing: 4
             )
             .padding(.top, 10)
+
+            if viewModel.state.isCompleted {
+                shareButton
+                    .padding(.top, 12)
+            }
         }
+    }
+
+    /// 다 채우면 완료 화면과 같은 "n개 다 적었어요!" 헤드라인 (GH-178 R-10)
+    private func headline(challenge: NewYearChallenge) -> Text {
+        let year = String(challenge.targetYear)
+        let highlight = Strings.Challenge.Newyear.headlineHighlightFormat(challenge.goal)
+        if viewModel.state.isCompleted {
+            return NewYearChallengeHeadline.text(
+                full: Strings.Challenge.Newyear.Complete.headlineFormat(year, challenge.goal),
+                bold: Strings.Challenge.Newyear.Complete.headlineBoldFormat(challenge.goal),
+                highlight: highlight,
+                highlightColor: .tennisGreen
+            )
+        }
+        return NewYearChallengeHeadline.text(
+            full: Strings.Challenge.Newyear.headlineFormat(year, challenge.goal),
+            bold: Strings.Challenge.Newyear.headlineBoldFormat(challenge.goal),
+            highlight: highlight,
+            highlightColor: .seepBlue
+        )
+    }
+
+    /// 다 채운 뒤에도 고치다가 언제든 공유할 수 있게 (GH-178 R-10)
+    private var shareButton: some View {
+        Button {
+            viewModel.send(.tapShare)
+        } label: {
+            Text(Strings.Challenge.Newyear.Complete.share)
+                .font(.appleBold(size: 14))
+                .foregroundStyle(Color.onAccent)
+                .padding(.horizontal, 16)
+                .frame(height: 34)
+                .background(Color.tennisGreen, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func progressText(goal: Int) -> Text {

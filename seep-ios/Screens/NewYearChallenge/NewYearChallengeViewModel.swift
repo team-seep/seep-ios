@@ -20,6 +20,8 @@ extension NewYearChallengeViewModel {
         case tapWrite
         /// "내가 담은 위시"의 위시 → 상세 (GH-178)
         case tapMyWish(id: String)
+        /// 다 채운 상태의 "공유하기" → 완료·공유 화면 (GH-178 R-10)
+        case tapShare
         case completeDismissed
         case routeHandled
     }
@@ -31,6 +33,8 @@ extension NewYearChallengeViewModel {
         var category: Category = .wantToDo
         /// 진행 표시(목표에서 멈춤, R-10)
         var displayCount = 0
+        /// 목표를 채웠는지. 헤드라인이 "n개 다 적었어요"가 되고 공유하기가 생긴다. 지워서 목표 밑이면 다시 false (GH-178 R-10)
+        var isCompleted = false
         var rows: [TemplateRow] = []
         /// 기간 안에 담아 진행 바에 세어진 위시, 방금 담은 것이 맨 앞. 카테고리 탭과 상관없이 전부 (GH-178)
         var myWishes: [MyWishRow] = []
@@ -168,6 +172,11 @@ final class NewYearChallengeViewModel {
             sendClickLog(objectId: .challengeMyWish, extraParameters: [.category: wish.category.rawValue])
             route = .wishDetail(id: wish.id, isFinished: wish.isFinished, category: wish.category)
 
+        case .tapShare:
+            guard let challenge = state.challenge, state.isCompleted else { return }
+            sendClickLog(objectId: .shareNewyearChallenge)
+            state.completePresentation = NewYearChallengeCompletePresentation(challenge: challenge)
+
         case .completeDismissed:
             state.completePresentation = nil
 
@@ -186,6 +195,7 @@ final class NewYearChallengeViewModel {
             state.challenge = nil
             progress = nil
             state.displayCount = 0
+            state.isCompleted = false
             state.rows = []
             state.myWishes = []
             return
@@ -199,6 +209,7 @@ final class NewYearChallengeViewModel {
         state.challenge = challenge
         state.endDate = challenge.endDate(calendar: dependency.calendar)
         state.displayCount = progress.displayCount
+        state.isCompleted = progress.isCompleted
         state.myWishes = progress.wishes.reversed().map(MyWishRow.init(wish:))
         rebuildRows()
         presentCompletionIfNeeded()

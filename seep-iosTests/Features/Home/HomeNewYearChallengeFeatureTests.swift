@@ -94,7 +94,7 @@ final class HomeNewYearChallengeFeatureTests: HomeFeatureTestCase {
 
     // MARK: GH-166 TC10 (홈 카드)
 
-    func test_GH166_TC10_10개를채우면_카드가다적었어요상태이고_누르면완료화면을연다() {
+    func test_GH166_TC10_10개를채우면_카드가다적었어요상태이고_완료화면을저절로띄우지않는다() {
         // Given
         repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
         let sut = makeViewModel()
@@ -102,13 +102,11 @@ final class HomeNewYearChallengeFeatureTests: HomeFeatureTestCase {
         // When
         sut.send(.onAppear)
         let card = sut.state.newYearChallengeCard
-        sut.send(.tapNewYearChallengeCard)
 
-        // Then: 켤 때부터 다 채운 상태면 완료 화면을 저절로 띄우지 않고, 카드를 눌러 연다
+        // Then: 켤 때부터 다 채운 상태면 완료 화면을 저절로 띄우지 않는다 (공유하기로 연다, GH-178 TC-24)
         XCTAssertEqual(card?.isCompleted, true)
         XCTAssertEqual(card?.displayCount, 10)
-        XCTAssertEqual(sut.state.newYearChallengeComplete?.challenge.id, "newyear2027")
-        XCTAssertTrue(router.wishPath.isEmpty)
+        XCTAssertNil(sut.state.newYearChallengeComplete)
     }
 
     func test_GH166_TC10_홈에서적다가처음10개가되면_작성화면이다닫힌뒤완료화면을띄우고_보이면다시안띄운다() {
@@ -423,5 +421,112 @@ final class HomeNewYearChallengeHideTodayFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(clicks.count, 1)
         XCTAssertEqual(clicks.first?.screen, .home)
         XCTAssertEqual(clicks.first?.parameters["object_type"] as? String, "button")
+    }
+}
+
+// MARK: GH-178 R-10 완료 뒤에도 고치기 (검수 피드백 2)
+extension HomeNewYearChallengeFeatureTests {
+    // MARK: GH-178 TC23
+
+    func test_GH178_TC23_완료카드본문을누르면_챌린지화면을쌓고_type_challenge클릭() {
+        // Given
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+
+        // When
+        sut.send(.tapNewYearChallengeCard)
+
+        // Then
+        XCTAssertEqual(router.wishPath, [.newYearChallenge])
+        XCTAssertNil(sut.state.newYearChallengeComplete)
+        let clicks = logManager.sentEvents.filter { $0.name == .click && objectId($0) == "newyear_challenge_card" }
+        XCTAssertEqual(clicks.count, 1)
+        XCTAssertEqual(clicks.first?.parameters["type"] as? String, "challenge")
+    }
+
+    // MARK: GH-178 TC24
+
+    func test_GH178_TC24_완료카드공유하기를누르면_완료화면을열고_type_share클릭() {
+        // Given
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+
+        // When
+        sut.send(.tapNewYearChallengeShare)
+
+        // Then
+        XCTAssertEqual(sut.state.newYearChallengeComplete?.challenge.id, "newyear2027")
+        XCTAssertTrue(router.wishPath.isEmpty)
+        let clicks = logManager.sentEvents.filter { $0.name == .click && objectId($0) == "newyear_challenge_card" }
+        XCTAssertEqual(clicks.count, 1)
+        XCTAssertEqual(clicks.first?.parameters["type"] as? String, "share")
+    }
+
+    func test_GH178_TC24_진행중카드에는_공유하기가동작하지않는다() {
+        // Given
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+
+        // When
+        sut.send(.tapNewYearChallengeShare)
+
+        // Then
+        XCTAssertNil(sut.state.newYearChallengeComplete)
+        XCTAssertTrue(logManager.sentEvents.filter { $0.name == .click }.isEmpty)
+    }
+
+    // MARK: GH-178 TC26
+
+    func test_GH178_TC26_홈에서연완료화면의위시고치기는_완료화면을닫고_챌린지화면을쌓는다() {
+        // Given
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        sut.send(.tapNewYearChallengeShare)
+
+        // When
+        sut.send(.newYearChallengeCompleteEditWishes)
+
+        // Then
+        XCTAssertNil(sut.state.newYearChallengeComplete)
+        XCTAssertEqual(router.wishPath, [.newYearChallenge])
+    }
+
+    // MARK: GH-178 TC27
+
+    func test_GH178_TC27_지워서목표밑이면_진행중카드로돌아가고_다시채워도_완료화면을다시띄우지않는다() {
+        // Given: 10개를 채우고 완료 화면을 이미 봤다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        sut.send(.wishesChanged)
+        XCTAssertNotNil(sut.state.newYearChallengeComplete)
+        _ = NewYearChallengeFixture.challenge.markCompletedIfNeeded(
+            progress: NewYearChallengeProgress(wishes: repository.createdWishes, goal: 10),
+            store: preference,
+            logManager: logManager
+        )
+        sut.send(.newYearChallengeCompleteDismissed)
+
+        // When: 하나 지운다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(9)
+        sut.send(.wishesChanged)
+        let afterDelete = sut.state.newYearChallengeCard
+
+        // When: 다시 채운다
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        sut.send(.wishesChanged)
+        sut.send(.modalsCleared)
+
+        // Then
+        XCTAssertEqual(afterDelete?.isCompleted, false)
+        XCTAssertEqual(afterDelete?.displayCount, 9)
+        XCTAssertEqual(sut.state.newYearChallengeCard?.isCompleted, true)
+        XCTAssertNil(sut.state.newYearChallengeComplete)
+        XCTAssertEqual(logManager.sentEvents.filter { $0.name == .newyearChallengeComplete }.count, 1)
     }
 }

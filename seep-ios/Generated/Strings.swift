@@ -449,6 +449,8 @@ internal enum Strings {
       internal enum Complete {
         /// 닫기
         internal static var close: String { Strings.tr("Localization", "challenge.newyear.complete.close", fallback: "닫기") }
+        /// 위시 고치기
+        internal static var editWishes: String { Strings.tr("Localization", "challenge.newyear.complete.edit_wishes", fallback: "위시 고치기") }
         /// %d개 다 적었어요!
         internal static func headlineBoldFormat(_ p1: Int) -> String {
           return Strings.tr("Localization", "challenge.newyear.complete.headline_bold_format", p1, fallback: "%d개 다 적었어요!")

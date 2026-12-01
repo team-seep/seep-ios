@@ -57,13 +57,17 @@ extension HomeViewModel {
         case yearReviewDismissed
 
         // 새해 챌린지 카드 (GH-166)
-        /// 카드 탭. 다 채웠으면 완료·공유 화면, 아니면 챌린지 화면 (R-4, R-5)
+        /// 카드 본문(›) 탭. 다 채웠어도 챌린지 화면 — 완료 뒤에도 위시를 고칠 수 있다 (R-4, GH-178 R-10)
         case tapNewYearChallengeCard
+        /// 완료 카드의 '공유하기' → 완료·공유 화면 (R-5, GH-178 R-10)
+        case tapNewYearChallengeShare
         /// "오늘 하루 보지 않기" (GH-178 R-8)
         case closeNewYearChallengeCard
         /// 앱이 켜진 채 자정을 넘겼거나 다시 활성화됐다. 날짜가 바뀌었을 수 있어 챌린지 카드를 다시 계산한다 (GH-178 R-8)
         case calendarDayChanged
         case newYearChallengeCompleteDismissed
+        /// 완료·공유 화면의 '위시 고치기' → 완료 화면을 닫고 챌린지 화면을 연다 (GH-178 R-10)
+        case newYearChallengeCompleteEditWishes
         /// 시트·작성 화면이 모두 닫혔다. 홈에서 적다가 목표에 닿았으면 그때 완료 화면을 띄운다 (R-11)
         case modalsCleared
 
@@ -463,6 +467,9 @@ final class HomeViewModel {
         case .tapNewYearChallengeCard:
             tapNewYearChallengeCard()
 
+        case .tapNewYearChallengeShare:
+            tapNewYearChallengeShare()
+
         case .closeNewYearChallengeCard:
             closeNewYearChallengeCard()
 
@@ -472,6 +479,10 @@ final class HomeViewModel {
 
         case .newYearChallengeCompleteDismissed:
             state.newYearChallengeComplete = nil
+
+        case .newYearChallengeCompleteEditWishes:
+            state.newYearChallengeComplete = nil
+            dependency.router?.push(.newYearChallenge)
 
         case .modalsCleared:
             presentNewYearChallengeCompletionIfNeeded()
@@ -1005,18 +1016,25 @@ extension HomeViewModel {
     }
 
     private func tapNewYearChallengeCard() {
-        guard let card = state.newYearChallengeCard else { return }
+        guard state.newYearChallengeCard != nil else { return }
+        sendNewYearChallengeCardClick(type: "challenge")
+        dependency.router?.push(.newYearChallenge)
+    }
+
+    private func tapNewYearChallengeShare() {
+        guard let card = state.newYearChallengeCard, card.isCompleted else { return }
+        sendNewYearChallengeCardClick(type: "share")
+        state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: card.challenge)
+    }
+
+    /// 카드 클릭은 GH-166 때처럼 한 이벤트에 `type`(challenge/share)으로 나눈다
+    private func sendNewYearChallengeCardClick(type: String) {
         dependency.logManager.sendEvent(event: ClickEvent(
             screen: screenName,
             objectType: .card,
             objectId: .newyearChallengeCard,
-            extraParameters: [.type: card.isCompleted ? "share" : "challenge"]
+            extraParameters: [.type: type]
         ))
-        if card.isCompleted {
-            state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: card.challenge)
-        } else {
-            dependency.router?.push(.newYearChallenge)
-        }
     }
 
     /// "오늘 하루 보지 않기": 이 기기에서 오늘(기기 시간대 자정까지)만 숨긴다. 완료 카드도 같다.

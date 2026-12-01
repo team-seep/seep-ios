@@ -155,6 +155,7 @@ struct HomeView: View {
                 HomeNewYearChallengeCardView(
                     card: card,
                     onTap: { viewModel.send(.tapNewYearChallengeCard) },
+                    onShare: { viewModel.send(.tapNewYearChallengeShare) },
                     onClose: { viewModel.send(.closeNewYearChallengeCard) }
                 )
             }
@@ -276,7 +277,9 @@ private struct HomeViewEvents: ViewModifier {
                 ShareWishListScreen(presentation: presentation)
             }
             .seepFullScreenCover(item: newYearChallengeCompleteBinding) { presentation in
-                NewYearChallengeCompleteScreen(challenge: presentation.challenge)
+                NewYearChallengeCompleteScreen(challenge: presentation.challenge) {
+                    viewModel.send(.newYearChallengeCompleteEditWishes)
+                }
             }
             .alert(
                 Strings.Home.SleepingWish.Alert.title,

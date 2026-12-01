@@ -310,8 +310,10 @@ enum LogObjectId: String {
     case addChallengeTemplate = "add_challenge_template"
     /// 새해 챌린지 "직접 적기" (GH-166)
     case writeChallengeWish = "write_challenge_wish"
-    /// 새해 챌린지 완료 화면 "공유하기" (GH-166)
+    /// 새해 챌린지 완료 화면 "공유하기" (GH-166), 챌린지 화면(다 채운 상태) "공유하기" (GH-178 R-10)
     case shareNewyearChallenge = "share_newyear_challenge"
+    /// 완료·공유 화면 "위시 고치기" (GH-178 R-10)
+    case editNewyearChallengeWishes = "edit_newyear_challenge_wishes"
     /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
     case newyearChallengeEvent = "newyear_challenge_event"
     /// 상세 "가는 김에" 섹션 노출 (+count) (GH-134)
