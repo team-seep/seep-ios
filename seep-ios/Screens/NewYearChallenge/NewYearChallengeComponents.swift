@@ -106,7 +106,11 @@ struct NewYearChallengeMyWishTile: View {
             HomeGridTileContent(emoji: wish.emoji) {
                 NewYearChallengeMyWishTitle(wish: wish)
             } bottom: {
-                NewYearChallengeMyWishStatus(category: wish.category)
+                // 예시 타일의 "담기"·"담았어요"와 같은 오른쪽 아래
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    NewYearChallengeMyWishStatus(category: wish.category)
+                }
             }
             .homeGridTileFrame()
         }

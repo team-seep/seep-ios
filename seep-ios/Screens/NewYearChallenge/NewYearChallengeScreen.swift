@@ -5,6 +5,9 @@ struct NewYearChallengeScreen: View {
     @State private var viewModel = NewYearChallengeViewModel()
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.isPadDetailPane) private var isPadDetailPane
+    /// 아이패드 상세 열에서 내 위시를 눌렀을 때 이 열 안에 쌓는 상세 (GH-178)
+    @State private var padDetail: PadWishSelection?
     @State private var errorMessage: String?
     @State private var gridWidth: CGFloat = 0
 
@@ -60,6 +63,11 @@ struct NewYearChallengeScreen: View {
             viewModel.send(.reload)
         }
         .onChange(of: viewModel.route) { _, route in handle(route) }
+        .navigationDestination(item: $padDetail) { selection in
+            // 열을 비우지 않고 쌓인 화면처럼 닫혀 챌린지로 돌아온다
+            WishDetailScreen(wishId: selection.id, isFinished: selection.isFinished)
+                .environment(\.isPadDetailPane, false)
+        }
         .seepFullScreenCover(item: completeBinding) { presentation in
             NewYearChallengeCompleteScreen(challenge: presentation.challenge)
         }
@@ -281,7 +289,13 @@ struct NewYearChallengeScreen: View {
         case .write(let category):
             router.openWriteKeepingCurrentScreen(category: category)
         case .wishDetail(let id, let isFinished):
-            router.push(.wishDetail(id: id, isFinished: isFinished))
+            if isPadDetailPane {
+                // 아이패드: router.push 는 상세 열을 위시로 바꿔 챌린지가 닫히고, 내 위시는 카테고리가 섞여 있어
+                // 옆 목록과도 안 맞는다. 챌린지 위에 쌓아 뒤로 가면 챌린지로 돌아온다
+                padDetail = PadWishSelection(id: id, isFinished: isFinished)
+            } else {
+                router.push(.wishDetail(id: id, isFinished: isFinished))
+            }
         case .templateAdded(let message):
             toastCenter.show(message)
             router.wishesDidChange()
