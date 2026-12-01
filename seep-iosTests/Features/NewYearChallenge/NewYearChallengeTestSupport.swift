@@ -36,8 +36,8 @@ enum NewYearChallengeFixture {
     }
 }
 
-/// 챌린지 카드 닫음·완료 화면 기록 대역
+/// 챌린지 카드 오늘 숨김·완료 화면 기록 대역
 final class StubNewYearChallengeStore: NewYearChallengeStoring {
-    var closedNewYearChallengeIds: [String] = []
+    var hiddenNewYearChallengeDays: [String: String] = [:]
     var completedNewYearChallengeIds: [String] = []
 }

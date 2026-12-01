@@ -3601,42 +3601,6 @@
         }
       }
     },
-    "challenge.newyear.card.close" : {
-      "comment" : "새해 챌린지 (GH-166) 홈 카드 X 버튼 접근성 이름",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close New Year challenge card"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新年チャレンジのカードを閉じる"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새해 챌린지 카드 닫기"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭新年挑战卡片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉新年挑戰卡片"
-          }
-        }
-      }
-    },
     "challenge.newyear.card.completed_format" : {
       "comment" : "새해 챌린지 (GH-166) 홈 카드 · 목표를 다 채웠을 때 제목. %d = 목표 개수",
       "extractionState" : "manual",
@@ -3705,6 +3669,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$d/%2$d"
+          }
+        }
+      }
+    },
+    "challenge.newyear.card.hide_today" : {
+      "comment" : "새해 챌린지 (GH-178) 홈 카드 닫기 버튼. 누르면 그날(자정까지) 하루 카드를 숨기고 다음 날 다시 보인다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide for today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は表示しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 하루 보지 않기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天不再显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天不再顯示"
           }
         }
       }

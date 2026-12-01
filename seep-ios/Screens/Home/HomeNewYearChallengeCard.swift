@@ -11,15 +11,16 @@ struct HomeNewYearChallengeCard: Equatable {
     var goal: Int { challenge.goal }
 }
 
-/// 홈 새해 챌린지 카드 (디자인 C안 calm). 틀은 회고 배너와 같고(라운드 12·구분선 gray2-5·X 44pt) 바탕 새벽빛 그라데이션만 이벤트 전용이다.
-/// 다 채우면 "n개 다 적었어요!" + 공유하기 알약이 되고, 누르면 완료·공유 화면을 연다 (R-3 ~ R-5)
+/// 홈 새해 챌린지 카드 (디자인 C안 calm). 라운드 12는 회고 배너와 같고 바탕 새벽빛 그라데이션만 이벤트 전용이다.
+/// 다 채우면 "n개 다 적었어요!" + 공유하기 알약이 되고, 누르면 완료·공유 화면을 연다 (R-3 ~ R-5).
+/// 닫기는 X 대신 오른쪽 아래 "오늘 하루 보지 않기" 글자 버튼이다 — 기간 내내가 아니라 그날만 숨긴다 (GH-178 R-8)
 struct HomeNewYearChallengeCardView: View {
     let card: HomeNewYearChallengeCard
     let onTap: () -> Void
     let onClose: () -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 0) {
             Button(action: onTap) {
                 HStack(spacing: 4) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -69,29 +70,27 @@ struct HomeNewYearChallengeCardView: View {
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
-                .padding(.vertical, 14)
-                .frame(maxHeight: .infinity)
+                .padding(.top, 14)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            Rectangle()
-                .fill(Color.gray2_5)
-                .frame(width: 1, height: 24)
-                .padding(.trailing, 2)
-
-            Button(action: onClose) {
-                Assets.Icons.icClose.swiftUIImage
-                    .renderingMode(.template)
-                    .foregroundStyle(Color.gray3)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Button(action: onClose) {
+                    Text(Strings.Challenge.Newyear.Card.hideToday)
+                        .font(.appleMedium(size: 12))
+                        .foregroundStyle(Color.gray4)
+                        .underline()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(Strings.Challenge.Newyear.Card.close))
-            .padding(.trailing, 4)
         }
-        .frame(minHeight: 100)
         .background(
             LinearGradient(
                 colors: [

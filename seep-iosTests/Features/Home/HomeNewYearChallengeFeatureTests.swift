@@ -77,37 +77,6 @@ final class HomeNewYearChallengeFeatureTests: HomeFeatureTestCase {
         }
     }
 
-    // MARK: GH-166 TC5
-
-    func test_GH166_TC5_X를누르면_카드가사라지고_다시켜도이번챌린지동안보이지않는다() {
-        // Given
-        let sut = makeViewModel()
-        sut.send(.onAppear)
-        XCTAssertNotNil(sut.state.newYearChallengeCard)
-
-        // When
-        sut.send(.closeNewYearChallengeCard)
-        let reopened = makeViewModel()
-        reopened.send(.onAppear)
-
-        // Then
-        XCTAssertNil(sut.state.newYearChallengeCard)
-        XCTAssertNil(reopened.state.newYearChallengeCard)
-        XCTAssertEqual(preference.closedNewYearChallengeIds, ["newyear2027"])
-    }
-
-    func test_GH166_TC5_다른챌린지id면_닫은기록과상관없이_다시보인다() {
-        // Given
-        preference.closedNewYearChallengeIds = ["newyear2026"]
-        let sut = makeViewModel()
-
-        // When
-        sut.send(.onAppear)
-
-        // Then
-        XCTAssertNotNil(sut.state.newYearChallengeCard)
-    }
-
     // MARK: GH-166 TC1 · R-4
 
     func test_GH166_TC1_카드를누르면_챌린지화면을쌓는다() {
@@ -280,5 +249,179 @@ extension HomeNewYearChallengeFeatureTests {
         // Then
         let impressions = logManager.sentEvents.filter { $0.name == .impression && objectId($0) == "newyear_challenge_card" }
         XCTAssertEqual(impressions.count, 1)
+    }
+}
+
+/// 홈 챌린지 카드 "오늘 하루 보지 않기" (GH-178 R-8, 검수 피드백 2026-12-01)
+final class HomeNewYearChallengeHideTodayFeatureTests: HomeFeatureTestCase {
+    private var now = NewYearChallengeFixture.date(2026, 12, 28, hour: 23)
+
+    override func setUp() {
+        super.setUp()
+        preference = Preference(name: "test.home.newYearChallenge.hideToday")
+    }
+
+    private func makeViewModel() -> HomeViewModel {
+        makeSut(
+            preference: preference,
+            now: { [unowned self] in now },
+            calendar: NewYearChallengeFixture.calendar,
+            remoteConfigRepository: StubRemoteConfigRepository(period: nil, newYearChallenge: NewYearChallengeFixture.challenge)
+        )
+    }
+
+    // MARK: GH-178 TC13
+
+    func test_GH178_TC13_오늘하루보지않기를누르면_그날은카드가없고_다시켜도그날은없다() {
+        // Given: 12/28 23시, 카드가 보인다
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        XCTAssertNotNil(sut.state.newYearChallengeCard)
+
+        // When: 숨기고, 같은 날 자정 직전에 다시 켠다
+        sut.send(.closeNewYearChallengeCard)
+        now = NewYearChallengeFixture.date(2026, 12, 28, hour: 23).addingTimeInterval(59 * 60)
+        let reopened = makeViewModel()
+        reopened.send(.onAppear)
+        sut.send(.calendarDayChanged)
+
+        // Then: 기기 시간대 날짜로 저장된다
+        XCTAssertNil(sut.state.newYearChallengeCard)
+        XCTAssertNil(reopened.state.newYearChallengeCard)
+        XCTAssertEqual(preference.hiddenNewYearChallengeDays, ["newyear2027": "2026-12-28"])
+    }
+
+    // MARK: GH-178 TC14
+
+    func test_GH178_TC14_다음날홈에들어오면_기간안이면_카드가다시보인다() {
+        // Given: 12/28에 숨겼다
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        sut.send(.closeNewYearChallengeCard)
+
+        // When: 다음 날 0시 1분에 다시 켠다
+        now = NewYearChallengeFixture.date(2026, 12, 29, hour: 0).addingTimeInterval(60)
+        let reopened = makeViewModel()
+        reopened.send(.onAppear)
+
+        // Then
+        XCTAssertNotNil(reopened.state.newYearChallengeCard)
+    }
+
+    // MARK: GH-178 TC15
+
+    func test_GH178_TC15_기간마지막날숨기면_다음날은기간밖이라_카드가없다() {
+        // Given: 기간 마지막 날(1/15)에 숨겼다
+        now = NewYearChallengeFixture.date(2027, 1, 15)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        XCTAssertNotNil(sut.state.newYearChallengeCard)
+        sut.send(.closeNewYearChallengeCard)
+
+        // When: 다음 날(기간 밖) 다시 켠다
+        now = NewYearChallengeFixture.date(2027, 1, 16)
+        let reopened = makeViewModel()
+        reopened.send(.onAppear)
+
+        // Then
+        XCTAssertNil(reopened.state.newYearChallengeCard)
+    }
+
+    func test_GH178_TC15_기간밖이면_숨긴기록이없어도_카드가없다() {
+        for date in [NewYearChallengeFixture.date(2026, 12, 25), NewYearChallengeFixture.date(2027, 1, 16)] {
+            // Given
+            now = date
+            let sut = makeViewModel()
+
+            // When
+            sut.send(.onAppear)
+
+            // Then
+            XCTAssertNil(sut.state.newYearChallengeCard, "\(date)")
+        }
+    }
+
+    // MARK: GH-178 TC16
+
+    func test_GH178_TC16_완료카드도_그날만숨기고_다음날다시보인다() {
+        // Given: 10개를 채워 완료 카드
+        repository.createdWishes = NewYearChallengeFixture.wishesInPeriod(10)
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        XCTAssertEqual(sut.state.newYearChallengeCard?.isCompleted, true)
+
+        // When
+        sut.send(.closeNewYearChallengeCard)
+        let sameDay = makeViewModel()
+        sameDay.send(.onAppear)
+        now = NewYearChallengeFixture.date(2026, 12, 29)
+        let nextDay = makeViewModel()
+        nextDay.send(.onAppear)
+
+        // Then
+        XCTAssertNil(sut.state.newYearChallengeCard)
+        XCTAssertNil(sameDay.state.newYearChallengeCard)
+        XCTAssertEqual(nextDay.state.newYearChallengeCard?.isCompleted, true)
+    }
+
+    // MARK: GH-178 TC17
+
+    func test_GH178_TC17_예전에X로닫은기록은_읽지않아_카드가보인다() {
+        // Given: GH-166 때 X로 닫은 기록
+        UserDefaults(suiteName: "test.home.newYearChallenge.hideToday")?.set(["newyear2027"], forKey: "closedNewYearChallengeIds")
+        let sut = makeViewModel()
+
+        // When
+        sut.send(.onAppear)
+
+        // Then
+        XCTAssertNotNil(sut.state.newYearChallengeCard)
+    }
+
+    func test_GH178_TC17_다른챌린지id를숨긴기록은_이번챌린지에_영향이없다() {
+        // Given
+        preference.hiddenNewYearChallengeDays = ["newyear2026": "2026-12-28"]
+        let sut = makeViewModel()
+
+        // When
+        sut.send(.onAppear)
+
+        // Then
+        XCTAssertNotNil(sut.state.newYearChallengeCard)
+    }
+
+    // MARK: GH-178 TC18
+
+    func test_GH178_TC18_앱이켜진채자정을넘기면_다시계산해카드가다시보인다() {
+        // Given: 숨긴 채 홈이 떠 있다
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+        sut.send(.closeNewYearChallengeCard)
+
+        // When: 자정을 넘겨 날짜 변경 알림을 받는다
+        now = NewYearChallengeFixture.date(2026, 12, 29, hour: 0).addingTimeInterval(60)
+        sut.send(.calendarDayChanged)
+
+        // Then
+        XCTAssertNotNil(sut.state.newYearChallengeCard)
+    }
+
+    // MARK: GH-178 TC19
+
+    func test_GH178_TC19_오늘하루보지않기를누르면_기존닫기클릭로그를1건보낸다() {
+        // Given
+        let sut = makeViewModel()
+        sut.send(.onAppear)
+
+        // When
+        sut.send(.closeNewYearChallengeCard)
+
+        // Then
+        let clicks = logManager.sentEvents.filter {
+            $0.name == .click && $0.parameters["object_id"] as? String == "close_newyear_challenge_card"
+        }
+        XCTAssertEqual(clicks.count, 1)
+        XCTAssertEqual(clicks.first?.screen, .home)
+        XCTAssertEqual(clicks.first?.parameters["object_type"] as? String, "button")
     }
 }

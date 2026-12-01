@@ -230,10 +230,16 @@ private struct HomeViewEvents: ViewModifier {
                 viewModel.send(.syncWidgetChanges)
             }
             .onChange(of: scenePhase) { _, phase in
+                // 다음 날 다시 열면 오늘 숨긴 챌린지 카드가 다시 보이게 다시 계산한다 (GH-178 R-8)
+                if phase == .active { viewModel.send(.calendarDayChanged) }
                 // 앱이 다시 활성화될 때 싶 탭이 보이면 위젯 기록을 반영한다 (GH-48 R-7, R-8)
                 if phase == .active, router.selectedTab == .wish, router.wishPath.isEmpty {
                     viewModel.send(.syncWidgetChanges)
                 }
+            }
+            // 앱이 켜진 채 자정을 넘기면 챌린지 카드를 다시 계산한다 (GH-178 R-8)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                viewModel.send(.calendarDayChanged)
             }
             .onChange(of: router.selectedTab) { _, tab in
                 // 다른 탭에 있다가 싶 탭으로 돌아오면 위젯 기록을 반영한다 (R-16)

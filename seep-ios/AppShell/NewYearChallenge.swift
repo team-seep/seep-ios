@@ -26,6 +26,17 @@ struct NewYearChallenge: Equatable {
             self.day = day
         }
 
+        /// 받은 달력의 시간대로 본 그날(그레고리력)
+        init(date: Date, calendar: Calendar) {
+            let components = NewYearChallenge.gregorian(like: calendar).dateComponents([.year, .month, .day], from: date)
+            self.init(year: components.year ?? 0, month: components.month ?? 0, day: components.day ?? 0)
+        }
+
+        /// "yyyy-MM-dd"
+        var text: String {
+            String(format: "%04d-%02d-%02d", year, month, day)
+        }
+
         static func < (lhs: Day, rhs: Day) -> Bool {
             (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
         }
@@ -121,9 +132,10 @@ struct NewYearChallengeProgress: Equatable {
     }
 }
 
-/// 이 기기에서 챌린지 카드를 닫았는지·완료 화면을 봤는지 (서버 저장 절: 기기 전용, 챌린지 id 별)
+/// 이 기기에서 챌린지 카드를 오늘 숨겼는지·완료 화면을 봤는지 (서버 저장 절: 기기 전용, 챌린지 id 별)
 protocol NewYearChallengeStoring: AnyObject {
-    var closedNewYearChallengeIds: [String] { get set }
+    /// 챌린지 id → 홈 카드를 "오늘 하루 보지 않기"로 숨긴 날("yyyy-MM-dd", 기기 시간대) (GH-178 R-8)
+    var hiddenNewYearChallengeDays: [String: String] { get set }
     var completedNewYearChallengeIds: [String] { get set }
 }
 
@@ -135,6 +147,16 @@ extension NewYearChallenge {
         guard let challenge = remoteConfigRepository.fetchNewYearChallenge(),
               challenge.isActive(now: now, calendar: calendar) else { return nil }
         return challenge
+    }
+
+    /// 홈 카드를 오늘 숨겼는지. 숨긴 날이 지나면(기기 시간대 자정) 다시 보인다 (GH-178 R-8)
+    func isCardHiddenToday(store: NewYearChallengeStoring, now: Date, calendar: Calendar) -> Bool {
+        store.hiddenNewYearChallengeDays[id] == Day(date: now, calendar: calendar).text
+    }
+
+    /// 홈 카드를 오늘(기기 시간대) 하루 숨긴다 (GH-178 R-8)
+    func hideCardForToday(store: NewYearChallengeStoring, now: Date, calendar: Calendar) {
+        store.hiddenNewYearChallengeDays[id] = Day(date: now, calendar: calendar).text
     }
 
     /// 목표에 닿았고 이 기기에서 아직 완료 화면을 보지 않았는지. 보여 줄지 판단만 하고 기록은 하지 않는다 (R-11)

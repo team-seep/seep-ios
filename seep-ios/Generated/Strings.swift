@@ -429,8 +429,6 @@ internal enum Strings {
         internal static func captionFormat(_ p1: Any) -> String {
           return Strings.tr("Localization", "challenge.newyear.card.caption_format", String(describing: p1), fallback: "새해 챌린지 · %@까지")
         }
-        /// 새해 챌린지 카드 닫기
-        internal static var close: String { Strings.tr("Localization", "challenge.newyear.card.close", fallback: "새해 챌린지 카드 닫기") }
         /// %d개 다 적었어요!
         internal static func completedFormat(_ p1: Int) -> String {
           return Strings.tr("Localization", "challenge.newyear.card.completed_format", p1, fallback: "%d개 다 적었어요!")
@@ -439,6 +437,8 @@ internal enum Strings {
         internal static func countFormat(_ p1: Int, _ p2: Int) -> String {
           return Strings.tr("Localization", "challenge.newyear.card.count_format", p1, p2, fallback: "%1$d/%2$d")
         }
+        /// 오늘 하루 보지 않기
+        internal static var hideToday: String { Strings.tr("Localization", "challenge.newyear.card.hide_today", fallback: "오늘 하루 보지 않기") }
         /// 공유하기
         internal static var share: String { Strings.tr("Localization", "challenge.newyear.card.share", fallback: "공유하기") }
         /// 하고 싶은 것 %1$d/%2$d

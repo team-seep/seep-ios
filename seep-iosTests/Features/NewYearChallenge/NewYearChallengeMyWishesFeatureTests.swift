@@ -206,6 +206,28 @@ final class NewYearChallengeMyWishesFeatureTests: ViewModelTestCase {
     }
 }
 
+extension NewYearChallengeMyWishesFeatureTests {
+    // MARK: GH-178 TC20
+
+    func test_GH178_TC20_오늘하루보지않기문구가_5개언어로있고_예전닫기문구는없다() throws {
+        // Given
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("seep-ios/Resources/Localization.xcstrings")
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let strings = try XCTUnwrap(json["strings"] as? [String: [String: Any]])
+
+        // Then
+        let localizations = strings["challenge.newyear.card.hide_today"]?["localizations"] as? [String: [String: Any]] ?? [:]
+        for language in ["ko", "en", "ja", "zh-Hans", "zh-Hant"] {
+            let value = (localizations[language]?["stringUnit"] as? [String: Any])?["value"] as? String
+            XCTAssertFalse(value?.isEmpty ?? true, language)
+        }
+        XCTAssertEqual((localizations["ko"]?["stringUnit"] as? [String: Any])?["value"] as? String, "오늘 하루 보지 않기")
+        XCTAssertNil(strings["challenge.newyear.card.close"])
+    }
+}
+
 /// 챌린지에서 연 내 위시 상세 — 아이폰 탭 스택·아이패드 상세 열 (GH-178 TC-11)
 final class NewYearChallengeMyWishRoutingTests: ViewModelTestCase {
     private var router: AppRouter!
