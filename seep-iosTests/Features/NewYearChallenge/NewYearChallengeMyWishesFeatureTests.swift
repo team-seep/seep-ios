@@ -205,3 +205,84 @@ final class NewYearChallengeMyWishesFeatureTests: ViewModelTestCase {
         }
     }
 }
+
+/// 챌린지에서 연 내 위시 상세 — 아이패드 상세 열·아이폰 탭 스택 (GH-178 TC-11)
+final class NewYearChallengeMyWishRoutingTests: ViewModelTestCase {
+    private var router: AppRouter!
+
+    override func setUp() {
+        super.setUp()
+        router = AppRouter(dependency: .init(
+            wishRepository: MockWishRepository(),
+            deepLinkStore: Preference(name: "test.gh178.routing"),
+            activeNewYearChallenge: { NewYearChallengeFixture.challenge }
+        ))
+    }
+
+    override func tearDown() {
+        router = nil
+        super.tearDown()
+    }
+
+    // MARK: GH-178 TC11
+
+    func test_GH178_TC11_아이폰에서는_챌린지위에상세가쌓인다() {
+        // Given
+        router.push(.newYearChallenge)
+
+        // When
+        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
+
+        // Then
+        XCTAssertEqual(router.wishPath, [.newYearChallenge, .wishDetail(id: "w1", isFinished: false)])
+    }
+
+    func test_GH178_TC11_아이패드상세열에서는_챌린지를닫지않고위에쌓고_그상세에서연위시도이어쌓는다() {
+        // Given
+        router.setRegularLayout(true)
+        router.push(.newYearChallenge)
+
+        // When
+        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
+        router.push(.wishDetail(id: "w2", isFinished: true))
+
+        // Then
+        XCTAssertTrue(router.padShowsNewYearChallenge)
+        XCTAssertNil(router.padSelection)
+        XCTAssertEqual(router.padChallengePath, [.wishDetail(id: "w1", isFinished: false), .wishDetail(id: "w2", isFinished: true)])
+        XCTAssertEqual(router.padSection, .category(router.homeCategory))
+    }
+
+    func test_GH178_TC11_다른사이드바항목을고르면_챌린지위에쌓인상세도비운다() {
+        // Given
+        router.setRegularLayout(true)
+        router.push(.newYearChallenge)
+        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
+
+        // When
+        router.selectPadSection(.finished)
+
+        // Then
+        XCTAssertFalse(router.padShowsNewYearChallenge)
+        XCTAssertTrue(router.padChallengePath.isEmpty)
+    }
+
+    func test_GH178_TC11_아이패드와아이폰을오가도_챌린지와쌓인상세를잇는다() {
+        // Given
+        router.setRegularLayout(true)
+        router.push(.newYearChallenge)
+        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
+
+        // When: 좁아졌다가 다시 넓어진다
+        router.setRegularLayout(false)
+        let phonePath = router.wishPath
+        router.setRegularLayout(true)
+
+        // Then
+        XCTAssertEqual(phonePath, [.newYearChallenge, .wishDetail(id: "w1", isFinished: false)])
+        XCTAssertTrue(router.padShowsNewYearChallenge)
+        XCTAssertNil(router.padSelection)
+        XCTAssertEqual(router.padChallengePath, [.wishDetail(id: "w1", isFinished: false)])
+        XCTAssertTrue(router.wishPath.isEmpty)
+    }
+}
