@@ -141,8 +141,6 @@ private struct PadDetailColumn: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        @Bindable var router = router
-
         if router.padSection == .settings {
             if let destination = router.padSettingsDetail {
                 NavigationStack {
@@ -160,12 +158,11 @@ private struct PadDetailColumn: View {
             .id(selection)
             .environment(\.isPadDetailPane, true)
         } else if router.padShowsNewYearChallenge, case .category = router.padSection {
-            // 새해 챌린지는 싶 섹션 상세 열에 연다 (GH-166 R-16). 챌린지에서 연 상세는 그 위에 쌓인다 (GH-178).
-            // 쌓인 상세는 닫기·삭제 때 열을 비우지 않고 챌린지로 돌아오게 isPadDetailPane 을 주지 않는다
-            NavigationStack(path: $router.padChallengePath) {
+            // 새해 챌린지는 싶 섹션 상세 열에 연다 (GH-166 R-16)
+            NavigationStack {
                 NewYearChallengeScreen()
-                    .seepDestinations()
             }
+            .environment(\.isPadDetailPane, true)
         } else {
             PadEmptyColumn(message: Strings.Pad.Detail.empty)
         }

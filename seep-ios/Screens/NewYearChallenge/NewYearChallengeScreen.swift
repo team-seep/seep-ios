@@ -280,9 +280,8 @@ struct NewYearChallengeScreen: View {
         switch route {
         case .write(let category):
             router.openWriteKeepingCurrentScreen(category: category)
-        case .wishDetail(let id, let isFinished):
-            // 아이패드에서 router.push 는 상세 열을 그 위시로 바꿔 챌린지가 닫힌다. 챌린지 위에 쌓는다
-            router.pushFromNewYearChallenge(.wishDetail(id: id, isFinished: isFinished))
+        case .wishDetail(let id, let isFinished, let category):
+            router.openWishFromNewYearChallenge(id: id, isFinished: isFinished, category: category)
         case .templateAdded(let message):
             toastCenter.show(message)
             router.wishesDidChange()

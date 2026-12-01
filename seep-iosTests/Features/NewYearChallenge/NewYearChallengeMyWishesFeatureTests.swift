@@ -83,12 +83,12 @@ final class NewYearChallengeMyWishesFeatureTests: ViewModelTestCase {
 
         // When / Then
         sut.send(.tapMyWish(id: "done"))
-        XCTAssertEqual(sut.route, .wishDetail(id: "done", isFinished: true))
+        XCTAssertEqual(sut.route, .wishDetail(id: "done", isFinished: true, category: .wantToDo))
         XCTAssertEqual(sut.state.myWishes.first?.isFinished, true)
 
         sut.send(.routeHandled)
         sut.send(.tapMyWish(id: "open"))
-        XCTAssertEqual(sut.route, .wishDetail(id: "open", isFinished: false))
+        XCTAssertEqual(sut.route, .wishDetail(id: "open", isFinished: false, category: .wantToDo))
     }
 
     // MARK: GH-178 TC4
@@ -206,7 +206,7 @@ final class NewYearChallengeMyWishesFeatureTests: ViewModelTestCase {
     }
 }
 
-/// 챌린지에서 연 내 위시 상세 — 아이패드 상세 열·아이폰 탭 스택 (GH-178 TC-11)
+/// 챌린지에서 연 내 위시 상세 — 아이폰 탭 스택·아이패드 상세 열 (GH-178 TC-11)
 final class NewYearChallengeMyWishRoutingTests: ViewModelTestCase {
     private var router: AppRouter!
 
@@ -231,58 +231,38 @@ final class NewYearChallengeMyWishRoutingTests: ViewModelTestCase {
         router.push(.newYearChallenge)
 
         // When
-        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
+        router.openWishFromNewYearChallenge(id: "w1", isFinished: false, category: .wantToGo)
 
         // Then
         XCTAssertEqual(router.wishPath, [.newYearChallenge, .wishDetail(id: "w1", isFinished: false)])
     }
 
-    func test_GH178_TC11_아이패드상세열에서는_챌린지를닫지않고위에쌓고_그상세에서연위시도이어쌓는다() {
-        // Given
+    func test_GH178_TC11_아이패드에서는_그위시의카테고리항목을고르고_상세열에연다() {
+        // Given: 하고 싶어요 목록 옆 상세 열에 챌린지
         router.setRegularLayout(true)
+        router.selectPadSection(.category(.wantToDo))
         router.push(.newYearChallenge)
 
-        // When
-        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
-        router.push(.wishDetail(id: "w2", isFinished: true))
+        // When: 가고 싶어요 위시를 연다
+        router.openWishFromNewYearChallenge(id: "w1", isFinished: false, category: .wantToGo)
 
         // Then
-        XCTAssertTrue(router.padShowsNewYearChallenge)
-        XCTAssertNil(router.padSelection)
-        XCTAssertEqual(router.padChallengePath, [.wishDetail(id: "w1", isFinished: false), .wishDetail(id: "w2", isFinished: true)])
-        XCTAssertEqual(router.padSection, .category(router.homeCategory))
-    }
-
-    func test_GH178_TC11_다른사이드바항목을고르면_챌린지위에쌓인상세도비운다() {
-        // Given
-        router.setRegularLayout(true)
-        router.push(.newYearChallenge)
-        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
-
-        // When
-        router.selectPadSection(.finished)
-
-        // Then
+        XCTAssertEqual(router.padSection, .category(.wantToGo))
+        XCTAssertEqual(router.homeCategory, .wantToGo)
+        XCTAssertEqual(router.padSelection, PadWishSelection(id: "w1", isFinished: false))
         XCTAssertFalse(router.padShowsNewYearChallenge)
-        XCTAssertTrue(router.padChallengePath.isEmpty)
     }
 
-    func test_GH178_TC11_아이패드와아이폰을오가도_챌린지와쌓인상세를잇는다() {
+    func test_GH178_TC11_아이패드에서이룬위시는_이룬싶항목을고르고_상세열에연다() {
         // Given
         router.setRegularLayout(true)
         router.push(.newYearChallenge)
-        router.pushFromNewYearChallenge(.wishDetail(id: "w1", isFinished: false))
 
-        // When: 좁아졌다가 다시 넓어진다
-        router.setRegularLayout(false)
-        let phonePath = router.wishPath
-        router.setRegularLayout(true)
+        // When
+        router.openWishFromNewYearChallenge(id: "done", isFinished: true, category: .wantToDo)
 
         // Then
-        XCTAssertEqual(phonePath, [.newYearChallenge, .wishDetail(id: "w1", isFinished: false)])
-        XCTAssertTrue(router.padShowsNewYearChallenge)
-        XCTAssertNil(router.padSelection)
-        XCTAssertEqual(router.padChallengePath, [.wishDetail(id: "w1", isFinished: false)])
-        XCTAssertTrue(router.wishPath.isEmpty)
+        XCTAssertEqual(router.padSection, .finished)
+        XCTAssertEqual(router.padSelection, PadWishSelection(id: "done", isFinished: true))
     }
 }

@@ -68,8 +68,8 @@ extension NewYearChallengeViewModel {
 
     enum Route: Equatable {
         case write(Category)
-        /// 내 위시를 눌렀다 → 기존 상세 화면 (GH-178)
-        case wishDetail(id: String, isFinished: Bool)
+        /// 내 위시를 눌렀다 → 기존 상세 화면. 아이패드는 그 위시의 사이드바 항목을 고르려고 카테고리를 같이 준다 (GH-178)
+        case wishDetail(id: String, isFinished: Bool, category: Category)
         /// 예시를 담았다. 토스트를 띄우고 다른 화면(아이패드 목록·사이드바 개수)에 위시가 바뀌었다고 알린다
         case templateAdded(toast: String)
         case errorAlert(message: String)
@@ -166,7 +166,7 @@ final class NewYearChallengeViewModel {
         case .tapMyWish(let id):
             guard let wish = state.myWishes.first(where: { $0.id == id }) else { return }
             sendClickLog(objectId: .challengeMyWish, extraParameters: [.category: wish.category.rawValue])
-            route = .wishDetail(id: wish.id, isFinished: wish.isFinished)
+            route = .wishDetail(id: wish.id, isFinished: wish.isFinished, category: wish.category)
 
         case .completeDismissed:
             state.completePresentation = nil

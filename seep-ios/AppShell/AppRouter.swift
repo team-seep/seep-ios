@@ -82,13 +82,7 @@ final class AppRouter {
         }
     }
     /// 싶 섹션 상세 열에 새해 챌린지 화면을 보이는지 (GH-166 R-16)
-    private(set) var padShowsNewYearChallenge = false {
-        didSet {
-            if !padShowsNewYearChallenge { padChallengePath = [] }
-        }
-    }
-    /// 상세 열의 챌린지 위에 쌓은 화면. 챌린지에서 연 내 위시 상세와 그 상세에서 연 위시 (GH-178)
-    var padChallengePath: [AppDestination] = []
+    private(set) var padShowsNewYearChallenge = false
     /// 챌린지 링크가 왔는데 Remote Config 가 아직 적용 전이라 꺼져 보였다. 적용되면 한 번 다시 본다 (GH-166 R-14)
     private var pendingChallengeLink = false
     /// 설정 오른쪽 열의 하위 화면 (R-11)
@@ -126,7 +120,6 @@ final class AppRouter {
             || !finishedPath.isEmpty
             || !settingsPath.isEmpty
             || !padSectionPath.isEmpty
-            || !padChallengePath.isEmpty
     }
 
     func wishesDidChange() {
@@ -464,11 +457,6 @@ extension AppRouter {
     private func routePadPush(_ destination: AppDestination) -> Bool {
         switch destination {
         case .wishDetail(let id, let isFinished):
-            // 챌린지 위에 쌓인 상세에서 다른 위시를 열면 그 위에 이어 쌓는다(챌린지로 돌아갈 길을 남긴다, GH-178)
-            if padShowsNewYearChallenge, !padChallengePath.isEmpty {
-                padChallengePath.append(destination)
-                return true
-            }
             switch padSection {
             case .category, .finished:
                 padSelection = PadWishSelection(id: id, isFinished: isFinished)
@@ -557,14 +545,11 @@ extension AppRouter {
                 tabPath.removeLast()
             }
         }
-        if selectedTab == .wish, let challengeIndex = tabPath.lastIndex(of: .newYearChallenge),
-           tabPath[tabPath.index(after: challengeIndex)...].allSatisfy(\.isWishDetail) {
-            // 챌린지와 그 위에 쌓인 상세를 상세 열로 그대로 옮긴다 (GH-178)
-            padShowsNewYearChallenge = true
-            padChallengePath = Array(tabPath[tabPath.index(after: challengeIndex)...])
-            tabPath.removeSubrange(challengeIndex...)
-        } else if case .wishDetail(let id, let isFinished) = tabPath.last {
+        if case .wishDetail(let id, let isFinished) = tabPath.last {
             padSelection = PadWishSelection(id: id, isFinished: isFinished)
+            tabPath.removeLast()
+        } else if selectedTab == .wish, tabPath.last == .newYearChallenge {
+            padShowsNewYearChallenge = true
             tabPath.removeLast()
         }
         setPath(tabPath, for: selectedTab)
@@ -583,7 +568,7 @@ extension AppRouter {
             if let selection = padSelection {
                 setPath(path(for: selectedTab) + [.wishDetail(id: selection.id, isFinished: selection.isFinished)], for: selectedTab)
             } else if padShowsNewYearChallenge {
-                setPath(path(for: selectedTab) + [.newYearChallenge] + padChallengePath, for: selectedTab)
+                setPath(path(for: selectedTab) + [.newYearChallenge], for: selectedTab)
             }
         case .settings:
             if let detail = padSettingsDetail {
