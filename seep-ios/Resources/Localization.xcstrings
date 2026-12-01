@@ -3601,42 +3601,6 @@
         }
       }
     },
-    "challenge.newyear.card.close" : {
-      "comment" : "새해 챌린지 (GH-166) 홈 카드 X 버튼 접근성 이름",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close New Year challenge card"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新年チャレンジのカードを閉じる"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새해 챌린지 카드 닫기"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭新年挑战卡片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉新年挑戰卡片"
-          }
-        }
-      }
-    },
     "challenge.newyear.card.completed_format" : {
       "comment" : "새해 챌린지 (GH-166) 홈 카드 · 목표를 다 채웠을 때 제목. %d = 목표 개수",
       "extractionState" : "manual",
@@ -3705,6 +3669,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$d/%2$d"
+          }
+        }
+      }
+    },
+    "challenge.newyear.card.hide_today" : {
+      "comment" : "새해 챌린지 (GH-178) 홈 카드 닫기 버튼. 누르면 그날(자정까지) 하루 카드를 숨기고 다음 날 다시 보인다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide for today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は表示しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 하루 보지 않기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天不再显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天不再顯示"
           }
         }
       }
@@ -3813,6 +3813,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "challenge.newyear.complete.edit_wishes" : {
+      "comment" : "새해 챌린지 (GH-178) 완료·공유 화면 · 챌린지 화면으로 돌아가 담은 위시를 고치는 버튼",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit wishes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィッシュを編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위시 고치기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯心願"
           }
         }
       }
@@ -3961,6 +3997,78 @@
         }
       }
     },
+    "challenge.newyear.edit" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) '내가 담은 위시' 탭 오른쪽 위 · 고르기 모드 켜기",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "편집"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯"
+          }
+        }
+      }
+    },
+    "challenge.newyear.edit_done" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) '내가 담은 위시' 탭 고르기 모드 끄기",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
     "challenge.newyear.guide_format" : {
       "comment" : "새해 챌린지 (GH-166) 챌린지 화면 진행 막대 위 안내. %@ = 종료일(월 일)",
       "extractionState" : "manual",
@@ -4105,6 +4213,150 @@
         }
       }
     },
+    "challenge.newyear.import.confirm_format" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) 가져오기 시트 아래 버튼. %d = 고른 개수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %d"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %d"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d個追加"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d개 담기"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "添加%d个"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "加入%d個"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "challenge.newyear.import.empty" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) 가져오기 시트 · 이 카테고리에 가져올 위시가 없을 때",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wishes to add"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加できるウィッシュがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져올 수 있는 위시가 없어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可添加的心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可加入的心願"
+          }
+        }
+      }
+    },
+    "challenge.newyear.import.title" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) '내가 담은 위시' 탭·빈 상태 버튼, 가져오기 시트 제목 · 기간 전에 만든 위시를 챌린지에 넣는다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from my wishes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既存のウィッシュから追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기존 위시에서 가져오기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从已有心愿中添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從現有心願中加入"
+          }
+        }
+      }
+    },
     "challenge.newyear.more_templates" : {
       "comment" : "새해 챌린지 (GH-166) 챌린지 화면 · 다음 예시 5개를 보여 주는 글자 버튼",
       "extractionState" : "manual",
@@ -4137,6 +4389,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "換一批"
+          }
+        }
+      }
+    },
+    "challenge.newyear.my_wishes_empty" : {
+      "comment" : "새해 챌린지 검수 피드백 (GH-178) 챌린지 화면 · 기간 안에 담은 위시가 하나도 없을 때 \"내가 담은 위시\" 아래 안내",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wishes added yet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ追加したウィッシュはありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 담은 위시가 없어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有添加心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有加入心願"
+          }
+        }
+      }
+    },
+    "challenge.newyear.my_wishes_title" : {
+      "comment" : "새해 챌린지 검수 피드백 (GH-178) 챌린지 화면 · 예시 위 섹션 제목. 바로 뒤에 담은 개수 숫자가 따로 붙는다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My wishes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加したウィッシュ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내가 담은 위시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我添加的心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我加入的心願"
+          }
+        }
+      }
+    },
+    "challenge.newyear.remove_format" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) 고르기 모드 아래 버튼 · 위시는 남기고 챌린지 목록에서만 뺀다. %d = 고른 개수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %d from challenge"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %d from challenge"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d個をチャレンジから外す"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d개 챌린지에서 빼기"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "从挑战中移除%d个"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "從挑戰中移除%d個"
+                }
+              }
+            }
           }
         }
       }
@@ -4185,6 +4581,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "心願 %d"
+          }
+        }
+      }
+    },
+    "challenge.newyear.tab.recommended" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) 챌린지 화면 서브탭 · 시즌 예시 목록",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestions"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おすすめウィッシュ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 위시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推薦心願"
           }
         }
       }
@@ -5121,6 +5553,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "👏 已加入"
+          }
+        }
+      }
+    },
+    "challenge.newyear.toast.imported_format" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) 가져오기 뒤 토스트. %d = 담은 개수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "👏 Added %d"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "👏 Added %d"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "👏 %d個追加しました"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "👏 %d개를 담았어요"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "👏 已添加%d个"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "👏 已加入%d個"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "challenge.newyear.toast.removed_format" : {
+      "comment" : "새해 챌린지 검수 피드백 3 (GH-178) 챌린지에서 빼기 뒤 토스트. %d = 뺀 개수",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %d from the challenge"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %d from the challenge"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d個をチャレンジから外しました"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d개를 챌린지에서 뺐어요"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "已从挑战中移除%d个"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "已從挑戰中移除%d個"
+                }
+              }
+            }
           }
         }
       }

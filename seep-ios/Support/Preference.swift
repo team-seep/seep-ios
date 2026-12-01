@@ -96,13 +96,14 @@ final class Preference {
         }
     }
     
-    /// 홈 새해 챌린지 카드를 X로 닫은 챌린지 id (GH-166 R-4). 기기 전용
-    var closedNewYearChallengeIds: [String] {
+    /// 홈 새해 챌린지 카드를 "오늘 하루 보지 않기"로 숨긴 날. 챌린지 id → "yyyy-MM-dd"(기기 시간대), 기기 전용 (GH-178 R-8).
+    /// 기간 내내 닫던 GH-166 `closedNewYearChallengeIds`는 더 읽지 않는다 — 이미 닫은 사람도 다음 날부터 다시 보인다
+    var hiddenNewYearChallengeDays: [String: String] {
         set {
-            instance.set(newValue, forKey: "closedNewYearChallengeIds")
+            instance.set(newValue, forKey: "hiddenNewYearChallengeDays")
         }
         get {
-            instance.stringArray(forKey: "closedNewYearChallengeIds") ?? []
+            instance.dictionary(forKey: "hiddenNewYearChallengeDays") as? [String: String] ?? [:]
         }
     }
 

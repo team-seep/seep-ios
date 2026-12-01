@@ -71,6 +71,113 @@ struct NewYearChallengeTemplateTile: View {
     }
 }
 
+/// 목록 보기의 "내가 담은 위시" 한 줄 (GH-178). 예시 줄과 같은 카드에, "담기" 자리에 체크 + 카테고리를 둔다. 누르면 상세
+struct NewYearChallengeMyWishRow: View {
+    let wish: NewYearChallengeViewModel.MyWishRow
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 12) {
+                Text(verbatim: wish.emoji)
+                    .font(.system(size: 24))
+                    .frame(width: 32)
+                NewYearChallengeMyWishTitle(wish: wish)
+                Spacer(minLength: 8)
+                NewYearChallengeMyWishStatus(category: wish.category)
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 16)
+            .frame(minHeight: 64)
+            .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 그리드 보기의 "내가 담은 위시" 타일 (GH-178). 홈 그리드 셀 틀에 체크 + 카테고리. 누르면 상세
+struct NewYearChallengeMyWishTile: View {
+    let wish: NewYearChallengeViewModel.MyWishRow
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HomeGridTileContent(emoji: wish.emoji) {
+                NewYearChallengeMyWishTitle(wish: wish)
+            } bottom: {
+                // 예시 타일의 "담기"·"담았어요"와 같은 오른쪽 아래
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    NewYearChallengeMyWishStatus(category: wish.category)
+                }
+            }
+            .homeGridTileFrame()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 편집 모드의 "내가 담은 위시" 한 줄 (GH-178 R-14). 홈 선택 모드 줄처럼 오른쪽 선택 표시 + 고르면 seep-blue 테두리
+struct NewYearChallengeMyWishSelectRow: View {
+    let wish: NewYearChallengeViewModel.MyWishRow
+    let isSelected: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(verbatim: wish.emoji)
+                .font(.system(size: 24))
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 4) {
+                NewYearChallengeMyWishTitle(wish: wish)
+                Text(verbatim: wish.category.title)
+                    .font(.appleMedium(size: 13))
+                    .foregroundStyle(Color.gray4)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            SelectionCheckCircle(isSelected: isSelected)
+                .padding(.trailing, 16)
+        }
+        .padding(.leading, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 64)
+        .selectionCard(isSelected: isSelected)
+    }
+}
+
+/// 내 위시 제목. 이룬 위시는 홈처럼 gray4 취소선
+private struct NewYearChallengeMyWishTitle: View {
+    let wish: NewYearChallengeViewModel.MyWishRow
+
+    var body: some View {
+        Text(verbatim: wish.title)
+            .font(.appleSemiBold(size: 16))
+            .foregroundStyle(wish.isFinished ? Color.gray4 : Color.gray5)
+            .strikethrough(wish.isFinished, color: .gray4)
+            .lineLimit(2)
+            .multilineTextAlignment(.leading)
+    }
+}
+
+/// 담긴 상태: 체크 + 카테고리 이름. 예시의 "담기" 버튼과 한눈에 구분된다 (GH-178)
+private struct NewYearChallengeMyWishStatus: View {
+    let category: Category
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color.tennisGreen)
+                .accessibilityHidden(true)
+            Text(verbatim: category.title)
+                .font(.appleMedium(size: 13))
+                .foregroundStyle(Color.gray4)
+                .lineLimit(1)
+        }
+    }
+}
+
 /// 챌린지·완료 화면 헤드라인: 첫 줄 Light, 둘째 줄 Bold, 개수만 색 (R-6, R-11)
 enum NewYearChallengeHeadline {
     static func text(full: String, bold: String, highlight: String, highlightColor: Color, size: CGFloat = 22) -> Text {

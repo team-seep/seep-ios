@@ -8,6 +8,8 @@ extension NewYearChallengeCompleteViewModel {
         case didTapShare
         /// "다음에 할게요"·X
         case tapClose
+        /// "위시 고치기" → 챌린지 화면 (GH-178 R-10)
+        case tapEditWishes
         case routeHandled
     }
 
@@ -27,6 +29,8 @@ extension NewYearChallengeCompleteViewModel {
 
     enum Route: Equatable {
         case dismiss
+        /// 닫고 챌린지 화면으로. 연 쪽(홈·챌린지 화면)이 처리한다
+        case editWishes
     }
 
     struct Config {
@@ -90,6 +94,14 @@ final class NewYearChallengeCompleteViewModel {
 
         case .tapClose:
             route = .dismiss
+
+        case .tapEditWishes:
+            dependency.logManager.sendEvent(event: ClickEvent(
+                screen: screenName,
+                objectType: .button,
+                objectId: .editNewyearChallengeWishes
+            ))
+            route = .editWishes
 
         case .routeHandled:
             route = nil

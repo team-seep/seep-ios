@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// 새해 챌린지 완료·공유 화면 (GH-166 R-11, R-12). 챌린지 화면·홈 카드에서 `.seepFullScreenCover`로 열린다
+/// 새해 챌린지 완료·공유 화면 (GH-166 R-11, R-12). 챌린지 화면·홈 카드에서 `.seepFullScreenCover`로 열린다.
+/// "위시 고치기"는 연 쪽이 받아 이 화면을 닫고 챌린지 화면을 보인다 (GH-178 R-10)
 struct NewYearChallengeCompleteScreen: View {
     @State private var viewModel: NewYearChallengeCompleteViewModel
+    private let onEditWishes: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var cardWidth: CGFloat = 0
     @State private var shareImage: Image?
 
     private let horizontalInset: CGFloat = 20
 
-    init(challenge: NewYearChallenge) {
+    init(challenge: NewYearChallenge, onEditWishes: @escaping () -> Void) {
+        self.onEditWishes = onEditWishes
         _viewModel = State(initialValue: NewYearChallengeCompleteViewModel(config: .init(challenge: challenge)))
     }
 
@@ -58,6 +61,18 @@ struct NewYearChallengeCompleteScreen: View {
 
             VStack(spacing: 8) {
                 shareButton
+                Button {
+                    viewModel.send(.tapEditWishes)
+                } label: {
+                    Text(Strings.Challenge.Newyear.Complete.editWishes)
+                        .font(.appleBold(size: 16))
+                        .foregroundStyle(Color.gray5)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(Color.gray1, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
                 Button {
                     viewModel.send(.tapClose)
                 } label: {
@@ -120,6 +135,8 @@ struct NewYearChallengeCompleteScreen: View {
         switch route {
         case .dismiss:
             dismiss()
+        case .editWishes:
+            onEditWishes()
         }
         viewModel.send(.routeHandled)
     }

@@ -155,6 +155,34 @@ final class MockWishRepository: WishRepository {
             .sorted { $0.createdAt < $1.createdAt }
     }
 
+    /// `createdWishes`를 실제 구현과 같은 소속 규칙으로 거른다 (GH-178)
+    func fetchChallengeWishes(challengeId: String, from: Date, to: Date) -> [Wish] {
+        createdWishes
+            .compactMap { wish in wish.challengeJoinedAt(challengeId: challengeId, from: from, to: to).map { (wish, $0) } }
+            // 같은 때 가져온 위시끼리는 만든 순으로 가른다(정렬이 안정적이지 않아 순서가 흔들리지 않게)
+            .sorted { ($0.1, $0.0.createdAt, $0.0.id) < ($1.1, $1.0.createdAt, $1.0.id) }
+            .map(\.0)
+    }
+
+    var updateChallengeMembershipResult: Result<Void, RepositoryError> = .success(())
+    private(set) var updateChallengeMembershipCalls: [(wishIds: [String], challengeId: String, state: WishChallengeMembership.State)] = []
+    /// 넣거나 뺀 시각. 테스트가 정한다
+    var challengeMembershipNow = Date()
+
+    /// 성공하면 `createdWishes`의 소속 기록을 바꾼다
+    func updateChallengeMembership(wishIds: [String], challengeId: String, state: WishChallengeMembership.State) -> Result<Void, RepositoryError> {
+        updateChallengeMembershipCalls.append((wishIds, challengeId, state))
+        guard case .success = updateChallengeMembershipResult else { return updateChallengeMembershipResult }
+        for index in createdWishes.indices where wishIds.contains(createdWishes[index].id) {
+            createdWishes[index].challengeMembership = WishChallengeMembership(
+                challengeId: challengeId,
+                state: state,
+                changedAt: challengeMembershipNow
+            )
+        }
+        return updateChallengeMembershipResult
+    }
+
     /// 기간 필터만 흉내 낸다 (GH-146)
     var fetchActivitiesResult: [WishActivity] = []
     private(set) var fetchActivitiesCalls: [(from: Date, to: Date)] = []
@@ -306,6 +334,10 @@ final class MockWishRepository: WishRepository {
 
     func deleteWishes(ids: [String]) -> Result<Void, RepositoryError> {
         deleteWishesCalls.append(ids)
+        // 지운 위시는 챌린지 진행도에서도 빠진다 (GH-178)
+        if case .success = deleteWishesResult {
+            createdWishes.removeAll { ids.contains($0.id) }
+        }
         return deleteWishesResult
     }
 

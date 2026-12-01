@@ -310,8 +310,10 @@ enum LogObjectId: String {
     case addChallengeTemplate = "add_challenge_template"
     /// 새해 챌린지 "직접 적기" (GH-166)
     case writeChallengeWish = "write_challenge_wish"
-    /// 새해 챌린지 완료 화면 "공유하기" (GH-166)
+    /// 새해 챌린지 완료 화면 "공유하기" (GH-166), 챌린지 화면(다 채운 상태) "공유하기" (GH-178 R-10)
     case shareNewyearChallenge = "share_newyear_challenge"
+    /// 완료·공유 화면 "위시 고치기" (GH-178 R-10)
+    case editNewyearChallengeWishes = "edit_newyear_challenge_wishes"
     /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
     case newyearChallengeEvent = "newyear_challenge_event"
     /// 상세 "가는 김에" 섹션 노출 (+count) (GH-134)
@@ -320,4 +322,18 @@ enum LogObjectId: String {
     case nearbyWishCard = "nearby_wish_card"
     /// "가는 김에" "지도에서 보기" (GH-134)
     case nearbyWishMap = "nearby_wish_map"
+    /// 새해 챌린지 "내가 담은 위시"의 위시 → 상세 (+category) (GH-178)
+    case challengeMyWish = "challenge_my_wish"
+    /// 새해 챌린지 서브탭 "내가 담은 위시"·"추천 위시" (+type=my_wishes/recommended) (GH-178 R-13)
+    case newyearChallengeTab = "newyear_challenge_tab"
+    /// "내가 담은 위시" 탭 "편집" (GH-178 R-14)
+    case editChallengeWishes = "edit_challenge_wishes"
+    /// 편집 모드 "챌린지에서 빼기" (+count) (GH-178 R-14)
+    case removeChallengeWishes = "remove_challenge_wishes"
+    /// 편집 모드 "삭제" 확인 (+count) (GH-178 R-14)
+    case deleteChallengeWishes = "delete_challenge_wishes"
+    /// "기존 위시에서 가져오기" (GH-178 R-15)
+    case importChallengeWishes = "import_challenge_wishes"
+    /// 가져오기 화면 "담기" (+count) (GH-178 R-15)
+    case confirmImportChallengeWishes = "confirm_import_challenge_wishes"
 }

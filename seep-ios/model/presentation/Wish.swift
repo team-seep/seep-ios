@@ -56,6 +56,8 @@ struct Wish: Equatable, Hashable {
     var nearbyAlertOn: Bool
     /// 이룬 날 사진 파일 이름. 비어 있으면 없음. 위시 사진(`photoFileName`)과 따로 둔다 (GH-153)
     var finishPhotoFileName: String
+    /// 새해 챌린지에 직접 넣거나 뺀 기록. nil 이면 기간 안에 만들었는지로만 센다 (GH-178 R-11)
+    var challengeMembership: WishChallengeMembership?
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)
@@ -147,6 +149,7 @@ struct Wish: Equatable, Hashable {
         savingPlan: SavingPlan? = nil,
         nearbyAlertOn: Bool = false,
         finishPhotoFileName: String = "",
+        challengeMembership: WishChallengeMembership? = nil,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -182,7 +185,48 @@ struct Wish: Equatable, Hashable {
         self.savingPlan = savingPlan
         self.nearbyAlertOn = nearbyAlertOn
         self.finishPhotoFileName = finishPhotoFileName
+        self.challengeMembership = challengeMembership
         self.createdAt = createdAt
+    }
+}
+
+/// 위시의 새해 챌린지 소속 기록 (GH-178 R-11). 기간 안에 만든 위시는 기록 없이도 들어가고,
+/// 기존 위시를 가져오면 `added`, 챌린지에서 빼면 `removed`를 그 챌린지 id 와 함께 남긴다. 다른 챌린지 id 의 기록은 무시한다
+struct WishChallengeMembership: Hashable {
+    enum State: String {
+        case added
+        case removed
+    }
+
+    let challengeId: String
+    let state: State
+    /// 넣거나 뺀 시각. 가져온 위시는 이 시각에 담은 것으로 센다
+    let changedAt: Date
+
+    /// 저장 값(`wish.challengeId`·`challengeState`·`challengeChangedAt`)에서 읽는다. 비었거나 모르는 값이면 nil
+    init?(storedId: String, storedState: String, changedAt: Date?) {
+        guard !storedId.isEmpty, let state = State(rawValue: storedState), let changedAt else { return nil }
+        self.init(challengeId: storedId, state: state, changedAt: changedAt)
+    }
+
+    init(challengeId: String, state: State, changedAt: Date) {
+        self.challengeId = challengeId
+        self.state = state
+        self.changedAt = changedAt
+    }
+}
+
+extension Wish {
+    /// 이 챌린지에 담긴 시각. 안 담겼으면 nil (GH-178 R-11).
+    /// 직접 넣었으면 넣은 시각, 뺐으면 nil, 기록이 없으면 [from, to) 안에 만든 시각
+    func challengeJoinedAt(challengeId: String, from: Date, to: Date) -> Date? {
+        if let membership = challengeMembership, membership.challengeId == challengeId {
+            switch membership.state {
+            case .added: return membership.changedAt
+            case .removed: return nil
+            }
+        }
+        return createdAt >= from && createdAt < to ? createdAt : nil
     }
 }
 

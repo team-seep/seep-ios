@@ -205,6 +205,9 @@ struct LegacyRealmImporter {
                 nearbyAlertOn: false,
                 // Realm 시절에는 이룬 날 사진이 없었다 (GH-153)
                 finishPhotoFileName: "",
+                challengeId: "",
+                challengeState: "",
+                challengeChangedAt: nil,
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

@@ -55,6 +55,13 @@ protocol WishRepository {
 
     /// 카테고리·완료 여부와 무관하게 `createdAt`이 [from, to) 안인 살아 있는 위시, 먼저 담은 순. 새해 챌린지 진행도용 (GH-166)
     func fetchWishesCreated(from: Date, to: Date) -> [Wish]
+
+    /// 새해 챌린지에 담긴 살아 있는 위시, 먼저 담은 순 (GH-178 R-11). [from, to) 안에 만든 위시(뺀 것 제외) + 가져온 위시.
+    /// 가져온 위시는 가져온 시각에 담은 것으로 센다
+    func fetchChallengeWishes(challengeId: String, from: Date, to: Date) -> [Wish]
+
+    /// 위시들을 새해 챌린지에 넣거나(`added`) 뺀다(`removed`). 한 트랜잭션, 하나라도 실패하면 아무것도 바꾸지 않는다 (GH-178 R-11, R-12)
+    func updateChallengeMembership(wishIds: [String], challengeId: String, state: WishChallengeMembership.State) -> Result<Void, RepositoryError>
     
     /// [from, to) 안에 싶에 다가간 행동(담음·단계 체크·모은 돈·일지·이룸). 이룬 싶 탭 잔디용 (GH-146 R-2)
     func fetchActivities(from: Date, to: Date) -> [WishActivity]
@@ -315,6 +322,28 @@ final class WishRepositoryImpl: WishRepository {
         return wishes
             .filter { $0.createdAt >= from && $0.createdAt < to }
             .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func fetchChallengeWishes(challengeId: String, from: Date, to: Date) -> [Wish] {
+        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) } ?? []
+        return wishes
+            .compactMap { wish in wish.challengeJoinedAt(challengeId: challengeId, from: from, to: to).map { (wish, $0) } }
+            // 같은 때 가져온 위시끼리는 만든 순으로 가른다(정렬이 안정적이지 않아 순서가 흔들리지 않게)
+            .sorted { ($0.1, $0.0.createdAt, $0.0.id) < ($1.1, $1.0.createdAt, $1.0.id) }
+            .map(\.0)
+    }
+
+    func updateChallengeMembership(wishIds: [String], challengeId: String, state: WishChallengeMembership.State) -> Result<Void, RepositoryError> {
+        return write { db, now in
+            for id in wishIds {
+                // updatedAt 이 바뀌어 wish 아웃박스 트리거가 로그인 사용자의 Firestore 위시 문서에도 올린다
+                try WishRecordStore.updateWish(id: id, now: now, in: db) { record in
+                    record.challengeId = challengeId
+                    record.challengeState = state.rawValue
+                    record.challengeChangedAt = now
+                }
+            }
+        }
     }
 
     func fetchAllFinishedWishes() -> [Wish] {

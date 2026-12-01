@@ -26,6 +26,17 @@ struct NewYearChallenge: Equatable {
             self.day = day
         }
 
+        /// 받은 달력의 시간대로 본 그날(그레고리력)
+        init(date: Date, calendar: Calendar) {
+            let components = NewYearChallenge.gregorian(like: calendar).dateComponents([.year, .month, .day], from: date)
+            self.init(year: components.year ?? 0, month: components.month ?? 0, day: components.day ?? 0)
+        }
+
+        /// "yyyy-MM-dd"
+        var text: String {
+            String(format: "%04d-%02d-%02d", year, month, day)
+        }
+
         static func < (lhs: Day, rhs: Day) -> Bool {
             (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
         }
@@ -97,9 +108,10 @@ struct NewYearChallenge: Equatable {
     }
 }
 
-/// 기간 안에 담은 싶과 진행도 (GH-166 R-3, R-10). 카테고리·완료 여부와 상관없이 지워지지 않은 위시를 센다
+/// 챌린지에 담은 싶과 진행도 (GH-166 R-3, R-10). 카테고리·완료 여부와 상관없이 지워지지 않은 위시를 센다.
+/// 기간 안에 만든 위시(챌린지에서 뺀 것 제외) + 기존 위시에서 가져온 위시 (GH-178 R-11)
 struct NewYearChallengeProgress: Equatable {
-    /// 기간 안에 담은 싶, 먼저 담은 순
+    /// 챌린지에 담은 싶, 먼저 담은 순(가져온 위시는 가져온 시각)
     let wishes: [Wish]
     let goal: Int
 
@@ -115,15 +127,15 @@ struct NewYearChallengeProgress: Equatable {
         guard let range = challenge.dateRange(calendar: calendar) else {
             return NewYearChallengeProgress(wishes: [], goal: challenge.goal)
         }
-        let wishes = wishRepository.fetchWishesCreated(from: range.from, to: range.to)
-            .sorted { $0.createdAt < $1.createdAt }
+        let wishes = wishRepository.fetchChallengeWishes(challengeId: challenge.id, from: range.from, to: range.to)
         return NewYearChallengeProgress(wishes: wishes, goal: challenge.goal)
     }
 }
 
-/// 이 기기에서 챌린지 카드를 닫았는지·완료 화면을 봤는지 (서버 저장 절: 기기 전용, 챌린지 id 별)
+/// 이 기기에서 챌린지 카드를 오늘 숨겼는지·완료 화면을 봤는지 (서버 저장 절: 기기 전용, 챌린지 id 별)
 protocol NewYearChallengeStoring: AnyObject {
-    var closedNewYearChallengeIds: [String] { get set }
+    /// 챌린지 id → 홈 카드를 "오늘 하루 보지 않기"로 숨긴 날("yyyy-MM-dd", 기기 시간대) (GH-178 R-8)
+    var hiddenNewYearChallengeDays: [String: String] { get set }
     var completedNewYearChallengeIds: [String] { get set }
 }
 
@@ -135,6 +147,16 @@ extension NewYearChallenge {
         guard let challenge = remoteConfigRepository.fetchNewYearChallenge(),
               challenge.isActive(now: now, calendar: calendar) else { return nil }
         return challenge
+    }
+
+    /// 홈 카드를 오늘 숨겼는지. 숨긴 날이 지나면(기기 시간대 자정) 다시 보인다 (GH-178 R-8)
+    func isCardHiddenToday(store: NewYearChallengeStoring, now: Date, calendar: Calendar) -> Bool {
+        store.hiddenNewYearChallengeDays[id] == Day(date: now, calendar: calendar).text
+    }
+
+    /// 홈 카드를 오늘(기기 시간대) 하루 숨긴다 (GH-178 R-8)
+    func hideCardForToday(store: NewYearChallengeStoring, now: Date, calendar: Calendar) {
+        store.hiddenNewYearChallengeDays[id] = Day(date: now, calendar: calendar).text
     }
 
     /// 목표에 닿았고 이 기기에서 아직 완료 화면을 보지 않았는지. 보여 줄지 판단만 하고 기록은 하지 않는다 (R-11)

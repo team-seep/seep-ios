@@ -89,6 +89,17 @@ struct HomeView: View {
             }
         }
         .background(Color.gray2.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            // 고정 헤더 위 상태 바 영역으로 아래 콘텐츠(챌린지 카드 등)가 비치지 않게 바탕색으로 덮는다 (GH-178 R-16).
+            // 안전 영역 위쪽(상태 바, 아이패드는 열 위 여백)만 덮는다. 스크롤 전에는 바탕과 같은 색이라 보이지 않는다
+            GeometryReader { proxy in
+                Color.gray2
+                    .frame(height: proxy.safeAreaInsets.top)
+                    .offset(y: -proxy.safeAreaInsets.top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private var filterHeader: some View {
@@ -155,6 +166,7 @@ struct HomeView: View {
                 HomeNewYearChallengeCardView(
                     card: card,
                     onTap: { viewModel.send(.tapNewYearChallengeCard) },
+                    onShare: { viewModel.send(.tapNewYearChallengeShare) },
                     onClose: { viewModel.send(.closeNewYearChallengeCard) }
                 )
             }
@@ -230,10 +242,16 @@ private struct HomeViewEvents: ViewModifier {
                 viewModel.send(.syncWidgetChanges)
             }
             .onChange(of: scenePhase) { _, phase in
+                // 다음 날 다시 열면 오늘 숨긴 챌린지 카드가 다시 보이게 다시 계산한다 (GH-178 R-8)
+                if phase == .active { viewModel.send(.calendarDayChanged) }
                 // 앱이 다시 활성화될 때 싶 탭이 보이면 위젯 기록을 반영한다 (GH-48 R-7, R-8)
                 if phase == .active, router.selectedTab == .wish, router.wishPath.isEmpty {
                     viewModel.send(.syncWidgetChanges)
                 }
+            }
+            // 앱이 켜진 채 자정을 넘기면 챌린지 카드를 다시 계산한다 (GH-178 R-8)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                viewModel.send(.calendarDayChanged)
             }
             .onChange(of: router.selectedTab) { _, tab in
                 // 다른 탭에 있다가 싶 탭으로 돌아오면 위젯 기록을 반영한다 (R-16)
@@ -270,7 +288,9 @@ private struct HomeViewEvents: ViewModifier {
                 ShareWishListScreen(presentation: presentation)
             }
             .seepFullScreenCover(item: newYearChallengeCompleteBinding) { presentation in
-                NewYearChallengeCompleteScreen(challenge: presentation.challenge)
+                NewYearChallengeCompleteScreen(challenge: presentation.challenge) {
+                    viewModel.send(.newYearChallengeCompleteEditWishes)
+                }
             }
             .alert(
                 Strings.Home.SleepingWish.Alert.title,

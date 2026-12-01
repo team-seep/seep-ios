@@ -60,6 +60,12 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var nearbyAlertOn: Bool
     /// 이룬 날 사진 파일 이름(`Application Support/WishPhotos/` 안, 위시 사진과 같은 꼴). 비어 있으면 없음 (GH-153, 마이그레이션 v18)
     var finishPhotoFileName: String
+    /// 새해 챌린지 소속 기록의 챌린지 id. 비어 있으면 기록 없음 — 기간 안에 만들었는지로만 센다 (GH-178 R-11, 마이그레이션 v19)
+    var challengeId: String
+    /// `WishChallengeMembership.State` rawValue("added"·"removed"). 비어 있으면 기록 없음
+    var challengeState: String
+    /// 넣거나 뺀 시각
+    var challengeChangedAt: Date?
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -245,6 +251,9 @@ extension WishRecord {
         self.savingPlanAmount = wish.savingPlan?.amount ?? 0
         self.nearbyAlertOn = wish.nearbyAlertOn
         self.finishPhotoFileName = wish.finishPhotoFileName
+        self.challengeId = wish.challengeMembership?.challengeId ?? ""
+        self.challengeState = wish.challengeMembership?.state.rawValue ?? ""
+        self.challengeChangedAt = wish.challengeMembership?.changedAt
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -429,6 +438,11 @@ extension Wish {
             savingPlan: SavingPlan(storedCycle: record.savingPlanCycle, day: record.savingPlanDay, amount: record.savingPlanAmount),
             nearbyAlertOn: record.nearbyAlertOn,
             finishPhotoFileName: record.finishPhotoFileName,
+            challengeMembership: WishChallengeMembership(
+                storedId: record.challengeId,
+                storedState: record.challengeState,
+                changedAt: record.challengeChangedAt
+            ),
             createdAt: record.createdAt
         )
     }
