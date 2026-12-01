@@ -94,8 +94,8 @@ settingGroups:
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: X975A2HM62
   version:
-    MARKETING_VERSION: 2.10.0
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: 2.11.0
+    CURRENT_PROJECT_VERSION: "2"
 
 # 앱·위젯은 운영(seep-ios·widgetExtension)과 개발 전용(seep-ios-dev·widgetExtension-dev) 두 벌이다.
 # 소스·의존·설정은 아래 템플릿 하나를 같이 쓰고, 타깃에는 번들·이름·Firebase 처럼 다른 값만 적는다.
