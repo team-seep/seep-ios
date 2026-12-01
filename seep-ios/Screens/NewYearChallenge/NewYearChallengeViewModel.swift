@@ -18,8 +18,24 @@ extension NewYearChallengeViewModel {
         case tapAddTemplate(id: String)
         /// "직접 적기" (R-9)
         case tapWrite
-        /// "내가 담은 위시"의 위시 → 상세 (GH-178)
+        /// 서브탭 "내가 담은 위시"·"추천 위시" (GH-178 R-13)
+        case selectTab(Tab)
+        /// "내가 담은 위시"의 위시 → 상세. 편집 모드면 고르기/풀기 (GH-178, R-14)
         case tapMyWish(id: String)
+        /// "편집" ↔ "완료" (GH-178 R-14)
+        case tapEdit
+        /// 편집 모드 "전체 선택" — 다 골랐으면 모두 푼다
+        case selectAll
+        /// 편집 모드 "챌린지에서 빼기" — 위시는 남긴다 (R-14)
+        case tapRemoveSelected
+        /// 편집 모드 "삭제" → 확인창 (R-14)
+        case tapDeleteSelected
+        case confirmDeleteSelected
+        case cancelDeleteSelected
+        /// "기존 위시에서 가져오기" (GH-178 R-15)
+        case tapImport
+        /// 가져오기 시트에서 담았다(개수) 또는 그냥 닫았다(nil)
+        case importFinished(count: Int?)
         /// 다 채운 상태의 "공유하기" → 완료·공유 화면 (GH-178 R-10)
         case tapShare
         case completeDismissed
@@ -41,8 +57,25 @@ extension NewYearChallengeViewModel {
         /// 예시를 홈과 같은 목록/그리드로 보여 준다. 화면에 전환 버튼은 없고 홈 설정을 따른다 (검수 피드백, TC-28)
         var viewType: ViewType = .list
         var completePresentation: NewYearChallengeCompletePresentation?
+        /// 지금 보이는 서브탭. 처음 열 때 담은 게 없으면 추천, 있으면 내 위시 (GH-178 R-13)
+        var tab: Tab = .recommended
+        /// "내가 담은 위시" 편집 모드. 고른 위시를 빼거나 지운다 (GH-178 R-14)
+        var isEditing = false
+        var selectedIds: Set<String> = []
+        /// 삭제 확인창에 보일 개수. nil 이면 확인창 없음
+        var deleteConfirmCount: Int?
+        /// "기존 위시에서 가져오기" 시트 (GH-178 R-15)
+        var importPresentation: NewYearChallengeImportPresentation?
 
         var goal: Int { challenge?.goal ?? 0 }
+        /// 빼기·삭제 버튼을 누를 수 있는지
+        var canActOnSelection: Bool { isEditing && !selectedIds.isEmpty }
+    }
+
+    /// 챌린지 화면 서브탭 (GH-178 R-13). rawValue 는 로그 type 값
+    enum Tab: String, CaseIterable, Equatable {
+        case myWishes = "my_wishes"
+        case recommended
     }
 
     struct TemplateRow: Equatable, Identifiable {
@@ -76,6 +109,8 @@ extension NewYearChallengeViewModel {
         case wishDetail(id: String, isFinished: Bool, category: Category)
         /// 예시를 담았다. 토스트를 띄우고 다른 화면(아이패드 목록·사이드바 개수)에 위시가 바뀌었다고 알린다
         case templateAdded(toast: String)
+        /// 빼기·삭제·가져오기로 위시가 바뀌었다. 토스트(있으면)를 띄우고 다른 화면에 알린다 (GH-178 R-14, R-15)
+        case wishesChanged(toast: String?)
         case errorAlert(message: String)
     }
 
@@ -84,6 +119,9 @@ extension NewYearChallengeViewModel {
         let remoteConfigRepository: RemoteConfigRepository
         let store: NewYearChallengeStoring
         let logManager: LogManagerProtocol
+        let notificationManager: NotificationManagerProtocol
+        /// 지운 위시의 사진·링크 캐시·캘린더 기록을 정리한다 (홈·상세 삭제와 같음)
+        let deletionCleanup: (Wish) -> Void
         let now: () -> Date
         let calendar: Calendar
         /// 홈 보기 방식(목록/그리드). 홈에서 바꾸고 돌아와도 맞게 읽을 때마다 묻는다
@@ -94,6 +132,14 @@ extension NewYearChallengeViewModel {
             remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
             store: NewYearChallengeStoring = Preference.shared,
             logManager: LogManagerProtocol = LogManager.shared,
+            notificationManager: NotificationManagerProtocol = NotificationManager.shared,
+            deletionCleanup: @escaping (Wish) -> Void = { wish in
+                WishDeletionCleanup(
+                    preference: .shared,
+                    linkPreviewCache: LinkPreviewCache.shared,
+                    photoStorage: WishPhotoStorageImpl.shared
+                ).run(wish: wish)
+            },
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current,
             viewType: @escaping () -> ViewType = { Preference.shared.viewType }
@@ -102,6 +148,8 @@ extension NewYearChallengeViewModel {
             self.remoteConfigRepository = remoteConfigRepository
             self.store = store
             self.logManager = logManager
+            self.notificationManager = notificationManager
+            self.deletionCleanup = deletionCleanup
             self.now = now
             self.calendar = calendar
             self.viewType = viewType
@@ -111,6 +159,12 @@ extension NewYearChallengeViewModel {
 
 /// 새해 챌린지 완료·공유 풀스크린 (R-11)
 struct NewYearChallengeCompletePresentation: Identifiable, Equatable {
+    let challenge: NewYearChallenge
+    var id: String { challenge.id }
+}
+
+/// "기존 위시에서 가져오기" 시트 (GH-178 R-15)
+struct NewYearChallengeImportPresentation: Identifiable, Equatable {
     let challenge: NewYearChallenge
     var id: String { challenge.id }
 }
@@ -128,6 +182,8 @@ final class NewYearChallengeViewModel {
     private var progress: NewYearChallengeProgress?
     private var isVisible = false
     private var isModalClear = true
+    /// 처음 읽을 때 한 번만 기본 탭을 고른다. 그 뒤엔 사용자가 고른 탭을 지킨다 (R-13)
+    private var hasChosenInitialTab = false
 
     init(dependency: Dependency = Dependency()) {
         self.dependency = dependency
@@ -167,8 +223,18 @@ final class NewYearChallengeViewModel {
             sendClickLog(objectId: .writeChallengeWish, extraParameters: [.category: state.category.rawValue])
             route = .write(state.category)
 
+        case .selectTab(let tab):
+            guard state.tab != tab else { return }
+            sendClickLog(objectId: .newyearChallengeTab, extraParameters: [.type: tab.rawValue])
+            state.tab = tab
+            endEditing()
+
         case .tapMyWish(let id):
             guard let wish = state.myWishes.first(where: { $0.id == id }) else { return }
+            if state.isEditing {
+                toggleSelection(id: id)
+                return
+            }
             sendClickLog(objectId: .challengeMyWish, extraParameters: [.category: wish.category.rawValue])
             route = .wishDetail(id: wish.id, isFinished: wish.isFinished, category: wish.category)
 
@@ -176,6 +242,48 @@ final class NewYearChallengeViewModel {
             guard let challenge = state.challenge, state.isCompleted else { return }
             sendClickLog(objectId: .shareNewyearChallenge)
             state.completePresentation = NewYearChallengeCompletePresentation(challenge: challenge)
+
+        case .tapEdit:
+            if state.isEditing {
+                endEditing()
+            } else {
+                guard !state.myWishes.isEmpty else { return }
+                sendClickLog(objectId: .editChallengeWishes)
+                state.selectedIds = []
+                state.isEditing = true
+            }
+
+        case .selectAll:
+            guard state.isEditing else { return }
+            let all = Set(state.myWishes.map(\.id))
+            state.selectedIds = state.selectedIds == all ? [] : all
+
+        case .tapRemoveSelected:
+            removeSelected()
+
+        case .tapDeleteSelected:
+            guard state.canActOnSelection else { return }
+            state.deleteConfirmCount = state.selectedIds.count
+
+        case .confirmDeleteSelected:
+            state.deleteConfirmCount = nil
+            deleteSelected()
+
+        case .cancelDeleteSelected:
+            state.deleteConfirmCount = nil
+
+        case .tapImport:
+            guard let challenge = state.challenge else { return }
+            sendClickLog(objectId: .importChallengeWishes)
+            endEditing()
+            state.importPresentation = NewYearChallengeImportPresentation(challenge: challenge)
+
+        case .importFinished(let count):
+            state.importPresentation = nil
+            guard let count, count > 0 else { return }
+            state.tab = .myWishes
+            route = .wishesChanged(toast: Strings.Challenge.Newyear.Toast.importedFormat(count))
+            reload()
 
         case .completeDismissed:
             state.completePresentation = nil
@@ -198,6 +306,7 @@ final class NewYearChallengeViewModel {
             state.isCompleted = false
             state.rows = []
             state.myWishes = []
+            endEditing()
             return
         }
         let progress = NewYearChallengeProgress.make(
@@ -211,6 +320,13 @@ final class NewYearChallengeViewModel {
         state.displayCount = progress.displayCount
         state.isCompleted = progress.isCompleted
         state.myWishes = progress.wishes.reversed().map(MyWishRow.init(wish:))
+        if !hasChosenInitialTab {
+            hasChosenInitialTab = true
+            state.tab = state.myWishes.isEmpty ? .recommended : .myWishes
+        }
+        // 다른 곳(상세 등)에서 지운 위시는 고른 목록에서도 뺀다
+        state.selectedIds.formIntersection(state.myWishes.map(\.id))
+        if state.myWishes.isEmpty { endEditing() }
         rebuildRows()
         presentCompletionIfNeeded()
     }
@@ -247,6 +363,55 @@ final class NewYearChallengeViewModel {
         case .success:
             sendClickLog(objectId: .addChallengeTemplate, extraParameters: [.category: template.category.rawValue])
             route = .templateAdded(toast: Strings.Challenge.Newyear.Toast.added)
+            reload()
+        case .failure(let error):
+            route = .errorAlert(message: error.localizedDescription)
+        }
+    }
+
+    private func endEditing() {
+        state.isEditing = false
+        state.selectedIds = []
+        state.deleteConfirmCount = nil
+    }
+
+    private func toggleSelection(id: String) {
+        if state.selectedIds.contains(id) {
+            state.selectedIds.remove(id)
+        } else {
+            state.selectedIds.insert(id)
+        }
+    }
+
+    /// 위시는 남기고 이 챌린지에서만 뺀다. 진행 바가 바로 준다 (R-14)
+    private func removeSelected() {
+        guard state.canActOnSelection, let challenge = state.challenge else { return }
+        let ids = state.myWishes.map(\.id).filter { state.selectedIds.contains($0) }
+        switch dependency.wishRepository.updateChallengeMembership(wishIds: ids, challengeId: challenge.id, state: .removed) {
+        case .success:
+            sendClickLog(objectId: .removeChallengeWishes, extraParameters: [.count: ids.count])
+            endEditing()
+            route = .wishesChanged(toast: Strings.Challenge.Newyear.Toast.removedFormat(ids.count))
+            reload()
+        case .failure(let error):
+            route = .errorAlert(message: error.localizedDescription)
+        }
+    }
+
+    /// 위시 자체를 한 트랜잭션으로 지우고 알림·사진·링크 캐시를 정리한다. 홈 선택 모드 삭제와 같다 (R-14, GH-86 R-4)
+    private func deleteSelected() {
+        guard state.canActOnSelection else { return }
+        let targets = (progress?.wishes ?? []).filter { state.selectedIds.contains($0.id) }
+        guard !targets.isEmpty else { return }
+        switch dependency.wishRepository.deleteWishes(ids: targets.map(\.id)) {
+        case .success:
+            sendClickLog(objectId: .deleteChallengeWishes, extraParameters: [.count: targets.count])
+            for wish in targets {
+                dependency.notificationManager.cancelNotifications(wish: wish)
+                dependency.deletionCleanup(wish)
+            }
+            endEditing()
+            route = .wishesChanged(toast: nil)
             reload()
         case .failure(let error):
             route = .errorAlert(message: error.localizedDescription)

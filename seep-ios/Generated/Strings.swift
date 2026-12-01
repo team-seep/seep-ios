@@ -397,6 +397,10 @@ internal enum Strings {
       internal static var add: String { Strings.tr("Localization", "challenge.newyear.add", fallback: "담기") }
       /// 담았어요
       internal static var added: String { Strings.tr("Localization", "challenge.newyear.added", fallback: "담았어요") }
+      /// 편집
+      internal static var edit: String { Strings.tr("Localization", "challenge.newyear.edit", fallback: "편집") }
+      /// 완료
+      internal static var editDone: String { Strings.tr("Localization", "challenge.newyear.edit_done", fallback: "완료") }
       /// %@까지 · 이 기간에 담은 싶이 채워져요
       internal static func guideFormat(_ p1: Any) -> String {
         return Strings.tr("Localization", "challenge.newyear.guide_format", String(describing: p1), fallback: "%@까지 · 이 기간에 담은 싶이 채워져요")
@@ -420,6 +424,10 @@ internal enum Strings {
       internal static var myWishesEmpty: String { Strings.tr("Localization", "challenge.newyear.my_wishes_empty", fallback: "아직 담은 위시가 없어요") }
       /// 내가 담은 위시
       internal static var myWishesTitle: String { Strings.tr("Localization", "challenge.newyear.my_wishes_title", fallback: "내가 담은 위시") }
+      /// %d개 챌린지에서 빼기
+      internal static func removeFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "challenge.newyear.remove_format", p1, fallback: "%d개 챌린지에서 빼기")
+      }
       /// 이렇게 시작해 봐요
       internal static var templatesTitle: String { Strings.tr("Localization", "challenge.newyear.templates_title", fallback: "이렇게 시작해 봐요") }
       /// 📝 직접 적기
@@ -465,11 +473,25 @@ internal enum Strings {
         /// 공유하기
         internal static var share: String { Strings.tr("Localization", "challenge.newyear.complete.share", fallback: "공유하기") }
       }
+      internal enum Import {
+        /// %d개 담기
+        internal static func confirmFormat(_ p1: Int) -> String {
+          return Strings.tr("Localization", "challenge.newyear.import.confirm_format", p1, fallback: "%d개 담기")
+        }
+        /// 가져올 수 있는 위시가 없어요
+        internal static var empty: String { Strings.tr("Localization", "challenge.newyear.import.empty", fallback: "가져올 수 있는 위시가 없어요") }
+        /// 기존 위시에서 가져오기
+        internal static var title: String { Strings.tr("Localization", "challenge.newyear.import.title", fallback: "기존 위시에서 가져오기") }
+      }
       internal enum ShareCard {
         /// 하고 싶은 것 %d
         internal static func goalFormat(_ p1: Int) -> String {
           return Strings.tr("Localization", "challenge.newyear.share_card.goal_format", p1, fallback: "하고 싶은 것 %d")
         }
+      }
+      internal enum Tab {
+        /// 추천 위시
+        internal static var recommended: String { Strings.tr("Localization", "challenge.newyear.tab.recommended", fallback: "추천 위시") }
       }
       internal enum Template {
         /// 새해 첫 일출 보러 가기
@@ -524,6 +546,14 @@ internal enum Strings {
       internal enum Toast {
         /// 👏 담았어요
         internal static var added: String { Strings.tr("Localization", "challenge.newyear.toast.added", fallback: "👏 담았어요") }
+        /// 👏 %d개를 담았어요
+        internal static func importedFormat(_ p1: Int) -> String {
+          return Strings.tr("Localization", "challenge.newyear.toast.imported_format", p1, fallback: "👏 %d개를 담았어요")
+        }
+        /// %d개를 챌린지에서 뺐어요
+        internal static func removedFormat(_ p1: Int) -> String {
+          return Strings.tr("Localization", "challenge.newyear.toast.removed_format", p1, fallback: "%d개를 챌린지에서 뺐어요")
+        }
       }
     }
   }

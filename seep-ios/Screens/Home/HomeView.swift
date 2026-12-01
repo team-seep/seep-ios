@@ -89,6 +89,17 @@ struct HomeView: View {
             }
         }
         .background(Color.gray2.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            // 고정 헤더 위 상태 바 영역으로 아래 콘텐츠(챌린지 카드 등)가 비치지 않게 바탕색으로 덮는다 (GH-178 R-16).
+            // 안전 영역 위쪽(상태 바, 아이패드는 열 위 여백)만 덮는다. 스크롤 전에는 바탕과 같은 색이라 보이지 않는다
+            GeometryReader { proxy in
+                Color.gray2
+                    .frame(height: proxy.safeAreaInsets.top)
+                    .offset(y: -proxy.safeAreaInsets.top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private var filterHeader: some View {

@@ -362,6 +362,17 @@ final class AppDatabase {
             }
         }
 
+        // GH-178: 새해 챌린지 소속(기존 위시 가져오기·챌린지에서 빼기). 기존 위시는 모두 기록 없음('' · NULL) — 기간 안에 만들었는지로만 센다.
+        // 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거(v7)가
+        // 새 컬럼도 Firestore 위시 문서에 그대로 실어 나른다. firestore.rules 는 필드를 검사하지 않아 바꿀 것이 없다
+        migrator.registerMigration("v19") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "challengeId", .text).notNull().defaults(to: "")
+                table.add(column: "challengeState", .text).notNull().defaults(to: "")
+                table.add(column: "challengeChangedAt", .double)
+            }
+        }
+
         return migrator
     }
 

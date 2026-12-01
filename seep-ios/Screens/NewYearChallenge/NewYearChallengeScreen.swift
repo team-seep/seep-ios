@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 새해 챌린지 화면 (GH-166 R-6 ~ R-10, 내가 담은 위시 GH-178). 싶 탭 스택에 push 되고(아이패드는 상세 열, R-16), 뒤로 버튼은 시스템 바가 그린다
+/// 새해 챌린지 화면 (GH-166 R-6 ~ R-10). 진행 바 아래 서브탭 "내가 담은 위시 n" / "추천 위시" (GH-178 R-13).
+/// 싶 탭 스택에 push 되고(아이패드는 상세 열, R-16), 뒤로 버튼은 시스템 바가 그린다
 struct NewYearChallengeScreen: View {
     @State private var viewModel = NewYearChallengeViewModel()
     @Environment(AppRouter.self) private var router
@@ -15,31 +16,60 @@ struct NewYearChallengeScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let challenge = viewModel.state.challenge {
                     header(challenge: challenge)
-                    // 진행 바에 세어진 내 위시를 예시보다 위에 둔다 (GH-178)
-                    myWishes
-                        .padding(.top, 28)
-                    categoryTabs
-                        .padding(.top, 32)
-                    templates
-                        .padding(.top, 20)
+                    // 내 위시와 추천을 같은 높이의 서브탭으로 나눈다 (GH-178 R-13)
+                    subTabs
+                        .padding(.top, 24)
+                    switch viewModel.state.tab {
+                    case .myWishes:
+                        NewYearChallengeMyWishesTab(viewModel: viewModel)
+                            .padding(.top, 12)
+                    case .recommended:
+                        categoryTabs
+                            .padding(.top, 16)
+                        templates
+                            .padding(.top, 12)
+                    }
                 }
             }
             .padding(.horizontal, horizontalInset)
             .padding(.top, 4)
-            // 하단 CTA 에 가리지 않게
-            .padding(.bottom, 50 + 24 + 24)
+            // 하단 CTA·편집 버튼에 가리지 않게
+            .padding(.bottom, hasBottomBar ? 50 + 24 + 24 : 24)
             .frame(maxWidth: SeepLayout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) {
             if viewModel.state.challenge != nil {
-                SeepCTA(title: Strings.Challenge.Newyear.write) {
-                    viewModel.send(.tapWrite)
+                if viewModel.state.isEditing {
+                    // 홈 선택 모드와 같은 [삭제] · [n개 챌린지에서 빼기] (GH-178 R-14)
+                    SelectionActionButtons(
+                        primaryTitle: Strings.Challenge.Newyear.removeFormat(viewModel.state.selectedIds.count),
+                        isEnabled: viewModel.state.canActOnSelection,
+                        onDelete: { viewModel.send(.tapDeleteSelected) },
+                        onPrimary: { viewModel.send(.tapRemoveSelected) }
+                    )
+                    .padding(.top, 20)
+                    .frame(maxWidth: .infinity)
+                    // 흰 [삭제] 버튼이 아래 흰 카드와 겹쳐 묻히지 않게 바탕색으로 받친다
+                    .background(
+                        LinearGradient(
+                            stops: [.init(color: Color.gray2.opacity(0), location: 0), .init(color: Color.gray2, location: 0.3)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .ignoresSafeArea(edges: .bottom)
+                    )
+                } else if viewModel.state.tab == .recommended {
+                    SeepCTA(title: Strings.Challenge.Newyear.write) {
+                        viewModel.send(.tapWrite)
+                    }
+                    .padding(.bottom, 24)
                 }
-                .padding(.bottom, 24)
             }
         }
+        .sensoryFeedback(.selection, trigger: viewModel.state.selectedIds)
+        .animation(.easeInOut(duration: 0.2), value: viewModel.state.isEditing)
         .background(Color.gray2.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(viewModel.screenName)
@@ -66,6 +96,27 @@ struct NewYearChallengeScreen: View {
                 viewModel.send(.completeDismissed)
             }
         }
+        .seepSheet(item: importBinding, detent: .large) { presentation in
+            NewYearChallengeImportScreen(challenge: presentation.challenge) { count in
+                viewModel.send(.importFinished(count: count))
+            }
+        }
+        .alert(
+            Strings.Home.Select.DeleteAlert.titleFormat(viewModel.state.deleteConfirmCount ?? 0),
+            isPresented: Binding(
+                get: { viewModel.state.deleteConfirmCount != nil },
+                set: { if !$0 { viewModel.send(.cancelDeleteSelected) } }
+            ),
+            actions: {
+                Button(Strings.Home.Select.cancel, role: .cancel) {
+                    viewModel.send(.cancelDeleteSelected)
+                }
+                Button(Strings.Home.Select.DeleteAlert.confirm, role: .destructive) {
+                    viewModel.send(.confirmDeleteSelected)
+                }
+            },
+            message: { Text(Strings.Home.Select.DeleteAlert.message) }
+        )
         .alert(
             errorMessage ?? "",
             isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
@@ -73,6 +124,11 @@ struct NewYearChallengeScreen: View {
                 Button(Strings.Home.ErrorAlert.confirm, role: .cancel) { errorMessage = nil }
             }
         )
+    }
+
+    /// 아래에 떠 있는 버튼(직접 적기·편집 버튼)이 있는지
+    private var hasBottomBar: Bool {
+        viewModel.state.isEditing || viewModel.state.tab == .recommended
     }
 
     /// 시트·작성 화면이 하나도 없는지 (완료 화면을 띄워도 되는지)
@@ -166,44 +222,49 @@ struct NewYearChallengeScreen: View {
         return Text(text)
     }
 
-    // MARK: 내가 담은 위시 (GH-178)
+    // MARK: 서브탭 (GH-178 R-13)
 
-    private var myWishes: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                sectionTitle(Strings.Challenge.Newyear.myWishesTitle)
-                Text(verbatim: "\(viewModel.state.myWishes.count)")
-                    .font(.appleBold(size: 15))
-                    .foregroundStyle(Color.tennisGreen)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .frame(minHeight: 44, alignment: .leading)
-
-            if viewModel.state.myWishes.isEmpty {
-                Text(Strings.Challenge.Newyear.myWishesEmpty)
-                    .font(.appleMedium(size: 14))
-                    .foregroundStyle(Color.gray4)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
-            } else {
-                // 예시와 같이 홈 보기 방식을 따른다 (GH-166 TC-28)
-                switch viewModel.state.viewType {
-                case .list:
-                    ForEach(viewModel.state.myWishes) { wish in
-                        NewYearChallengeMyWishRow(wish: wish) {
-                            viewModel.send(.tapMyWish(id: wish.id))
-                        }
-                    }
-                case .grid:
-                    grid(viewModel.state.myWishes) { wish in
-                        NewYearChallengeMyWishTile(wish: wish) {
-                            viewModel.send(.tapMyWish(id: wish.id))
-                        }
+    private var subTabs: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                subTab(.myWishes) {
+                    HStack(spacing: 4) {
+                        Text(Strings.Challenge.Newyear.myWishesTitle)
+                        Text(verbatim: "\(viewModel.state.myWishes.count)")
+                            .foregroundStyle(Color.tennisGreen)
                     }
                 }
+                subTab(.recommended) {
+                    Text(Strings.Challenge.Newyear.Tab.recommended)
+                }
             }
+            Rectangle()
+                .fill(Color.gray2_5)
+                .frame(height: 1)
         }
+    }
+
+    private func subTab<Label: View>(_ tab: NewYearChallengeViewModel.Tab, @ViewBuilder label: () -> Label) -> some View {
+        let isSelected = viewModel.state.tab == tab
+        return Button {
+            viewModel.send(.selectTab(tab))
+        } label: {
+            label()
+                .font(isSelected ? .appleBold(size: 15) : .appleMedium(size: 15))
+                .foregroundStyle(isSelected ? Color.gray5 : Color.gray4)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(isSelected ? Color.gray5 : Color.clear)
+                        .frame(height: 2)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     private func sectionTitle(_ title: String) -> some View {
@@ -251,7 +312,7 @@ struct NewYearChallengeScreen: View {
         }
     }
 
-    /// 홈 그리드와 같은 열 수·간격 (`HomeGridLayout`). 내 위시와 예시가 같은 폭이라 잰 폭을 같이 쓴다
+    /// 홈 그리드와 같은 열 수·간격 (`HomeGridLayout`)
     private func grid<Item: Identifiable, Tile: View>(_ items: [Item], @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
         LazyVGrid(
             columns: Array(
@@ -306,6 +367,16 @@ struct NewYearChallengeScreen: View {
 
     // MARK: Route
 
+    private var importBinding: Binding<NewYearChallengeImportPresentation?> {
+        Binding(
+            get: { viewModel.state.importPresentation },
+            set: { newValue in
+                // 밀어서 닫았다
+                if newValue == nil, viewModel.state.importPresentation != nil { viewModel.send(.importFinished(count: nil)) }
+            }
+        )
+    }
+
     private var completeBinding: Binding<NewYearChallengeCompletePresentation?> {
         Binding(
             get: { viewModel.state.completePresentation },
@@ -324,6 +395,9 @@ struct NewYearChallengeScreen: View {
             router.openWishFromNewYearChallenge(id: id, isFinished: isFinished, category: category)
         case .templateAdded(let message):
             toastCenter.show(message)
+            router.wishesDidChange()
+        case .wishesChanged(let message):
+            if let message { toastCenter.show(message) }
             router.wishesDidChange()
         case .errorAlert(let message):
             errorMessage = message

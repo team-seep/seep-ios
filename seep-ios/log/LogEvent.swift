@@ -324,4 +324,16 @@ enum LogObjectId: String {
     case nearbyWishMap = "nearby_wish_map"
     /// 새해 챌린지 "내가 담은 위시"의 위시 → 상세 (+category) (GH-178)
     case challengeMyWish = "challenge_my_wish"
+    /// 새해 챌린지 서브탭 "내가 담은 위시"·"추천 위시" (+type=my_wishes/recommended) (GH-178 R-13)
+    case newyearChallengeTab = "newyear_challenge_tab"
+    /// "내가 담은 위시" 탭 "편집" (GH-178 R-14)
+    case editChallengeWishes = "edit_challenge_wishes"
+    /// 편집 모드 "챌린지에서 빼기" (+count) (GH-178 R-14)
+    case removeChallengeWishes = "remove_challenge_wishes"
+    /// 편집 모드 "삭제" 확인 (+count) (GH-178 R-14)
+    case deleteChallengeWishes = "delete_challenge_wishes"
+    /// "기존 위시에서 가져오기" (GH-178 R-15)
+    case importChallengeWishes = "import_challenge_wishes"
+    /// 가져오기 화면 "담기" (+count) (GH-178 R-15)
+    case confirmImportChallengeWishes = "confirm_import_challenge_wishes"
 }

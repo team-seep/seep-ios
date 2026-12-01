@@ -108,9 +108,10 @@ struct NewYearChallenge: Equatable {
     }
 }
 
-/// 기간 안에 담은 싶과 진행도 (GH-166 R-3, R-10). 카테고리·완료 여부와 상관없이 지워지지 않은 위시를 센다
+/// 챌린지에 담은 싶과 진행도 (GH-166 R-3, R-10). 카테고리·완료 여부와 상관없이 지워지지 않은 위시를 센다.
+/// 기간 안에 만든 위시(챌린지에서 뺀 것 제외) + 기존 위시에서 가져온 위시 (GH-178 R-11)
 struct NewYearChallengeProgress: Equatable {
-    /// 기간 안에 담은 싶, 먼저 담은 순
+    /// 챌린지에 담은 싶, 먼저 담은 순(가져온 위시는 가져온 시각)
     let wishes: [Wish]
     let goal: Int
 
@@ -126,8 +127,7 @@ struct NewYearChallengeProgress: Equatable {
         guard let range = challenge.dateRange(calendar: calendar) else {
             return NewYearChallengeProgress(wishes: [], goal: challenge.goal)
         }
-        let wishes = wishRepository.fetchWishesCreated(from: range.from, to: range.to)
-            .sorted { $0.createdAt < $1.createdAt }
+        let wishes = wishRepository.fetchChallengeWishes(challengeId: challenge.id, from: range.from, to: range.to)
         return NewYearChallengeProgress(wishes: wishes, goal: challenge.goal)
     }
 }

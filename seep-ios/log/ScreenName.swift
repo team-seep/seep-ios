@@ -57,6 +57,8 @@ extension ScreenName {
     static let newyearChallenge = ScreenName(rawValue: "newyear_challenge")
     /// 새해 챌린지 완료·공유 화면 (GH-166)
     static let newyearChallengeComplete = ScreenName(rawValue: "newyear_challenge_complete")
+    /// 새해 챌린지 "기존 위시에서 가져오기" 시트 (GH-178 R-15)
+    static let newyearChallengeImport = ScreenName(rawValue: "newyear_challenge_import")
     /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
     static let appStoreEvent = ScreenName(rawValue: "app_store_event")
 }

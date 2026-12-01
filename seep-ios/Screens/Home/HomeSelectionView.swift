@@ -66,38 +66,14 @@ struct HomeSelectionView: View {
         }
     }
 
-    /// [삭제] 폭 110 흰 캡슐 + 빨간 글씨 · [n개 보내기] 나머지 폭 tennis-green. 0개면 둘 다 비활성 (GH-125 R-1, TC-1)
+    /// [삭제] · [n개 보내기]. 0개면 둘 다 비활성 (GH-125 R-1, TC-1)
     private var actionButtons: some View {
-        let count = state.selectedIds.count
-        let isEnabled = state.canActOnSelection
-        return HStack(spacing: 10) {
-            Button {
-                viewModel.send(.tapDeleteSelected)
-            } label: {
-                Text(Strings.Home.Select.delete)
-                    .font(.appleExtraBold(size: 17))
-                    .foregroundStyle(isEnabled ? Color.optionRed : Color.gray3)
-                    .frame(width: 110, height: 50)
-                    .background(Color.gray1, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .disabled(!isEnabled)
-
-            Button {
-                viewModel.send(.tapShareSelected)
-            } label: {
-                Text(Strings.Home.Select.sendFormat(count))
-                    .font(.appleExtraBold(size: 17))
-                    .foregroundStyle(Color.onAccent)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(isEnabled ? Color.tennisGreen : Color.ctaDisabled, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .disabled(!isEnabled)
-        }
-        .padding(.horizontal, HomeLayout.horizontalInset)
-        .padding(.bottom, 12)
-        .frame(maxWidth: HomeLayout.maxContentWidth)
+        SelectionActionButtons(
+            primaryTitle: Strings.Home.Select.sendFormat(state.selectedIds.count),
+            isEnabled: state.canActOnSelection,
+            onDelete: { viewModel.send(.tapDeleteSelected) },
+            onPrimary: { viewModel.send(.tapShareSelected) }
+        )
     }
 
     private func textButton(_ title: String, color: Color, isBold: Bool, action: @escaping () -> Void) -> some View {
@@ -144,30 +120,86 @@ private struct HomeSelectionRow: View {
                 }
             }
             Spacer(minLength: 0)
-            ZStack {
-                if isSelected {
-                    Circle().fill(Color.seepBlue)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(Color.gray1)
-                } else {
-                    Circle().strokeBorder(Color.gray3, lineWidth: 2)
-                }
-            }
-            .frame(width: 26, height: 26)
-            .padding(.trailing, 16)
-            .accessibilityHidden(true)
+            SelectionCheckCircle(isSelected: isSelected)
+                .padding(.trailing, 16)
         }
         .padding(.leading, 14)
         .frame(height: HomeLayout.listRowHeight)
-        .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
-        .overlay {
+        .selectionCard(isSelected: isSelected)
+    }
+}
+
+// MARK: 고르기 모드 공용 모양 — 홈 선택 모드와 새해 챌린지 "내가 담은 위시" 편집·가져오기가 같이 쓴다 (GH-178 R-14, R-15)
+
+/// 줄 오른쪽 선택 표시. 고르면 seep-blue 원 + 체크, 아니면 gray3 테두리 원
+struct SelectionCheckCircle: View {
+    let isSelected: Bool
+
+    var body: some View {
+        ZStack {
             if isSelected {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(Color.seepBlue, lineWidth: 2)
+                Circle().fill(Color.seepBlue)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(Color.gray1)
+            } else {
+                Circle().strokeBorder(Color.gray3, lineWidth: 2)
             }
         }
-        .contentShape(RoundedRectangle(cornerRadius: 12))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .frame(width: 26, height: 26)
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// 고르기 줄 카드: gray1 바탕, 고르면 seep-blue 테두리, 줄 전체가 하나의 버튼으로 읽힌다
+    func selectionCard(isSelected: Bool) -> some View {
+        background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.seepBlue, lineWidth: 2)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// 고르기 모드 아래 버튼: [삭제] 폭 110 흰 캡슐 + 빨간 글씨 · [주 버튼] 나머지 폭 tennis-green. 고른 게 없으면 둘 다 비활성
+struct SelectionActionButtons: View {
+    let primaryTitle: String
+    let isEnabled: Bool
+    let onDelete: () -> Void
+    let onPrimary: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onDelete) {
+                Text(Strings.Home.Select.delete)
+                    .font(.appleExtraBold(size: 17))
+                    .foregroundStyle(isEnabled ? Color.optionRed : Color.gray3)
+                    .frame(width: 110, height: 50)
+                    .background(Color.gray1, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!isEnabled)
+
+            Button(action: onPrimary) {
+                Text(verbatim: primaryTitle)
+                    .font(.appleExtraBold(size: 17))
+                    .foregroundStyle(Color.onAccent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(isEnabled ? Color.tennisGreen : Color.ctaDisabled, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!isEnabled)
+        }
+        .padding(.horizontal, HomeLayout.horizontalInset)
+        .padding(.bottom, 12)
+        .frame(maxWidth: HomeLayout.maxContentWidth)
     }
 }
