@@ -3,12 +3,16 @@ import SwiftUI
 
 /// 작성·수정 문서 (GH-70 W1 "문서에 바로 쓰기").
 /// 상세와 같은 흰 문서에 이모지·제목만 두고, 나머지 칸은 하단 더하기 칩으로 꺼낸다.
-/// 작성은 `WishFormScreen` 안에서, 수정은 상세가 제자리에서 이 뷰로 바꾼다 (R-14)
+/// 작성은 `WishFormScreen` 안에서, 수정은 상세가 제자리에서 이 뷰로 바꾼다 (R-14).
+/// 상단 바(`WishDocumentToolbar`)는 띄운 쪽이 한 곳에서 선언한다 — 상세는 읽기·편집 바를 같은 자리에서 바꾼다 (GH-171)
 struct WishDocumentEditor: View {
     enum Layout {
         static let horizontalInset: CGFloat = 24
         static let blockSpacing: CGFloat = 40
     }
+
+    /// 키보드·확인창이 내려가는 시간. 그 뒤에 띄운 쪽에 끝났다고 알린다 (GH-171)
+    private static let settleDelay: Duration = .milliseconds(350)
 
     let viewModel: WishFormViewModel
     let onFinish: (Wish?) -> Void
@@ -21,6 +25,8 @@ struct WishDocumentEditor: View {
     @State private var isPhotoPickerPresented = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var isRewriteLetterAlertPresented = false
+    /// 끝내기를 시작했다. 내려가길 기다리는 동안 또 와도 한 번만 알린다
+    @State private var isFinishing = false
 
     private var state: WishFormViewModel.State { viewModel.state }
 
@@ -47,7 +53,8 @@ struct WishDocumentEditor: View {
             WishDocumentChipBar(viewModel: viewModel, focus: $focus)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { toolbarItems }
+        // 끝내는 중(키보드·확인창이 내려가길 기다리는 동안)에는 칩·시트를 새로 열지 않게 막는다 (GH-171)
+        .allowsHitTesting(!isFinishing)
         .animation(.easeInOut(duration: 0.2), value: viewModel.visibleBlocks)
         .animation(.easeInOut(duration: 0.3), value: state.isTooltipVisible)
         .onAppear {
@@ -56,6 +63,7 @@ struct WishDocumentEditor: View {
             if !viewModel.isEditing {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(450))
+                    guard !isFinishing else { return }
                     focus = .title
                 }
             }
@@ -112,37 +120,6 @@ struct WishDocumentEditor: View {
         }
     }
 
-    // MARK: 상단 바 (R-10, R-14)
-
-    @ToolbarContentBuilder
-    private var toolbarItems: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button {
-                focus = nil
-                viewModel.send(.tapClose)
-            } label: {
-                if viewModel.isEditing {
-                    Text(Strings.WishDocument.cancel)
-                        .foregroundStyle(Color.gray5)
-                } else {
-                    Image(systemName: "xmark")
-                        .foregroundStyle(Color.gray5)
-                }
-            }
-            .accessibilityLabel(Text(viewModel.isEditing ? Strings.WishDocument.cancel : Strings.WishForm.close))
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            // 제목이 비어 있어도 눌러서 안내를 볼 수 있게 끄지 않고 흐리게만 그린다 (R-10)
-            Button {
-                focus = nil
-                viewModel.send(.tapSave)
-            } label: {
-                Text(viewModel.isEditing ? Strings.WishDocument.done : Strings.WishDocument.save)
-            }
-            .tint(state.saveButtonState == .active ? Color.seepBlue : Color.gray3)
-        }
-    }
-
     // MARK: 머리 (R-2 ~ R-4)
 
     private var head: some View {
@@ -170,7 +147,7 @@ struct WishDocumentEditor: View {
                     focus = nil
                     viewModel.send(.tapDate)
                 } label: {
-                    DocumentDdayLine(line: WishDetailSummary.ddayLine(endDate: deadline))
+                    DocumentDdayLine(line: WishDetailSummary.ddayLine(endDate: deadline, kind: state.deadlineKind))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -313,6 +290,12 @@ struct WishDocumentEditor: View {
                 viewModel.send(.selectEmoji(emoji))
             }
         case .date:
+            WishDeadlineSheet(
+                rows: viewModel.deadlineOptionRows,
+                onSelect: { viewModel.send(.selectDeadlineOption($0)) },
+                onClose: { viewModel.send(.dismissSheet) }
+            )
+        case .datePicker:
             VStack(spacing: 12) {
                 DatePicker(
                     "",
@@ -345,6 +328,8 @@ struct WishDocumentEditor: View {
             PlaceSearchSheet(onSelect: { viewModel.send(.selectPlace($0)) })
         case .letter(let letterViewModel):
             FutureLetterSheet(viewModel: letterViewModel)
+        case .companion(let companionViewModel):
+            CompanionSheet(viewModel: companionViewModel)
         case .hashtag:
             WishHashtagSheet(
                 selection: state.tagSelection,
@@ -373,22 +358,90 @@ struct WishDocumentEditor: View {
             newStepTitle = ""
             isAddStepAlertPresented = true
         case .finish(let wish):
-            onFinish(wish)
+            finish(with: wish)
         case .focus(let field):
             // 칸이 문서에 들어간 다음 커서를 준다
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(100))
+                guard !isFinishing else { return }
                 focus = field
             }
         case .confirmDiscard:
+            focus = nil
             isDiscardDialogPresented = true
         case .photoPicker:
             focus = nil
             isPhotoPickerPresented = true
         case .rewriteLetterAlert:
             isRewriteLetterAlertPresented = true
+        case .dismissKeyboard:
+            focus = nil
         }
         viewModel.send(.routeHandled)
+    }
+
+    /// 키보드·확인창·시트가 다 내려간 뒤에 띄운 쪽에 알린다.
+    /// 내려가는 중에 편집기를 지우면 키보드 높이 여백이 남거나, 떠 있던 창이 닫힌 기록(presentedModalCount)이 빠진다 (GH-171).
+    /// 확인창 버튼 동작은 확인창이 다 내려간 뒤에 불리므로 버리기는 다음 차례로만 미룬다
+    private func finish(with wish: Wish?) {
+        guard !isFinishing else { return }
+        isFinishing = true
+        let isKeyboardOrModalUp = focus != nil || state.sheet != nil || isDiscardDialogPresented
+            || isAddStepAlertPresented || isRewriteLetterAlertPresented || isPhotoPickerPresented
+        focus = nil
+        isDiscardDialogPresented = false
+        isAddStepAlertPresented = false
+        isRewriteLetterAlertPresented = false
+        isPhotoPickerPresented = false
+        if state.sheet != nil { viewModel.send(.dismissSheet) }
+        Task { @MainActor in
+            if isKeyboardOrModalUp {
+                try? await Task.sleep(for: Self.settleDelay)
+            } else {
+                await Task.yield()
+            }
+            onFinish(wish)
+        }
+    }
+}
+
+/// 작성·수정 문서 상단 바 (GH-70 R-10, R-14). 닫기(작성 ✕ / 수정 "취소") · 저장(작성 "저장" / 수정 "완료").
+/// 편집기 밖에서 한 곳에서만 선언한다 — 상세는 읽기 바(`DetailToolbar`)와 같은 자리에서 바꿔 끼운다 (GH-171).
+/// 키보드 내리기는 편집기가 끝내기(`finish`)·버리기 확인·저장 못 함(`dismissKeyboard`) 때 한다
+struct WishDocumentToolbar: ToolbarContent {
+    let isEditing: Bool
+    let isSaveActive: Bool
+    let onClose: () -> Void
+    let onSave: () -> Void
+
+    /// ViewModel 값은 띄운 쪽 body 에서 읽어 넘긴다(관찰이 그 화면에 걸리게)
+    init(viewModel: WishFormViewModel) {
+        isEditing = viewModel.isEditing
+        isSaveActive = viewModel.state.saveButtonState == .active
+        onClose = { viewModel.send(.tapClose) }
+        onSave = { viewModel.send(.tapSave) }
+    }
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(action: onClose) {
+                if isEditing {
+                    Text(Strings.WishDocument.cancel)
+                        .foregroundStyle(Color.gray5)
+                } else {
+                    Image(systemName: "xmark")
+                        .foregroundStyle(Color.gray5)
+                }
+            }
+            .accessibilityLabel(Text(isEditing ? Strings.WishDocument.cancel : Strings.WishForm.close))
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            // 제목이 비어 있어도 눌러서 안내를 볼 수 있게 끄지 않고 흐리게만 그린다 (R-10)
+            Button(action: onSave) {
+                Text(isEditing ? Strings.WishDocument.done : Strings.WishDocument.save)
+            }
+            .tint(isSaveActive ? Color.seepBlue : Color.gray3)
+        }
     }
 }
 

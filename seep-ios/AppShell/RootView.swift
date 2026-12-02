@@ -43,11 +43,16 @@ struct RootView: View {
         .onOpenURL { url in
             log(router.open(url: url))
         }
+        .onReceive(NotificationCenter.default.publisher(for: .remoteConfigDidActivate)) { _ in
+            router.remoteConfigDidActivate()
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
                 appLock.send(.phaseChanged(.active))
                 SyncScheduler.shared.appDidBecomeActive(isLaunch: !hasBecomeActive)
+                // 한 번 울려 사라진 근처 알림을 다시 건다. 앱을 열기 전까지는 같은 곳을 지나도 한 번만 온다 (GH-126 R-5)
+                Task { await NearbyAlertScheduler.shared.rescheduleMissing() }
                 hasBecomeActive = true
             case .inactive:
                 appLock.send(.phaseChanged(.inactive))
@@ -66,6 +71,10 @@ struct RootView: View {
         // 콜드 스타트 잠금은 스플래시 다음, 메인이 뜨는 순간에 덮는다 (GH-46 R-5)
         appLock.send(.mainDidAppear)
         log(router.mainDidAppear())
+        // 적용 알림이 구독 전에 지나갔으면(오프라인에서 바로 실패 등) 여기서 한 번 받는다 (GH-166 R-14)
+        if RemoteConfigActivation.didActivate {
+            router.remoteConfigDidActivate()
+        }
     }
 
     /// 위젯은 GA 를 직접 보내지 못해, 링크로 화면을 옮겼을 때 앱이 클릭 로그를 남긴다 (GH-47, GH-49)

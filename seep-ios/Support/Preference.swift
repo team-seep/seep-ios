@@ -96,6 +96,27 @@ final class Preference {
         }
     }
     
+    /// 홈 새해 챌린지 카드를 "오늘 하루 보지 않기"로 숨긴 날. 챌린지 id → "yyyy-MM-dd"(기기 시간대), 기기 전용 (GH-178 R-8).
+    /// 기간 내내 닫던 GH-166 `closedNewYearChallengeIds`는 더 읽지 않는다 — 이미 닫은 사람도 다음 날부터 다시 보인다
+    var hiddenNewYearChallengeDays: [String: String] {
+        set {
+            instance.set(newValue, forKey: "hiddenNewYearChallengeDays")
+        }
+        get {
+            instance.dictionary(forKey: "hiddenNewYearChallengeDays") as? [String: String] ?? [:]
+        }
+    }
+
+    /// 새해 챌린지 완료 화면을 이미 띄운 챌린지 id (GH-166 R-11). 기기 전용
+    var completedNewYearChallengeIds: [String] {
+        set {
+            instance.set(newValue, forKey: "completedNewYearChallengeIds")
+        }
+        get {
+            instance.stringArray(forKey: "completedNewYearChallengeIds") ?? []
+        }
+    }
+
     /// 축하 시트를 이미 보여준(또는 업데이트 직후 축하 없이 넘긴) 배지 id. 완료 취소로 잠겨도 지우지 않는다 (GH-35 R-7, R-9)
     var celebratedBadgeIds: Set<String> {
         set {

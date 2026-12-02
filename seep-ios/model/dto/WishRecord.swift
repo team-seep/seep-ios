@@ -24,6 +24,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var isSuccess: Bool
     /// 완료 소감 한 줄. 비어 있으면 소감 없음 (GH-25)
     var finishNote: String
+    /// 기대 비교 `FinishFeeling` rawValue. 비어 있으면 기록 없음 (GH-139, 마이그레이션 v13)
+    var finishFeeling: String
     /// 홈 맨 위에 고정한 시각. nil 이면 고정 아님 (GH-33)
     var pinnedAt: Date?
     /// 갖고 싶어요의 상품 링크. 비어 있으면 링크 없음 (GH-29)
@@ -46,6 +48,24 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var previousWishId: String?
     /// "시작했어요"를 누른(또는 단계 체크·저금으로 자동 시작한) 시각. nil 이면 시작 전. 이뤄도 남긴다 (GH-143, 마이그레이션 v12)
     var startedAt: Date?
+    /// 기한 종류. "" · "date" = 날짜, "month" · "year" · "next_year" = 기간이고 `date`가 그 기간의 마지막 날 (GH-118, 마이그레이션 v14)
+    var deadlineKind: String
+    /// 적금 계획 주기. "" 없음 / "weekly" / "monthly" (GH-121, 마이그레이션 v15)
+    var savingPlanCycle: String
+    /// 매주면 요일(`Calendar` weekday 1=일요일 … 7=토요일), 매달이면 날짜(1~31). 계획이 없으면 0
+    var savingPlanDay: Int
+    /// 한 번 넣는 금액(통화의 최소 단위). 0 이면 계획 없음
+    var savingPlanAmount: Int
+    /// "근처에 가면 알려줘요"를 켰는지. 완료·삭제·장소 지우기·카테고리 변경이면 끈다 (GH-126, 마이그레이션 v16)
+    var nearbyAlertOn: Bool
+    /// 이룬 날 사진 파일 이름(`Application Support/WishPhotos/` 안, 위시 사진과 같은 꼴). 비어 있으면 없음 (GH-153, 마이그레이션 v18)
+    var finishPhotoFileName: String
+    /// 새해 챌린지 소속 기록의 챌린지 id. 비어 있으면 기록 없음 — 기간 안에 만들었는지로만 센다 (GH-178 R-11, 마이그레이션 v19)
+    var challengeId: String
+    /// `WishChallengeMembership.State` rawValue("added"·"removed"). 비어 있으면 기록 없음
+    var challengeState: String
+    /// 넣거나 뺀 시각
+    var challengeChangedAt: Date?
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -57,6 +77,7 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
         static let finishDate = Column(CodingKeys.finishDate)
         static let manualOrder = Column(CodingKeys.manualOrder)
         static let previousWishId = Column(CodingKeys.previousWishId)
+        static let nearbyAlertOn = Column(CodingKeys.nearbyAlertOn)
         static let deletedAt = Column(CodingKeys.deletedAt)
     }
 }
@@ -151,6 +172,32 @@ struct WishTagRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Ta
     }
 }
 
+/// `wishCompanion` 테이블 한 줄. 위시에 붙인 함께할 사람 한 명 (GH-122, 마이그레이션 v17).
+/// 태그처럼 동기화 대비로 `wishId`에 FK 를 두지 않고 UNIQUE 도 두지 않는다 — 같은 위시에 같은 사람은 쓰기에서 막는다 (R4).
+/// `personId`는 같은 사람이면 위시가 달라도 같다(R-11). `linkedUid`는 나중에 친구 계정과 이을 자리로, 지금은 늘 nil 이다(R-12)
+struct WishCompanionRecord: Codable, Equatable, FetchableRecord, PersistableRecord, TableRecord {
+    static let databaseTableName = "wishCompanion"
+
+    var id: String
+    var wishId: String
+    var personId: String
+    /// 적은 이름 그대로(앞뒤 공백만 지움)
+    var name: String
+    /// 연결한 친구 계정 uid. 이번 구현은 쓰지도 읽지도 않는다 (R-12)
+    var linkedUid: String?
+    /// 위시 안에서 보여 주는 순서 (TC-1)
+    var order: Int
+    var createdAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+
+    enum Columns {
+        static let wishId = Column(CodingKeys.wishId)
+        static let personId = Column(CodingKeys.personId)
+        static let deletedAt = Column(CodingKeys.deletedAt)
+    }
+}
+
 /// `wishNotification` 테이블 한 줄. id 는 예약한 로컬 알림의 identifier 와 같다 (GH-48)
 struct WishNotificationRecord: Codable, Equatable, FetchableRecord, PersistableRecord, TableRecord {
     static let databaseTableName = "wishNotification"
@@ -184,6 +231,7 @@ extension WishRecord {
         self.hashtag = wish.hashtag
         self.isSuccess = wish.isSuccess
         self.finishNote = wish.finishNote
+        self.finishFeeling = wish.finishFeeling?.rawValue ?? ""
         self.pinnedAt = wish.pinnedAt
         self.link = wish.link
         self.lastCheckedAt = wish.lastCheckedAt
@@ -197,6 +245,15 @@ extension WishRecord {
         self.manualOrder = wish.manualOrder
         self.previousWishId = wish.previousWishId
         self.startedAt = wish.startedAt
+        self.deadlineKind = wish.deadlineKind.rawValue
+        self.savingPlanCycle = wish.savingPlan?.cycle.rawValue ?? ""
+        self.savingPlanDay = wish.savingPlan?.day ?? 0
+        self.savingPlanAmount = wish.savingPlan?.amount ?? 0
+        self.nearbyAlertOn = wish.nearbyAlertOn
+        self.finishPhotoFileName = wish.finishPhotoFileName
+        self.challengeId = wish.challengeMembership?.challengeId ?? ""
+        self.challengeState = wish.challengeMembership?.state.rawValue ?? ""
+        self.challengeChangedAt = wish.challengeMembership?.changedAt
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -251,6 +308,20 @@ extension WishTagRecord {
     }
 }
 
+extension WishCompanionRecord {
+    init(companion: WishCompanion, wishId: String, order: Int, now: Date) {
+        self.id = UUID().uuidString
+        self.wishId = wishId
+        self.personId = companion.personId
+        self.name = companion.name
+        self.linkedUid = nil
+        self.order = order
+        self.createdAt = now
+        self.updatedAt = now
+        self.deletedAt = nil
+    }
+}
+
 extension WishNotificationRecord {
     init(notification: SeepNotification, wishId: String, order: Int, updatedAt: Date) {
         self.id = notification.id
@@ -289,12 +360,29 @@ extension WishTagRecord {
     static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
 }
 
+extension WishCompanionRecord {
+    static func databaseDateEncodingStrategy(for column: String) -> DatabaseDateEncodingStrategy { .timeIntervalSinceReferenceDate }
+    static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
+}
+
 extension WishNotificationRecord {
     static func databaseDateEncodingStrategy(for column: String) -> DatabaseDateEncodingStrategy { .timeIntervalSinceReferenceDate }
     static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
 }
 
 extension Wish {
+    /// 위시 안 사람, 순서대로 한 번씩. 두 기기가 오프라인에서 같은 사람을 같은 위시에 따로 붙이면 줄이 둘이 될 수 있어(UNIQUE 없음, R4)
+    /// 같은 id·같은 이름은 앞 줄만 남긴다 (GH-122 R-11)
+    static func uniqueCompanions(_ records: [WishCompanionRecord]) -> [WishCompanion] {
+        var result: [WishCompanion] = []
+        for record in records.sorted(by: { ($0.order, $0.createdAt, $0.id) < ($1.order, $1.createdAt, $1.id) }) {
+            let key = WishCompanion.matchKey(record.name)
+            guard !result.contains(where: { $0.personId == record.personId || WishCompanion.matchKey($0.name) == key }) else { continue }
+            result.append(WishCompanion(personId: record.personId, name: record.name))
+        }
+        return result
+    }
+
     /// 레코드에서 위시를 만든다. 하위 레코드는 이 위시의 살아 있는 줄(deletedAt == nil)만 넘긴다
     init(
         record: WishRecord,
@@ -302,14 +390,18 @@ extension Wish {
         savings: [WishSavingRecord],
         notifications: [WishNotificationRecord],
         journals: [WishJournalRecord] = [],
-        tags: [WishTagRecord] = []
+        tags: [WishTagRecord] = [],
+        companions: [WishCompanionRecord] = []
     ) {
+        // 기기 달력(Calendar.current)으로 맞춘다. 화면(SoftDeadline 등)도 실제 앱에서는 같은 달력을 쓴다
+        let deadline = Self.deadline(stored: record.deadlineKind, endDate: record.date)
         self.init(
             id: record.id,
             emoji: record.emoji,
             category: Category(rawValue: record.category) ?? .wantToDo,
             title: record.title,
-            endDate: record.date,
+            endDate: deadline.endDate,
+            deadlineKind: deadline.kind,
             finishDate: record.finishDate,
             notifications: notifications
                 .sorted { $0.order < $1.order }
@@ -324,8 +416,10 @@ extension Wish {
             memo: record.memo,
             // 태그는 v9 부터 wishTag 가 원본이다. wish.hashtag 컬럼은 대표 태그를 같이 적어 두기만 한다
             tags: tags.sorted { $0.order < $1.order }.map(\.name),
+            companions: Self.uniqueCompanions(companions),
             isSuccess: record.isSuccess,
             finishNote: record.finishNote,
+            finishFeeling: FinishFeeling(rawValue: record.finishFeeling),
             pinnedAt: record.pinnedAt,
             link: record.link,
             lastCheckedAt: record.lastCheckedAt,
@@ -341,7 +435,24 @@ extension Wish {
             manualOrder: record.manualOrder,
             previousWishId: record.previousWishId,
             startedAt: record.startedAt,
+            savingPlan: SavingPlan(storedCycle: record.savingPlanCycle, day: record.savingPlanDay, amount: record.savingPlanAmount),
+            nearbyAlertOn: record.nearbyAlertOn,
+            finishPhotoFileName: record.finishPhotoFileName,
+            challengeMembership: WishChallengeMembership(
+                storedId: record.challengeId,
+                storedState: record.challengeState,
+                changedAt: record.challengeChangedAt
+            ),
             createdAt: record.createdAt
         )
+    }
+}
+
+extension Wish {
+    /// 기간 기한은 이 기기의 기간 마지막 날로 맞추고, 기간 마지막 날이 아닌 마감은 날짜 기한으로 읽는다 (GH-118 R-11)
+    fileprivate static func deadline(stored: String, endDate: Date?) -> (endDate: Date?, kind: DeadlineKind) {
+        let kind = DeadlineKind(stored: stored)
+        guard kind.isPeriod, let normalized = kind.normalizedEnd(endDate) else { return (endDate, .date) }
+        return (normalized, kind)
     }
 }

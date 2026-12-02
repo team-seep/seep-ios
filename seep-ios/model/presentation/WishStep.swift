@@ -20,6 +20,11 @@ struct WishStep: Equatable, Hashable {
         self.isDone = isDone
         self.order = order
     }
+
+    /// 다음에 할 단계: 체크 안 한 단계 중 order 가 가장 작은 것. 없으면 nil (위젯 GH-48 R-3, 홈 GH-142 R-1)
+    static func next(in steps: [WishStep]) -> WishStep? {
+        steps.filter { !$0.isDone }.min { $0.order < $1.order }
+    }
 }
 
 /// 단계 진행도. 단계가 없으면 표시하지 않으므로 nil 이 된다.

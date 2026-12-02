@@ -86,6 +86,38 @@ final class HomeFeatureTests: HomeFeatureTestCase {
 
     // MARK: GH-25 TC1
 
+    func test_GH153_TC8_지난완료의이룬날사진이름이남은싶을_완료하면_그파일을지운다() {
+        // Given
+        var (wish, finished) = makeFinishNoteWishes()
+        wish.finishPhotoFileName = "finish-note-1-old.jpg"
+        repository.finishWishResult = .success(finished)
+        let sut = makeSut()
+        load(sut, wishes: [wish])
+
+        // When
+        sut.send(.tapFinish(wish))
+
+        // Then
+        XCTAssertEqual(photoStorage.deletedFileNames, ["finish-note-1-old.jpg"])
+    }
+
+    func test_GH153_TC8_목록값이오래돼도_저장된지난이룬날사진파일을지운다() {
+        // Given: 목록은 이름이 없을 때 읽었고, 그 뒤 동기화로 지난 이름이 들어왔다
+        let (wish, finished) = makeFinishNoteWishes()
+        var stored = wish
+        stored.finishPhotoFileName = "finish-note-1-synced.jpg"
+        repository.fetchWishResult = [stored]
+        repository.finishWishResult = .success(finished)
+        let sut = makeSut()
+        load(sut, wishes: [wish])
+
+        // When
+        sut.send(.tapFinish(wish))
+
+        // Then
+        XCTAssertEqual(photoStorage.deletedFileNames, ["finish-note-1-synced.jpg"])
+    }
+
     func test_GH25_TC1_완료체크에성공하면_토스트후_소감시트route가_해당위시로1회전달된다() {
         // Given
         let (wish, finished) = makeFinishNoteWishes()
@@ -733,7 +765,7 @@ final class HomeScreenFeatureTests: HomeFeatureTestCase {
 
         // Then
         XCTAssertTrue(sut.state.isPlaceMapVisible)
-        XCTAssertEqual(router.wishPath, [.placeMap])
+        XCTAssertEqual(router.wishPath, [.placeMap()])
         XCTAssertEqual(events(objectId: "place_map").count, 1)
     }
 

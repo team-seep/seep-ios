@@ -2,7 +2,7 @@ import SwiftUI
 import MapKit
 
 /// "가고 싶은 곳 지도" (GH-31 R-6~R-9, GH-64 TC-38·TC-1001~1002). 위치 권한을 쓰지 않는다 — 현재 위치 표시 없음.
-/// 싶 탭(가고 싶어요)에서 `.placeMap`으로 쌓는다
+/// 싶 탭(가고 싶어요)에서 `.placeMap`으로 쌓는다. 상세 "가는 김에"에서 열면 그 위시 핀에 맞춰 연다 (GH-134 R-6)
 struct PlaceMapScreen: View {
     private enum Layout {
         static let horizontalInset: CGFloat = 20
@@ -14,10 +14,14 @@ struct PlaceMapScreen: View {
 
     @Environment(AppRouter.self) private var router
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var viewModel = PlaceMapScreenViewModel()
+    @State private var viewModel: PlaceMapScreenViewModel
     @State private var position: MapCameraPosition = .automatic
     /// 이미 맞춘 영역 요청. 같은 요청으로 다시 옮기지 않는다
     @State private var appliedFitId: Int?
+
+    init(focusWishId: String? = nil) {
+        _viewModel = State(initialValue: PlaceMapScreenViewModel(config: .init(focusWishId: focusWishId)))
+    }
 
     var body: some View {
         Group {
@@ -49,7 +53,7 @@ struct PlaceMapScreen: View {
             appliedFitId = fit.id
             fitAllPins()
         }
-        .onChange(of: viewModel.state.cameraFocus) { _, focus in
+        .onChange(of: viewModel.state.cameraFocus, initial: true) { _, focus in
             guard let focus, let coordinate = viewModel.state.wishes.first(where: { $0.id == focus.wishId })?.placeCoordinate else { return }
             withAnimation(.easeInOut(duration: 0.4)) {
                 position = .camera(MapCamera(centerCoordinate: coordinate, distance: Layout.focusDistance))
@@ -94,7 +98,7 @@ struct PlaceMapScreen: View {
             .padding(.top, 16)
             Spacer()
             if let wish = viewModel.state.selectedWish {
-                PlaceMapWishCard(wish: wish) {
+                PlaceMapWishCard(wish: wish, ddayStyle: DdayBadgeStyle(wish: wish)) {
                     viewModel.send(.tapCard)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -6,6 +6,8 @@ struct Wish: Equatable, Hashable {
     var category: Category
     var title: String
     var endDate: Date?
+    /// 날짜 기한인지 기간 기한(이번 달 안·올해 안·내년까지)인지. 기간이면 `endDate`가 그 기간의 마지막 날이다 (GH-118 R-1, R-2)
+    var deadlineKind: DeadlineKind
     var finishDate: Date?
     var notifications: [SeepNotification]
     /// 추가한 순서(order) 오름차순
@@ -21,9 +23,13 @@ struct Wish: Equatable, Hashable {
     var memo: String
     /// 붙인 태그, 단 순서대로. 기본 태그는 `HashtagType` rawValue, 직접 입력은 글자 그대로 (GH-136)
     var tags: [String]
+    /// 함께할 사람, 고른 순서대로 (GH-122)
+    var companions: [WishCompanion]
     var isSuccess: Bool
     /// 완료 소감 한 줄. 비어 있으면 소감 없음 (GH-25)
     var finishNote: String
+    /// 이룬 순간 기대와 비교한 결과. nil 이면 기록 없음. 완료를 취소하면 지운다 (GH-139)
+    var finishFeeling: FinishFeeling?
     /// 홈 맨 위에 고정한 시각. nil 이면 고정 아님 (GH-33)
     var pinnedAt: Date?
     /// 상품 링크(http/https). 비어 있으면 링크 없음 (GH-29)
@@ -44,6 +50,14 @@ struct Wish: Equatable, Hashable {
     var previousWishId: String?
     /// "시작했어요" 시각. nil 이면 시작 전, 값이 있고 안 이뤘으면 하는 중. 이뤄도 남는다 (GH-143)
     var startedAt: Date?
+    /// 적금 계획(넣는 주기·한 번 금액). nil 이면 계획 없음 (GH-121)
+    var savingPlan: SavingPlan?
+    /// "근처에 가면 알려줘요"를 켰는지. 장소 300m 안에 들어오면 로컬 알림 한 번 (GH-126)
+    var nearbyAlertOn: Bool
+    /// 이룬 날 사진 파일 이름. 비어 있으면 없음. 위시 사진(`photoFileName`)과 따로 둔다 (GH-153)
+    var finishPhotoFileName: String
+    /// 새해 챌린지에 직접 넣거나 뺀 기록. nil 이면 기간 안에 만들었는지로만 센다 (GH-178 R-11)
+    var challengeMembership: WishChallengeMembership?
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)
@@ -107,6 +121,7 @@ struct Wish: Equatable, Hashable {
         category: Category = .wantToDo,
         title: String = "",
         endDate: Date? = nil,
+        deadlineKind: DeadlineKind = .date,
         finishDate: Date? = nil,
         notifications: [SeepNotification] = [],
         steps: [WishStep] = [],
@@ -117,8 +132,10 @@ struct Wish: Equatable, Hashable {
         memo: String = "",
         hashtag: String = "",
         tags: [String] = [],
+        companions: [WishCompanion] = [],
         isSuccess: Bool = false,
         finishNote: String = "",
+        finishFeeling: FinishFeeling? = nil,
         pinnedAt: Date? = nil,
         link: String = "",
         lastCheckedAt: Date? = nil,
@@ -129,6 +146,10 @@ struct Wish: Equatable, Hashable {
         manualOrder: Double = 0,
         previousWishId: String? = nil,
         startedAt: Date? = nil,
+        savingPlan: SavingPlan? = nil,
+        nearbyAlertOn: Bool = false,
+        finishPhotoFileName: String = "",
+        challengeMembership: WishChallengeMembership? = nil,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -136,6 +157,7 @@ struct Wish: Equatable, Hashable {
         self.category = category
         self.title = title
         self.endDate = endDate
+        self.deadlineKind = deadlineKind
         self.finishDate = finishDate
         self.notifications = notifications
         self.steps = steps
@@ -146,8 +168,10 @@ struct Wish: Equatable, Hashable {
         self.memo = memo
         // 태그 하나만 넘기던 호출(이전·테스트)은 그 태그 하나로 본다
         self.tags = tags.isEmpty && !hashtag.isEmpty ? [hashtag] : tags
+        self.companions = companions
         self.isSuccess = isSuccess
         self.finishNote = finishNote
+        self.finishFeeling = finishFeeling
         self.pinnedAt = pinnedAt
         self.link = link
         self.lastCheckedAt = lastCheckedAt
@@ -158,6 +182,86 @@ struct Wish: Equatable, Hashable {
         self.manualOrder = manualOrder
         self.previousWishId = previousWishId
         self.startedAt = startedAt
+        self.savingPlan = savingPlan
+        self.nearbyAlertOn = nearbyAlertOn
+        self.finishPhotoFileName = finishPhotoFileName
+        self.challengeMembership = challengeMembership
         self.createdAt = createdAt
+    }
+}
+
+/// 위시의 새해 챌린지 소속 기록 (GH-178 R-11). 기간 안에 만든 위시는 기록 없이도 들어가고,
+/// 기존 위시를 가져오면 `added`, 챌린지에서 빼면 `removed`를 그 챌린지 id 와 함께 남긴다. 다른 챌린지 id 의 기록은 무시한다
+struct WishChallengeMembership: Hashable {
+    enum State: String {
+        case added
+        case removed
+    }
+
+    let challengeId: String
+    let state: State
+    /// 넣거나 뺀 시각. 가져온 위시는 이 시각에 담은 것으로 센다
+    let changedAt: Date
+
+    /// 저장 값(`wish.challengeId`·`challengeState`·`challengeChangedAt`)에서 읽는다. 비었거나 모르는 값이면 nil
+    init?(storedId: String, storedState: String, changedAt: Date?) {
+        guard !storedId.isEmpty, let state = State(rawValue: storedState), let changedAt else { return nil }
+        self.init(challengeId: storedId, state: state, changedAt: changedAt)
+    }
+
+    init(challengeId: String, state: State, changedAt: Date) {
+        self.challengeId = challengeId
+        self.state = state
+        self.changedAt = changedAt
+    }
+}
+
+extension Wish {
+    /// 이 챌린지에 담긴 시각. 안 담겼으면 nil (GH-178 R-11).
+    /// 직접 넣었으면 넣은 시각, 뺐으면 nil, 기록이 없으면 [from, to) 안에 만든 시각
+    func challengeJoinedAt(challengeId: String, from: Date, to: Date) -> Date? {
+        if let membership = challengeMembership, membership.challengeId == challengeId {
+            switch membership.state {
+            case .added: return membership.changedAt
+            case .removed: return nil
+            }
+        }
+        return createdAt >= from && createdAt < to ? createdAt : nil
+    }
+}
+
+/// 이룬 순간 "기대했던 것과 비교하면 어땠어요?" 세 칸 (GH-139 R-1). rawValue 가 `wish.finishFeeling` 컬럼·로그 `expectation` 값이다
+enum FinishFeeling: String, CaseIterable {
+    case worse
+    case same
+    case better
+
+    /// 칸·목록에 쓰는 한 줄 문구 ("기대보다 좋았어요")
+    var title: String {
+        switch self {
+        case .worse: return Strings.FinishFeeling.worse
+        case .same: return Strings.FinishFeeling.same
+        case .better: return Strings.FinishFeeling.better
+        }
+    }
+
+    /// 시트 칸 안에서 두 줄로 보이는 문구 ("기대보다\n좋았어요")
+    var buttonTitle: String {
+        switch self {
+        case .worse: return Strings.FinishFeeling.Button.worse
+        case .same: return Strings.FinishFeeling.Button.same
+        case .better: return Strings.FinishFeeling.Button.better
+        }
+    }
+
+    /// 목록·상세 소감 자리 문구: 기대 비교만 / 기대 비교 · “소감” / 소감만(“소감”). 둘 다 없으면 nil (R-8)
+    static func noteText(feeling: FinishFeeling?, note: String) -> String? {
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch (feeling, note.isEmpty) {
+        case (nil, true): return nil
+        case (nil, false): return Strings.Finished.Row.noteFormat(note)
+        case (let feeling?, true): return feeling.title
+        case (let feeling?, false): return Strings.FinishFeeling.withNoteFormat(feeling.title, note)
+        }
     }
 }
