@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "ko",
+  "strings" : {
+    "NSFaceIDUsageDescription" : {
+      "comment" : "공유 확장(GH-130) Face ID 권한 팝업. 앱 잠금이 켜져 있으면 담기 전에 확인한다",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you lock Seep, Face ID is used to confirm it's you before adding to Seep."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seepをロックすると、Seepに追加するときにFace IDで確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "싶을 잠가두면 싶에 담을 때 Face ID로 확인해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定 Seep 后，添加到 Seep 时将使用 Face ID 进行验证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鎖定 Seep 後，加入 Seep 時將使用 Face ID 進行驗證。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

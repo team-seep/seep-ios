@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **싶(seep)** 은 하고 싶은 것·갖고 싶은 것·가고 싶은 곳을 적는 위시리스트 iOS 앱입니다. 데이터는 **로컬 SQLite(GRDB)** 가 기준이고, 로그인하면 Firebase(Auth·Firestore·Storage)로 서버에도 동기화한다(GH-93, 비회원은 로컬만), App Group으로 **위젯**과 데이터를 공유하며, D-day **로컬 알림**을 예약합니다.
 
-- 타깃: `seep-ios`(앱), `widgetExtension`(WidgetKit, SwiftUI), `seep-iosTests`(XCTest), `seep-ios-dev`·`widgetExtension-dev`(개발 전용 앱·위젯 — Xcode Cloud 개발 배포용, 소스는 앞의 둘과 같다)
+- 타깃: `seep-ios`(앱), `widgetExtension`(WidgetKit, SwiftUI), `shareExtension`(공유 시트 "싶에 담기", GH-130), `seep-iosTests`(XCTest), `seep-ios-dev`·`widgetExtension-dev`·`shareExtension-dev`(개발 전용 앱·위젯·공유 확장 — Xcode Cloud 개발 배포용, 소스는 앞의 것과 같다)
 - iOS 18.0+. **SwiftUI + `@Observable` ViewModel**(GH-64에서 전환). UIKit은 `AppDelegate`(Firebase·DB·알림 델리게이트)만. 위젯도 SwiftUI
 - 의존성: Swift Package Manager (GRDB, Firebase, 이전용 Realm) — 나머지(RxSwift·ReactorKit·SnapKit 등)는 GH-64에서 지웠다
 - Git-flow, 메인 개발 브랜치 `develop`, 원격 `team-seep/seep-ios`
@@ -38,6 +38,7 @@ xcodebuild build \
   - 동기화 폴더(넣기만 하면 된다): `seep-ios/DesignSystem`(앱·위젯), `seep-ios/AppShell`(앱), `seep-ios/Screens`(앱), `seep-ios/model/Error`(앱·위젯), `seep-ios/log`(앱), `seep-iosTests/Features`·`seep-iosTests/Log`(테스트).
   - 그 밖의 폴더(`seep-ios/` 아래·`widget/`·`seep-iosTests/`)는 파일을 넣고 `make project`만 하면 그 폴더의 타깃에 들어간다.
   - 위젯과 같이 쓰는 파일(`WishDTO`, `AppLanguage` 등)은 `project.yml`의 `widgetExtension` sources 목록에 경로를 더한다.
+  - 공유 확장(`share-extension/` 진입점 + `seep-ios/Screens/ShareWish/`)이 쓰는 앱 파일은 `project.yml`의 `SeepShare` 템플릿 sources에 경로를 더한다. 확장은 Firebase를 띄우지 않고 App Group DB에 `ShareWishRepository`로 쓰며, 로그는 `PendingLogQueue`에 쌓았다가 앱이 활성화될 때 보낸다.
 - DB는 GRDB 7.11.1(App Group `dev.sqlite`/`default.sqlite`, GH-79). Realm 20.0.6은 GH-79 이전 데이터를 1회 옮기는 데만 남아 있다(`Repository/LegacyRealm/`). CI는 `macos-26` 러너.
 - 서명 없이 빌드할 때 `CODE_SIGNING_ALLOWED=NO`를 쓰지 않는다 — App Group 엔타이틀먼트가 빠져 실행 직후 크래시한다. 대신 `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=`.
 
@@ -69,7 +70,7 @@ xcodebuild build \
 
 상세·예외는 [RULES.md](docs/architecture/RULES.md). 기존 위반은 `.swiftlint-baseline.json`에 동결, **새 위반만** 실패.
 
-- **R1** 화면은 SwiftUI View + `@Observable` ViewModel. `import UIKit`·UIKit 래퍼(`UIViewRepresentable`·`UIHostingController`) 금지 (예외: `AppDelegate.swift`)
+- **R1** 화면은 SwiftUI View + `@Observable` ViewModel. `import UIKit`·UIKit 래퍼(`UIViewRepresentable`·`UIHostingController`) 금지 (예외: `AppDelegate.swift`, 공유 확장 진입점 `share-extension/ShareViewController.swift`)
 - **R2** `*ViewModel.swift`는 `import UIKit`·`import SwiftUI`·`UIApplication.shared` 금지(`Foundation`·`Observation`·필요하면 `Combine`). 의존은 `Dependency`로 주입, protocol 타입
 - **R3** DB 접근(`AppDatabase.writer.read/write`·`db.execute`·이전용 `Realm()`)은 `seep-ios/Repository/`에서만. 위젯도 `WidgetWishRepository`·`WidgetCheckRepository`를 거친다 (예외: AppDelegate)
 - **R4** `model/dto/` 레코드 저장 프로퍼티를 바꾸면 **`Repository/AppDatabase.swift`** `migrator`에 새 마이그레이션 추가. 동기화 대비로 UUID PK, 모든 테이블에 `updatedAt`·`deletedAt`(삭제는 표시만), PK 외 UNIQUE 금지

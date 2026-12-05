@@ -336,4 +336,10 @@ enum LogObjectId: String {
     case importChallengeWishes = "import_challenge_wishes"
     /// 가져오기 화면 "담기" (+count) (GH-178 R-15)
     case confirmImportChallengeWishes = "confirm_import_challenge_wishes"
+    /// 공유 확장 시트가 뜸 (+content_type) (GH-130)
+    case shareSheet = "share_sheet"
+    /// 공유 확장 "담기" 저장 성공 (+category) (GH-130)
+    case shareSave = "share_save"
+    /// 공유 확장 "취소" (GH-130)
+    case shareCancel = "share_cancel"
 }

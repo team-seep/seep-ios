@@ -481,7 +481,7 @@ final class WishRepositoryImpl: WishRepository {
         return write { db, now in
             var wish = wish
             // 새 위시는 정렬과 상관없이 그 카테고리의 맨 위 순서 값을 받는다 (GH-73 R-8)
-            wish.manualOrder = try Self.topManualOrder(category: wish.category.rawValue, in: db)
+            wish.manualOrder = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
             try WishRecordStore.insert(wish, now: now, in: db)
             return try Self.fetchExisting(id: wish.id, in: db)
         }
@@ -490,7 +490,7 @@ final class WishRepositoryImpl: WishRepository {
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
         let checkedAt = now()
         return write { db, now in
-            let newCategoryTop = try Self.topManualOrder(category: wish.category.rawValue, in: db)
+            let newCategoryTop = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
             try WishRecordStore.updateWish(id: wish.id, now: now, in: db) { record in
                 // 카테고리를 바꾸면 새 카테고리의 맨 위로 간다 (GH-73 R-8)
                 if record.category != wish.category.rawValue {
@@ -557,15 +557,6 @@ final class WishRepositoryImpl: WishRepository {
             throw WishRecordStore.StoreError.targetNotFound
         }
         return wish
-    }
-
-    /// 카테고리에서 가장 위(가장 작은 값)보다 1 작은 값
-    private static func topManualOrder(category: String, in db: Database) throws -> Double {
-        let minimum = try WishRecordStore.aliveWishes()
-            .filter(WishRecord.Columns.category == category)
-            .select(min(WishRecord.Columns.manualOrder), as: Double?.self)
-            .fetchOne(db) ?? nil
-        return (minimum ?? 1) - 1
     }
 
     /// 앞뒤 값 사이의 새 값. 사이가 너무 좁거나 순서가 꼬였으면 nil (다시 매겨야 한다)

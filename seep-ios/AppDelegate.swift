@@ -19,6 +19,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         DeviceKind.current = UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
         self.initilizeFirebase()
         self.copyDefaultToAppGroup()
+        // 이 버전 전에 잠금을 켠 사용자도 공유 확장이 잠금을 따르게 App Group 에 한 번 옮겨 둔다 (GH-130 R-8)
+        SharedAppLock.shared.isEnabled = Preference.shared.isAppLockEnabled
         self.setupDatabase()
         self.registerAppIntentDependencies()
         self.requestNotificationAuthorization()
