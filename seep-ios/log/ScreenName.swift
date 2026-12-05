@@ -33,6 +33,8 @@ extension ScreenName {
     static let badgeCollection = ScreenName(rawValue: "badge_collection")
     static let placeSearchBottomSheet = ScreenName(rawValue: "place_search_bottom_sheet")
     static let placeMap = ScreenName(rawValue: "place_map")
+    /// 다녀온 곳 도장첩 (GH-170)
+    static let visitedStamps = ScreenName(rawValue: "visited_stamps")
     static let writeControl = ScreenName(rawValue: "write_control")
     static let checkWidget = ScreenName(rawValue: "check_widget")
     static let lockScreenWidget = ScreenName(rawValue: "lock_screen_widget")
