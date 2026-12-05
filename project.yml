@@ -141,6 +141,8 @@ targetTemplates:
           cp -r "$SRCROOT/seep-ios/resources/firebase/GoogleService-Info-${FIREBASE_ENV}.plist" "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/GoogleService-Info.plist"
     dependencies:
       - target: ${widget_target}
+      # 공유 시트 "싶에 담기" (GH-130)
+      - target: ${share_target}
       - package: Firebase
         product: FirebaseAnalytics
       - package: Firebase
@@ -242,12 +244,90 @@ targetTemplates:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  # 공유 확장 "싶에 담기" (GH-130). Safari·쇼핑·지도 앱의 공유 시트에서 위시를 바로 담는다.
+  # 위젯처럼 App Group 의 같은 GRDB 파일에 쓰고(아웃박스 트리거가 잡아 앱의 다음 동기화 때 서버로 간다), Firebase 는 띄우지 않는다.
+  # 화면(ShareWish*)은 테스트가 앱 모듈에서 돌도록 seep-ios/Screens/ShareWish 에 두고 여기에 파일로 더한다
+  SeepShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: share-extension
+      - path: seep-ios/DesignSystem
+        type: syncedFolder
+      - path: seep-ios/model/Error
+        type: syncedFolder
+      - seep-ios/Generated/Strings.swift
+      - seep-ios/Repository/AppDatabase.swift
+      - seep-ios/Repository/LegacyRealm/LegacyRealmImporter.swift
+      - seep-ios/Repository/LegacyRealm/NotificationDTO.swift
+      - seep-ios/Repository/LegacyRealm/RealmConfiguration.swift
+      - seep-ios/Repository/LegacyRealm/SavingDTO.swift
+      - seep-ios/Repository/LegacyRealm/WishDTO.swift
+      - seep-ios/Repository/LegacyRealm/WishStepDTO.swift
+      - seep-ios/Repository/ShareWishRepository.swift
+      - seep-ios/Repository/WishRecordStore.swift
+      - seep-ios/Screens/ShareWish/SharedContent.swift
+      - seep-ios/Screens/ShareWish/ShareWishView.swift
+      - seep-ios/Screens/ShareWish/ShareWishViewModel.swift
+      - seep-ios/Screens/ShareWish/ShareWishViewModelTypes.swift
+      - seep-ios/Screens/Write/EmojiCatalog.swift
+      - seep-ios/Screens/Write/WishFormLinkPlaceFields.swift
+      - seep-ios/Services/AuthenticationManager.swift
+      - seep-ios/Services/Place/MapPlaceResolver.swift
+      - seep-ios/Services/WishLink/LinkMetadataProvider.swift
+      - seep-ios/Services/WishLink/WishLinkInput.swift
+      - seep-ios/Support/AmountFormatter.swift
+      - seep-ios/Support/AppLanguage.swift
+      - seep-ios/Support/DisplayDate.swift
+      - seep-ios/Support/Extensions/BundleExtensions.swift
+      - seep-ios/Support/Extensions/DateExtensions.swift
+      - seep-ios/Support/PendingLogQueue.swift
+      - seep-ios/Support/SharedAppLock.swift
+      - seep-ios/Support/WidgetCheckStore.swift
+      - seep-ios/log/EventName.swift
+      - seep-ios/log/LogEvent.swift
+      - seep-ios/log/LogManagerProtocol.swift
+      - seep-ios/log/ParameterName.swift
+      - seep-ios/log/ScreenName.swift
+      - seep-ios/model/Category.swift
+      - seep-ios/model/dto/WishRecord.swift
+      - seep-ios/model/presentation/DeadlineKind.swift
+      - seep-ios/model/presentation/SeepNotification.swift
+      - seep-ios/model/presentation/Wish.swift
+      - seep-ios/model/presentation/WishCompanion.swift
+      - seep-ios/model/presentation/WishJournal.swift
+      - seep-ios/model/presentation/WishPlace.swift
+      - seep-ios/model/presentation/WishSaving.swift
+      - seep-ios/model/presentation/WishStep.swift
+      - seep-ios/Resources/Font/AppleSDGothicNeoEB00.ttf
+      - seep-ios/Resources/Localization.xcstrings
+    dependencies:
+      - sdk: SwiftUI.framework
+      - sdk: LinkPresentation.framework
+      - sdk: MapKit.framework
+      - sdk: WidgetKit.framework
+      - package: Realm
+        product: RealmSwift
+        embed: false
+      - package: GRDB
+    settings:
+      groups: [signing, version]
+      base:
+        CODE_SIGN_ENTITLEMENTS: share-extension/shareExtension.entitlements
+        INFOPLIST_FILE: share-extension/Info.plist
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
+        PRODUCT_NAME: $(TARGET_NAME)
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+
 targets:
   # 운영 앱. Debug 는 개발 번들·Dev Firebase(로컬 개발·테스트), Release 는 운영 번들·운영 Firebase(App Store)
   seep-ios:
     templates: [SeepApp]
     templateAttributes:
       widget_target: widgetExtension
+      share_target: shareExtension
     settings:
       configs:
         Debug:
@@ -275,6 +355,19 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.widget
           REALM_NAME: default.realm
 
+  shareExtension:
+    templates: [SeepShare]
+    settings:
+      configs:
+        Debug:
+          DISPLAY_NAME: 싶Dev
+          PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.dev.share
+          REALM_NAME: dev.realm
+        Release:
+          DISPLAY_NAME: 싶
+          PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.share
+          REALM_NAME: default.realm
+
   # 개발 전용 앱 (Xcode Cloud "Dev앱 배포" → TestFlight "싶-개발버전"). 구성과 상관없이 seep-ios 의 Debug 값과 같다.
   # Release 로 아카이브해도(최적화·dSYM) 번들·Firebase·DB·URL 스킴은 개발 앱 것이다.
   # DEV_APP: Release 에서는 DEBUG 가 없어서, `#if DEBUG` 로 개발 앱 값을 고르던 곳은 `DEBUG || DEV_APP` 으로 본다
@@ -282,6 +375,7 @@ targets:
     templates: [SeepApp]
     templateAttributes:
       widget_target: widgetExtension-dev
+      share_target: shareExtension-dev
     settings:
       base:
         DISPLAY_NAME: 싶Dev
@@ -296,6 +390,15 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.dev.widget
+        REALM_NAME: dev.realm
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: ["$(inherited)", DEV_APP]
+
+  shareExtension-dev:
+    templates: [SeepShare]
+    settings:
+      base:
+        DISPLAY_NAME: 싶Dev
+        PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.dev.share
         REALM_NAME: dev.realm
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: ["$(inherited)", DEV_APP]
 
