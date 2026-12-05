@@ -56,4 +56,6 @@ extension ParameterName {
     /// 재이전으로 새로 들어간 위시 수·하위 줄 수 (GH-96 R-7)
     static let restoredWishCount = ParameterName(rawValue: "restored_wish_count")
     static let restoredRowCount = ParameterName(rawValue: "restored_row_count")
+    /// 공유 확장 시트가 받은 것: link / map / text (GH-130)
+    static let contentType = ParameterName(rawValue: "content_type")
 }

@@ -4,7 +4,7 @@ import Foundation
 /// - `widgetFinishedWishIds`: 위젯에서 완료해 앱이 아직 처리(알림 취소·소감 시트)하지 않은 위시 id. 최근 것이 앞 (R-7)
 /// - `widgetDoneWishIds`: 위젯에서 완료해 그날 자정까지 완료 모양으로 남길 줄. id → 완료 시각 (R-4)
 /// - `widgetActionLogs`: 위젯은 GA 를 못 보내 실행 기록만 쌓고 앱이 보낸다 (트래킹 이벤트)
-/// - `widgetMutatedAt`: 위젯이 마지막으로 DB 에 쓴 시각. 앱이 홈을 다시 읽을지 정한다 (R-8)
+/// - `widgetMutatedAt`: 위젯(또는 공유 확장, GH-130)이 마지막으로 DB 에 쓴 시각. 앱이 홈을 다시 읽을지 정한다 (R-8)
 final class WidgetCheckStore {
     enum Action: String, Equatable {
         case checkStep = "check_step"
@@ -95,6 +95,11 @@ final class WidgetCheckStore {
         doneDates[wishId] = nil
         doneWishDates = doneDates
         append(.unfinishWish, at: date)
+    }
+
+    /// 공유 확장이 위시를 담았다. 앱이 다시 활성화되면 홈이 목록을 다시 읽는다 (GH-130 R-7)
+    func recordShareExtensionWrite(at date: Date) {
+        mutatedAt = date
     }
 
     private func append(_ action: Action, at date: Date) {
