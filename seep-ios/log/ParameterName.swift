@@ -56,4 +56,8 @@ extension ParameterName {
     /// 재이전으로 새로 들어간 위시 수·하위 줄 수 (GH-96 R-7)
     static let restoredWishCount = ParameterName(rawValue: "restored_wish_count")
     static let restoredRowCount = ParameterName(rawValue: "restored_row_count")
+    /// "1년 전 오늘" 카드 줄이 몇 년 전에 이룬 싶인지 (GH-131)
+    static let yearsAgo = ParameterName(rawValue: "years_ago")
+    /// 설정 스위치를 바꾼 뒤 값 (GH-131 R-8)
+    static let isOn = ParameterName(rawValue: "is_on")
 }
