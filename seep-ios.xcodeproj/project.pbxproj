@@ -64,6 +64,7 @@
 		271E595E931D6276E52EC70D /* WidgetCheckRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D158944C664BF8E48976F97C /* WidgetCheckRepository.swift */; };
 		27A8742BD64C1C18E6E59EF3 /* MockNearbyAlertCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D86DDC5742DE018EBF8592 /* MockNearbyAlertCenter.swift */; };
 		27F4E89251FDC4946037C52F /* BundleExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4BA960E771F18463936368 /* BundleExtensions.swift */; };
+		2876AF9143D7BFC361F6787F /* OnThisDayNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6EC98F6B0193AEDACB9A69 /* OnThisDayNotification.swift */; };
 		28ADA2887708F65A6389E809 /* WidgetCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEE7B7165AEDD10205CBF10 /* WidgetCopy.swift */; };
 		28D6A0D26E45C0B11512A218 /* SmallRemainWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F773BB5C9218B02C914FC1 /* SmallRemainWidget.swift */; };
 		28FC9BB67E1715C021AF29AA /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 923C1749139FCF8828519AFC /* FirebaseAnalytics */; };
@@ -229,6 +230,7 @@
 		8A72987C010EACFF7051F632 /* MediumVerticalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC10AEAF5C9BFE960838793 /* MediumVerticalEntry.swift */; };
 		8B5BB318B34CD773DD9A8B52 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 74AFD27867913B4467B336CA /* AppIcon.icon */; };
 		8BD2330CAAA33371BED46B36 /* LegacyRealmImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17230930AF41E269BAB38972 /* LegacyRealmImporter.swift */; };
+		8BE6D9ACBAFC81CC71506C94 /* OnThisDayNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6EC98F6B0193AEDACB9A69 /* OnThisDayNotification.swift */; };
 		8BE9AF742410C457B530CA1C /* WishRecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225CF347AB0286BABCA34092 /* WishRecordStore.swift */; };
 		8CEAF6C3BAE1CAAD64E348D3 /* SavingDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322914335939F84230DB7 /* SavingDTO.swift */; };
 		8D88739E7DFB6A66D75E0990 /* SmallRemainEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D731A0378CA2467BF0B365 /* SmallRemainEntry.swift */; };
@@ -314,6 +316,7 @@
 		C37FFDB49D213FDFA74F3BA1 /* YearReviewPeriod.swift in Sources */ = {isa = PBXBuildFile; fileRef = B62CC09F7435DF8F43099421 /* YearReviewPeriod.swift */; };
 		C4493279C22E0AB09F175BE6 /* Icons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 44205927637E7F7B8EA4815A /* Icons.xcassets */; };
 		C4BADF134936A154D84C926B /* Localization.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3C715901586E040B2599D40C /* Localization.xcstrings */; };
+		C51B042951653E291593AECD /* MockOnThisDayNotificationRefreshing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD685910E0F06D9736E3DB0 /* MockOnThisDayNotificationRefreshing.swift */; };
 		C5509E4D1C5C9CFAC6FB5872 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92857D5DEEF16283D9A512E0 /* Category.swift */; };
 		C57E289AA6E415F61669D5D0 /* WishPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = DECAAC748EA45DD07828E4BA /* WishPlace.swift */; };
 		C5866DC7DD3B7F09A0DE7B07 /* SyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1629B29252DA3CBA5C00D0DA /* SyncStore.swift */; };
@@ -366,6 +369,7 @@
 		E2BD1A54B7B46CD6FCDBACAC /* SmallWriteEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D5C3E2A4C475FB539351F8 /* SmallWriteEntryView.swift */; };
 		E3B0072084BB572D258A7ED1 /* LegacyRealmImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17230930AF41E269BAB38972 /* LegacyRealmImporter.swift */; };
 		E44CF3DE2CC3FDA7F3B2876F /* LinkMetadataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACF1186A9BA89800BAB1DAB3 /* LinkMetadataProvider.swift */; };
+		E62323D228019E7DF447042E /* OnThisDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAEE1CF51F527DE9E4C5A342 /* OnThisDay.swift */; };
 		E665E0B39989C549510896F9 /* MediumHorizontalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17EF0E3504E91DE9B59FB20 /* MediumHorizontalWidget.swift */; };
 		E68471DAE57EF81E57F80C23 /* OpenWriteIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B093AFC50FA2060B99FCAE /* OpenWriteIntent.swift */; };
 		E68697057C3F6F48243A3DCC /* Preference.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F36A730695E7311A0D4A03 /* Preference.swift */; };
@@ -398,6 +402,7 @@
 		F79950194B08C0250BBB7828 /* MockPlaceSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97396F9315511D15F0279EC3 /* MockPlaceSearchService.swift */; };
 		F8D752A563AE06AFC60F489C /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 29BFC447FB5337AC62DA9B47 /* FirebaseStorage */; };
 		F937207A7F1D8010C824AA51 /* SeepNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F981AA80218A166D02A985 /* SeepNotification.swift */; };
+		F962B80B2D3857B23E91E190 /* OnThisDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAEE1CF51F527DE9E4C5A342 /* OnThisDay.swift */; };
 		F978FADA5770235BF2A8DE1D /* AppLockPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB07762B73C91697AE0C866D /* AppLockPolicy.swift */; };
 		F98A239F3F4BE2692629EA9F /* SavingDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322914335939F84230DB7 /* SavingDTO.swift */; };
 		FAF96ACE949C3ED83A2978CE /* LegacyRealmImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17230930AF41E269BAB38972 /* LegacyRealmImporter.swift */; };
@@ -596,6 +601,7 @@
 		87F912C2728C986BA08BF279 /* MediumVerticalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediumVerticalWidget.swift; sourceTree = "<group>"; };
 		8B101287A0A70A4A17D0FF3F /* NearbyAlertCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyAlertCenter.swift; sourceTree = "<group>"; };
 		8F0A36C6FC4EB6FC43495644 /* MediumVerticalProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediumVerticalProvider.swift; sourceTree = "<group>"; };
+		8FD685910E0F06D9736E3DB0 /* MockOnThisDayNotificationRefreshing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockOnThisDayNotificationRefreshing.swift; sourceTree = "<group>"; };
 		914D8FCA4DC4464C4E6606F0 /* MockNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockNotificationManager.swift; sourceTree = "<group>"; };
 		92857D5DEEF16283D9A512E0 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
 		9353DE7A16F9A598C8AA9962 /* WishPhotoStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishPhotoStorageTests.swift; sourceTree = "<group>"; };
@@ -654,6 +660,7 @@
 		EA07B5180CAEB9F0A03746E9 /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngine.swift; sourceTree = "<group>"; };
 		EC32FFB39B88B46718974327 /* MediumHorizontalEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediumHorizontalEntry.swift; sourceTree = "<group>"; };
 		EC435558EEAE1A9076A4C93D /* CalendarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarManager.swift; sourceTree = "<group>"; };
+		EC6EC98F6B0193AEDACB9A69 /* OnThisDayNotification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnThisDayNotification.swift; sourceTree = "<group>"; };
 		EFA0C40B903E5B8FB390132E /* DetailSectionBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailSectionBuilderTests.swift; sourceTree = "<group>"; };
 		F17EF0E3504E91DE9B59FB20 /* MediumHorizontalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediumHorizontalWidget.swift; sourceTree = "<group>"; };
 		F2911C3DCC291D17A13CD636 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -661,6 +668,7 @@
 		F36162DDE88EAE967B8A8271 /* RemotePhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemotePhotoStore.swift; sourceTree = "<group>"; };
 		F74EFEC4E1202225C55BDFB2 /* AuthenticationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationManager.swift; sourceTree = "<group>"; };
 		F7A234C7528B33050C19B7F8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		FAEE1CF51F527DE9E4C5A342 /* OnThisDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnThisDay.swift; sourceTree = "<group>"; };
 		FB7E40757F0869218D4E49F6 /* Wish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wish.swift; sourceTree = "<group>"; };
 		FE16BE92778C2CD06B13EFCF /* ChallengeMembershipRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeMembershipRepositoryTests.swift; sourceTree = "<group>"; };
 		FFF81CC7965F9ECDD1A33EC1 /* seep-ios.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "seep-ios.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -907,6 +915,15 @@
 			path = WishLink;
 			sourceTree = "<group>";
 		};
+		3855175D912E6E9E417DDD0C /* OnThisDay */ = {
+			isa = PBXGroup;
+			children = (
+				FAEE1CF51F527DE9E4C5A342 /* OnThisDay.swift */,
+				EC6EC98F6B0193AEDACB9A69 /* OnThisDayNotification.swift */,
+			);
+			path = OnThisDay;
+			sourceTree = "<group>";
+		};
 		3C38E0A6646F6688F8004FE6 /* LegacyRealm */ = {
 			isa = PBXGroup;
 			children = (
@@ -1061,6 +1078,7 @@
 				D6D86DDC5742DE018EBF8592 /* MockNearbyAlertCenter.swift */,
 				11EFD9B6B9DD2CFB27767B95 /* MockNearbyAlertScheduler.swift */,
 				914D8FCA4DC4464C4E6606F0 /* MockNotificationManager.swift */,
+				8FD685910E0F06D9736E3DB0 /* MockOnThisDayNotificationRefreshing.swift */,
 				75A88B7ECAB510E00B18E557 /* MockPhotoTextRecognizer.swift */,
 				97396F9315511D15F0279EC3 /* MockPlaceSearchService.swift */,
 				9AB0818180DC2BE3144AB15F /* MockWishPhotoStorage.swift */,
@@ -1132,6 +1150,7 @@
 				D21240302A090C2B108618B6 /* Account */,
 				23F426FF6F07845CEC7A3B58 /* AppLock */,
 				F9A158DA7250207259F88F66 /* NearbyAlert */,
+				3855175D912E6E9E417DDD0C /* OnThisDay */,
 				C1C9F3E96C99CCE9735A2742 /* PhotoText */,
 				EDC72643E3448F0CADE477C7 /* Place */,
 				2D72111FCA04F6A749729FCF /* WishLink */,
@@ -1663,6 +1682,8 @@
 				B4D5ADAA7C382A2378FF22CD /* NotificationDTO.swift in Sources */,
 				18E54D57889FCB0A48EE4F60 /* NotificationLanguageRefresh.swift in Sources */,
 				1999B3C198FBE6B0B2A795A1 /* NotificationManager.swift in Sources */,
+				E62323D228019E7DF447042E /* OnThisDay.swift in Sources */,
+				8BE6D9ACBAFC81CC71506C94 /* OnThisDayNotification.swift in Sources */,
 				E68471DAE57EF81E57F80C23 /* OpenWriteIntent.swift in Sources */,
 				D5B65309115537EC20F5F501 /* PhotoTextAmountReader.swift in Sources */,
 				0173C5C3F362B6EE22A03317 /* PhotoTextRecognizer.swift in Sources */,
@@ -1828,6 +1849,8 @@
 				DF07FE6082525D2A90E9A4C2 /* NotificationDTO.swift in Sources */,
 				6327ACE285428DB9BD4BEC4C /* NotificationLanguageRefresh.swift in Sources */,
 				2B8293D3936E2DACA9440466 /* NotificationManager.swift in Sources */,
+				F962B80B2D3857B23E91E190 /* OnThisDay.swift in Sources */,
+				2876AF9143D7BFC361F6787F /* OnThisDayNotification.swift in Sources */,
 				4F440098B37B268F16198141 /* OpenWriteIntent.swift in Sources */,
 				66C9532FB9641EF8B7FEB8C3 /* PhotoTextAmountReader.swift in Sources */,
 				87133E5D5FFEB386FC86A003 /* PhotoTextRecognizer.swift in Sources */,
@@ -1906,6 +1929,7 @@
 				27A8742BD64C1C18E6E59EF3 /* MockNearbyAlertCenter.swift in Sources */,
 				E1CE8D6E938C275594043E57 /* MockNearbyAlertScheduler.swift in Sources */,
 				78339DB42073DDBEF6B36A5F /* MockNotificationManager.swift in Sources */,
+				C51B042951653E291593AECD /* MockOnThisDayNotificationRefreshing.swift in Sources */,
 				011B43DB0E1A1B61DC91D78A /* MockPhotoTextRecognizer.swift in Sources */,
 				F79950194B08C0250BBB7828 /* MockPlaceSearchService.swift in Sources */,
 				A2801870EA3CB614E5786282 /* MockWishPhotoStorage.swift in Sources */,

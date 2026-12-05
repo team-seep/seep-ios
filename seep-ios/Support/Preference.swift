@@ -65,6 +65,16 @@ final class Preference {
         }
     }
     
+    /// 설정 "그날의 싶 알림"(GH-131 R-8). 없으면 켬. 알림 받을 기기를 기기마다 정하는 값이라 서버에 올리지 않는다
+    var isOnThisDayNotificationOn: Bool {
+        set {
+            instance.set(newValue, forKey: "isOnThisDayNotificationOn")
+        }
+        get {
+            instance.object(forKey: "isOnThisDayNotificationOn") as? Bool ?? true
+        }
+    }
+
     var reservedDeepLink: String {
         set {
             instance.set(newValue, forKey: "reservedDeepLink")

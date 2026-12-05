@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 이룬 싶 탭 루트 (GH-64 R-17 ~ R-23).
-/// 헤드라인 → 배지 카드 → 기대보다 좋았어요(기록 3개 이상, GH-139) → 싶에 다가간 날(행동이 있을 때, GH-146) → 연말 회고 카드(기간에만)
+/// 헤드라인 → 배지 카드 → 1년 전 오늘 이룬 싶(기념일인 싶이 있을 때, GH-131) → 기대보다 좋았어요(기록 3개 이상, GH-139) → 싶에 다가간 날(행동이 있을 때, GH-146) → 연말 회고 카드(기간에만)
 /// → 카테고리 필터 + 검색 → 월별 완료 목록
 struct FinishedTabRootView: View {
     @Environment(AppRouter.self) private var router
@@ -25,6 +25,15 @@ struct FinishedTabRootView: View {
                             recentBadges: viewModel.state.recentBadges,
                             onTap: { viewModel.send(.tapBadgeCollection) }
                         )
+                        if let onThisDay = viewModel.state.onThisDay {
+                            FinishedOnThisDayCard(
+                                card: onThisDay,
+                                thumbnails: viewModel.thumbnails,
+                                onTapWish: { viewModel.send(.tapOnThisDayWish(id: $0)) },
+                                onNeedThumbnail: { viewModel.send(.loadOnThisDayThumbnail(wishId: $0, maxPixelSize: $1)) }
+                            )
+                            .onAppear { viewModel.send(.onThisDayAppeared) }
+                        }
                         if let summary = viewModel.state.expectationSummary {
                             FinishedExpectationCard(
                                 summary: summary,

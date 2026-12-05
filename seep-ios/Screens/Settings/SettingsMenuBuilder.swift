@@ -4,6 +4,8 @@ import Foundation
 enum SettingsRow: Equatable, Identifiable {
     case appLock(title: String, description: String, isOn: Bool)
     case notification(status: NotificationAuthorization?)
+    /// "그날의 싶 알림" 켬/끔 (GH-131 R-8)
+    case onThisDayNotification(isOn: Bool)
     case viewType(ViewType)
     /// 화면 모드 (GH-85 R-3)
     case appearance(AppAppearance)
@@ -24,6 +26,7 @@ enum SettingsRow: Equatable, Identifiable {
         switch self {
         case .appLock: return "app_lock"
         case .notification: return "notification"
+        case .onThisDayNotification: return "on_this_day_notification"
         case .viewType: return "view_type"
         case .appearance: return "appearance"
         case .startCategory: return "start_category"
@@ -52,6 +55,7 @@ enum SettingsMenuBuilder {
         biometry: AppLockBiometry,
         isAppLockEnabled: Bool,
         notificationStatus: NotificationAuthorization?,
+        isOnThisDayNotificationOn: Bool = true,
         viewType: ViewType,
         appearance: AppAppearance = .system,
         startCategory: Category? = nil,
@@ -76,7 +80,8 @@ enum SettingsMenuBuilder {
                     description: lockDescription(biometry: biometry),
                     isOn: isAppLockEnabled
                 ),
-                .notification(status: notificationStatus)
+                .notification(status: notificationStatus),
+                .onThisDayNotification(isOn: isOnThisDayNotificationOn)
             ]),
             SettingsGroup(title: Strings.Settings.Group.view, rows: [
                 .viewType(viewType),

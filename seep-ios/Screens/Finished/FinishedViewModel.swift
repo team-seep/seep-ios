@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -21,6 +22,12 @@ extension FinishedViewModel {
         case expectationSummaryAppeared
         /// 요약 카드 "모아 보기"/"전체 보기" — 목록을 기대보다 좋았던 싶만으로 거르거나 푼다 (GH-139 R-7)
         case tapExpectationBetterFilter
+        /// "1년 전 오늘" 카드가 화면에 나타남. 노출 로그는 화면당 한 번 (GH-131 TC-10)
+        case onThisDayAppeared
+        /// 카드의 줄을 누름 → 그 위시 상세(이룬 싶) (GH-131 R-4)
+        case tapOnThisDayWish(id: String)
+        /// 카드 줄의 사진 썸네일이 필요함 (GH-131 R-2)
+        case loadOnThisDayThumbnail(wishId: String, maxPixelSize: Int)
         case routeHandled
     }
 
@@ -41,6 +48,8 @@ extension FinishedViewModel {
         var expectationSummary: ExpectationSummary?
         /// "모아 보기"로 기대보다 좋았던 싶만 보는 중. 카테고리 필터와 함께 걸린다 (GH-139 R-7)
         var isBetterFilterOn = false
+        /// 오늘이 기념일인 이룬 싶이 없으면 nil 이고 카드를 숨긴다 (GH-131 R-1)
+        var onThisDay: OnThisDayCard?
 
         var isEmpty: Bool { totalCount == 0 }
         /// 이룬 싶은 있는데 고른 카테고리에만 없을 때 (R-22)
@@ -56,6 +65,7 @@ extension FinishedViewModel {
         let wishRepository: WishRepository
         let remoteConfigRepository: RemoteConfigRepository
         let logManager: LogManagerProtocol
+        let photoStorage: WishPhotoStorage
         let now: () -> Date
         let calendar: Calendar
 
@@ -63,16 +73,28 @@ extension FinishedViewModel {
             wishRepository: WishRepository = WishRepositoryImpl(),
             remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
             logManager: LogManagerProtocol = LogManager.shared,
+            photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
             self.wishRepository = wishRepository
             self.remoteConfigRepository = remoteConfigRepository
             self.logManager = logManager
+            self.photoStorage = photoStorage
             self.now = now
             self.calendar = calendar
         }
     }
+}
+
+/// 이룬 싶 탭 "1년 전 오늘 이룬 싶" 카드 (GH-131 R-1 ~ R-3)
+struct OnThisDayCard: Equatable {
+    /// 최근 해부터 최대 3줄 (R-3)
+    let rows: [OnThisDayEntry]
+    /// 오늘이 기념일인 이룬 싶 전체 수. 2 이상이면 "예전 오늘 이룬 싶 n개"로 묶는다
+    let totalCount: Int
+
+    var isGrouped: Bool { totalCount > 1 }
 }
 
 /// 잔디 칸을 눌러 여는 그날 시트 (GH-146 R-5)
@@ -85,7 +107,7 @@ struct ActivityDay: Equatable, Identifiable {
     var id: Date { date }
 }
 
-/// 이룬 싶 탭 (GH-64 R-17 ~ R-22, GH-146 잔디, GH-139 기대 비교 요약)
+/// 이룬 싶 탭 (GH-64 R-17 ~ R-22, GH-146 잔디, GH-139 기대 비교 요약, GH-131 1년 전 오늘)
 @Observable
 final class FinishedViewModel {
     static let recentBadgeLimit = 5
@@ -93,12 +115,15 @@ final class FinishedViewModel {
     let screenName: ScreenName = .finished
     private(set) var state = State()
     private(set) var route: Route?
+    /// "1년 전 오늘" 카드 줄의 사진 썸네일 (위시 id → 이미지). 이미지는 Equatable 이 아니라 state 밖에 둔다
+    private(set) var thumbnails: [String: CGImage] = [:]
 
     private let dependency: Dependency
     private var finishedWishes: [Wish] = []
     private var activitiesByDay: [Date: [WishActivity]] = [:]
     private var didLogGrassImpression = false
     private var didLogExpectationImpression = false
+    private var didLogOnThisDayImpression = false
 
     init(dependency: Dependency = Dependency()) {
         self.dependency = dependency
@@ -150,6 +175,15 @@ final class FinishedViewModel {
         case .tapExpectationBetterFilter:
             toggleBetterFilter()
 
+        case .onThisDayAppeared:
+            logOnThisDayImpressionOnce()
+
+        case .tapOnThisDayWish(let id):
+            tapOnThisDayWish(id: id)
+
+        case .loadOnThisDayThumbnail(let wishId, let maxPixelSize):
+            loadOnThisDayThumbnail(wishId: wishId, maxPixelSize: maxPixelSize)
+
         case .routeHandled:
             route = nil
         }
@@ -175,6 +209,7 @@ final class FinishedViewModel {
             calendar: dependency.calendar
         )
         reloadGrass()
+        reloadOnThisDay()
         state.expectationSummary = ExpectationSummary.make(finishedWishes: finishedWishes)
         // 카드가 사라지면(완료 취소 등으로 3개 미만) 끌 버튼도 없으니 모아 보기를 푼다
         if state.expectationSummary == nil { state.isBetterFilterOn = false }
@@ -213,6 +248,46 @@ final class FinishedViewModel {
             extraParameters: [.count: activities.count]
         ))
         state.activityDay = ActivityDay(date: day, activities: activities)
+    }
+
+    private func reloadOnThisDay() {
+        let entries = OnThisDay.entries(finishedWishes: finishedWishes, on: dependency.now(), calendar: dependency.calendar)
+        state.onThisDay = entries.isEmpty
+            ? nil
+            : OnThisDayCard(rows: Array(entries.prefix(OnThisDay.cardRowLimit)), totalCount: entries.count)
+    }
+
+    private func logOnThisDayImpressionOnce() {
+        guard let card = state.onThisDay, !didLogOnThisDayImpression else { return }
+        didLogOnThisDayImpression = true
+        dependency.logManager.sendEvent(event: ImpressionEvent(
+            screen: screenName,
+            objectType: .card,
+            objectId: .onThisDayCard,
+            extraParameters: [.count: card.rows.count]
+        ))
+    }
+
+    private func tapOnThisDayWish(id: String) {
+        guard let entry = state.onThisDay?.rows.first(where: { $0.id == id }) else { return }
+        sendClickLog(objectId: .onThisDayWish, extraParameters: [.yearsAgo: entry.yearsAgo])
+        route = .push(.wishDetail(id: id, isFinished: true))
+    }
+
+    /// 이룬 날 사진(GH-153)이 있으면 그것을, 없으면 위시 사진(GH-36)을 쓴다
+    private func loadOnThisDayThumbnail(wishId: String, maxPixelSize: Int) {
+        guard maxPixelSize > 0, thumbnails[wishId] == nil,
+              let wish = state.onThisDay?.rows.first(where: { $0.id == wishId })?.wish,
+              let fileName = Self.thumbnailFileName(of: wish) else { return }
+        dependency.photoStorage.loadThumbnail(fileName: fileName, maxPixelSize: maxPixelSize) { [weak self] image in
+            guard let self, let image else { return }
+            thumbnails[wishId] = image
+        }
+    }
+
+    static func thumbnailFileName(of wish: Wish) -> String? {
+        if !wish.finishPhotoFileName.isEmpty { return wish.finishPhotoFileName }
+        return wish.photoFileName.isEmpty ? nil : wish.photoFileName
     }
 
     private func logExpectationImpressionOnce() {
