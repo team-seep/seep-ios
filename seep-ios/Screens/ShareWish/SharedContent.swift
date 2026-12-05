@@ -46,7 +46,7 @@ struct SharedContent: Equatable {
             .joined(separator: "\n")
         let url = urls.first(where: Self.isWebURL) ?? Self.firstWebURL(in: text)
         let link = url.map { WishLinkInput(text: $0.absoluteString).link ?? $0.absoluteString }
-        let lines = Self.contentLines(of: text, removing: link)
+        let lines = Self.contentLines(of: text)
 
         self.link = link
         self.textTitle = lines.first ?? ""
@@ -86,20 +86,24 @@ struct SharedContent: Equatable {
         return mapHeaderMarkers.contains { lowered.contains($0) }
     }
 
-    /// 링크·빈 줄·머리말을 뺀 글자 줄. "[카카오맵] 성수 작은 책방"처럼 머리말 뒤에 이름이 붙어 오면 이름만 남긴다
-    private static func contentLines(of text: String, removing link: String?) -> [String] {
+    /// 링크·빈 줄·머리말을 뺀 글자 줄. "[카카오맵] 성수 작은 책방"처럼 머리말 뒤에 이름이 붙어 오면 이름만 남긴다.
+    /// 링크는 글자 그대로(퍼센트 인코딩 전 한글 주소 등) 찾아 지우도록 문자열 비교 대신 링크 감지로 지운다
+    private static func contentLines(of text: String) -> [String] {
         text.components(separatedBy: .newlines)
-            .map { line -> String in
-                var line = line
-                if let link { line = line.replacingOccurrences(of: link, with: "") }
-                line = stripBracketHeader(line)
-                return line.trimmingCharacters(in: .whitespaces)
-            }
-            .filter { line in
-                guard !line.isEmpty else { return false }
-                // 글자 안에 남은 다른 링크 줄은 제목·장소로 쓰지 않는다
-                return firstWebURL(in: line).map { $0.absoluteString != line } ?? true
-            }
+            .map { stripBracketHeader(removingWebURLs(from: $0)).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    private static func removingWebURLs(from line: String) -> String {
+        guard !line.isEmpty,
+              let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return line }
+        let matches = detector.matches(in: line, range: NSRange(line.startIndex..., in: line))
+        var result = line
+        for match in matches.reversed() {
+            guard let url = match.url, isWebURL(url), let range = Range(match.range, in: result) else { continue }
+            result.removeSubrange(range)
+        }
+        return result
     }
 
     private static func stripBracketHeader(_ line: String) -> String {

@@ -99,8 +99,6 @@ enum WishRecordStore {
         }
     }
 
-    /// 살아 있는 위시 한 줄을 바꾸고 `updatedAt`을 갱신한다. 없으면(지웠으면) `targetNotFound`
-    @discardableResult
     /// 카테고리에서 가장 위(가장 작은 값)보다 1 작은 "내가 정한 순서" 값. 새 위시는 이 값을 받는다 (GH-73 R-8).
     /// 앱 작성과 공유 확장(GH-130)이 같은 규칙을 쓰도록 여기 둔다
     static func topManualOrder(category: String, in db: Database) throws -> Double {
@@ -111,6 +109,8 @@ enum WishRecordStore {
         return (minimum ?? 1) - 1
     }
 
+    /// 살아 있는 위시 한 줄을 바꾸고 `updatedAt`을 갱신한다. 없으면(지웠으면) `targetNotFound`
+    @discardableResult
     static func updateWish(id: String, now: Date, in db: Database, _ change: (inout WishRecord) -> Void) throws -> WishRecord {
         guard var record = try aliveWishes().filter(WishRecord.Columns.id == id).fetchOne(db) else {
             throw StoreError.targetNotFound

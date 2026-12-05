@@ -8,8 +8,9 @@ struct MapPlaceQuery: Equatable {
     var latitude: Double?
     var longitude: Double?
 
+    /// 이름·주소가 없으면 찾을 말이 없다. 좌표만 있으면(떨군 핀) 메타데이터 제목으로 찾는다
     var isEmpty: Bool {
-        name.isEmpty && address.isEmpty && (latitude == nil || longitude == nil)
+        name.isEmpty && address.isEmpty
     }
 }
 

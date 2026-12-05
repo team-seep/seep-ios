@@ -28,10 +28,12 @@ final class PendingLogQueue {
 
     /// 쌓인 로그를 모두 보내고 비운다. 전송 시각은 앱이 활성화된 시각이라 실제 시각과 다를 수 있다
     func flush(to logManager: LogManagerProtocol) {
-        let events = pendingEvents
-        guard !events.isEmpty else { return }
-        userDefaults.removeObject(forKey: Key.events)
-        events.forEach { logManager.sendEvent(event: $0) }
+        let raw = userDefaults.array(forKey: Key.events) as? [[String: Any]] ?? []
+        guard !raw.isEmpty else { return }
+        // 읽은 만큼만 앞에서 지운다. 그사이 확장이 덧붙인 로그는 다음 활성화 때 보낸다
+        let latest = userDefaults.array(forKey: Key.events) as? [[String: Any]] ?? []
+        userDefaults.set(Array(latest.dropFirst(raw.count)), forKey: Key.events)
+        raw.compactMap(StoredLogEvent.init(plist:)).forEach { logManager.sendEvent(event: $0) }
     }
 }
 

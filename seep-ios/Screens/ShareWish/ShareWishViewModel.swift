@@ -20,6 +20,7 @@ final class ShareWishViewModel {
     private var hasStarted = false
     private var isTitleEdited = false
     private var isMetadataSettled = false
+    private var hasSaved = false
 
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
@@ -43,6 +44,8 @@ final class ShareWishViewModel {
         case .tapSave:
             save()
         case .tapCancel:
+            // 담은 뒤 토스트가 떠 있는 동안에는 취소를 받지 않는다(이미 저장됨)
+            guard !hasSaved else { return }
             sendClickLog(objectId: .shareCancel)
             route = .close
         case .routeHandled:
@@ -57,7 +60,8 @@ final class ShareWishViewModel {
         hasStarted = true
 
         // 싶 데이터에 쓰는 동작이라 앱과 같은 잠금 정책을 따른다. 실패·취소면 담지 않고 닫는다 (R-8)
-        guard dependency.isAppLockEnabled() else {
+        // 잠금을 켠 뒤 기기 암호를 지웠으면 앱처럼 잠그지 않는다 (GH-46 R-11, AppLockOverlayViewModel.isLockAvailable)
+        guard dependency.isAppLockEnabled(), dependency.authenticationManager.canAuthenticate() else {
             start()
             return
         }
@@ -197,6 +201,7 @@ final class ShareWishViewModel {
         // 날짜 없는 위시라 알림을 예약하지 않는다 (R-6)
         switch dependency.repository.addWish(wish) {
         case .success(let saved):
+            hasSaved = true
             sendClickLog(objectId: .shareSave, extraParameters: [.category: saved.category.rawValue])
             route = .complete(toast: Self.savedToast(category: saved.category))
         case .failure:

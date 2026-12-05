@@ -417,4 +417,61 @@ final class ShareWishFeatureTests: ViewModelTestCase {
         XCTAssertEqual(authenticationManager.authenticateCallCount, 0)
         XCTAssertFalse(viewModel.state.isLocked)
     }
+
+    func test_GH130_TC13_잠금을켰지만기기암호가없으면_앱처럼잠그지않고시작한다() {
+        // Given
+        isAppLockEnabled = true
+        authenticationManager.canAuthenticateResult = false
+        let viewModel = makeViewModel(texts: ["주말에 한강 라면"])
+
+        // When
+        viewModel.send(.onAppear)
+
+        // Then
+        XCTAssertEqual(authenticationManager.authenticateCallCount, 0)
+        XCTAssertFalse(viewModel.state.isLocked)
+        XCTAssertNil(viewModel.route)
+        XCTAssertEqual(viewModel.state.title, "주말에 한강 라면")
+    }
+
+    func test_GH130_TC11_담은뒤토스트중에취소를눌러도_취소로그없이_완료로끝난다() {
+        // Given
+        let viewModel = makeViewModel(texts: ["주말에 한강 라면"])
+        viewModel.send(.onAppear)
+        viewModel.send(.tapSave)
+
+        // When
+        viewModel.send(.tapCancel)
+
+        // Then
+        XCTAssertTrue(events(.click, objectId: .shareCancel).isEmpty)
+        XCTAssertEqual(viewModel.route, .complete(toast: "👏 하고 싶어요에 담았어요!"))
+    }
+
+    func test_GH130_TC12_좌표만있는지도링크는_메타데이터제목으로장소를찾는다() throws {
+        // Given
+        let url = try XCTUnwrap(URL(string: "https://maps.apple.com/?ll=37.544,127.055"))
+        metadataProvider.fetchPreviewResult = LinkPreview(link: url.absoluteString, title: "성수 작은 책방", imageData: nil)
+        placeResolver.result = seongsu
+        let viewModel = makeViewModel(urls: [url])
+
+        // When
+        viewModel.send(.onAppear)
+
+        // Then
+        XCTAssertEqual(viewModel.state.category, .wantToGo)
+        XCTAssertEqual(placeResolver.queries.last?.name, "성수 작은 책방")
+        XCTAssertEqual(viewModel.state.place, seongsu)
+        XCTAssertEqual(viewModel.state.title, "성수 작은 책방")
+    }
+
+    func test_GH130_TC3_글자속링크가한글그대로여도_제목에링크가남지않는다() throws {
+        // Given / When
+        let encoded = try XCTUnwrap(URL(string: "https://example.com/%EC%83%81%ED%92%88/123"))
+        let content = SharedContent(urls: [encoded], texts: ["갖고 싶은 가방\nhttps://example.com/상품/123"])
+
+        // Then
+        XCTAssertEqual(content.kind, .link)
+        XCTAssertEqual(content.textTitle, "갖고 싶은 가방")
+    }
 }
