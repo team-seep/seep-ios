@@ -451,6 +451,8 @@ final class WishRepositoryImpl: WishRepository {
             record.nearbyAlertOn = false
             // 이룬 날 사진도 그 완료의 기록이라 같이 지운다 (GH-153 R-9)
             record.finishPhotoFileName = ""
+            // 동기화로 완료와 보낸 기록이 같이 남았던 위시면 보낸 기록도 비운다. 안 비우면 완료 취소가 홈 대신 보내준 싶으로 옮긴다 (GH-132 R-9)
+            record.clearLetGo()
         }
     }
 

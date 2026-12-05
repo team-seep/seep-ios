@@ -221,4 +221,48 @@ final class LetGoRepositoryTests: XCTestCase {
         XCTAssertTrue(sut.fetchLetGoWishes().isEmpty)
         XCTAssertEqual(sut.fetchAllFinishedWishes().map(\.id), ["w1"])
     }
+
+    func test_GH132_TC13_보낸기록과완료가함께있는위시를완료취소하면_보낸기록도비고_홈목록에돌아온다() throws {
+        // Given: 다른 기기에서 각각 이룸·보냄이 동기화돼 둘 다 남은 경우
+        try add("w1")
+        _ = try sut.letGoWish(wishId: "w1", reason: .notNow, note: "다음에").get()
+        var record = try XCTUnwrap(database.snapshot().wishes.first)
+        record.isSuccess = true
+        try database.deleteRecord(record)
+        try database.insertRecord(record)
+
+        // When
+        let restored = try sut.cancelFinish(wishId: "w1").get()
+
+        // Then
+        XCTAssertNil(restored.letGo)
+        XCTAssertFalse(restored.isLetGo)
+        XCTAssertEqual(sut.fetchWishes(category: .wantToDo, sort: .deadlineOrder, isOnlyFinished: false).map(\.id), ["w1"])
+        XCTAssertTrue(sut.fetchLetGoWishes().isEmpty)
+    }
+
+    func test_GH132_TC13_위젯에서완료취소해도_겹쳐남은보낸기록이빈다() throws {
+        // Given
+        try add("w1")
+        _ = try sut.letGoWish(wishId: "w1", reason: nil, note: "").get()
+        var record = try XCTUnwrap(database.snapshot().wishes.first)
+        record.isSuccess = true
+        try database.deleteRecord(record)
+        try database.insertRecord(record)
+        let suiteName = "test.letGo.widgetUnfinish"
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
+        let widget = WidgetCheckRepositoryImpl(
+            database: database,
+            store: WidgetCheckStore(userDefaults: UserDefaults(suiteName: suiteName)),
+            now: { [unowned self] in self.clock }
+        )
+
+        // When
+        let restored = try widget.unfinishWish(wishId: "w1").get()
+
+        // Then
+        XCTAssertNil(restored.letGo)
+        XCTAssertNil(try database.snapshot().wishes.first?.letGoAt)
+    }
 }

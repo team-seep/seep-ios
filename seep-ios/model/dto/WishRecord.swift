@@ -225,6 +225,13 @@ struct WishNotificationRecord: Codable, Equatable, FetchableRecord, PersistableR
 }
 
 extension WishRecord {
+    /// 보낸 기록(시각·이유·한 줄)을 비운다. 다시 꺼내기·완료 취소가 쓴다 (GH-132)
+    mutating func clearLetGo() {
+        letGoAt = nil
+        letGoReason = ""
+        letGoNote = ""
+    }
+
     init(wish: Wish, updatedAt: Date) {
         self.id = wish.id
         self.category = wish.category.rawValue

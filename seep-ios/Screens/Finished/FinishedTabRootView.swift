@@ -328,6 +328,10 @@ private struct FinishedEvents: ViewModifier {
             toastCenter.show(message)
             // 다시 꺼낸 싶이 있는 싶 탭의 그 카테고리로 간다 (GH-132 R-7)
             router.showSavedWish(category: category)
+        case .deleted(let wishId):
+            // 아이패드 상세 열에 지운 위시가 떠 있으면 닫고, 다른 목록도 다시 읽게 한다
+            if router.padSelection?.id == wishId { router.closePadDetail() }
+            router.wishesDidChange()
         case .errorAlert(let message):
             errorMessage = message
         }

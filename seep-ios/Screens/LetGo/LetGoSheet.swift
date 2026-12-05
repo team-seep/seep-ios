@@ -84,7 +84,9 @@ struct LetGoSheet: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
         .onChange(of: viewModel.route) { _, route in
-            if route == .dismiss { dismiss() }
+            guard route == .dismiss else { return }
+            dismiss()
+            viewModel.send(.routeHandled)
         }
         .alert(
             errorMessage ?? "",

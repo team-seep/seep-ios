@@ -173,6 +173,7 @@ final class FinishedLetGoFeatureTests: ViewModelTestCase {
         XCTAssertEqual(repository.deleteWishCalledIds, ["a"])
         XCTAssertEqual(notificationManager.cancelledWishes.map(\.id), ["a"])
         XCTAssertEqual(sut.state.letGoCount, 1)
+        XCTAssertEqual(sut.route, .deleted(wishId: "a"), "아이패드 상세 열에 떠 있으면 닫게 알린다")
     }
 
     // MARK: TC-10

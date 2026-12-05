@@ -39,9 +39,7 @@ extension WishRepositoryImpl {
     func restoreLetGoWish(wishId: String) -> Result<Wish, RepositoryError> {
         return write { db, now in
             try WishRecordStore.updateWish(id: wishId, now: now, in: db) { record in
-                record.letGoAt = nil
-                record.letGoReason = ""
-                record.letGoNote = ""
+                record.clearLetGo()
                 // 다시 꺼낸 싶이 잠든 위시 카드에 바로 다시 뜨지 않게 점검한 것으로 본다 (R-7)
                 record.lastCheckedAt = now
             }

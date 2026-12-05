@@ -70,6 +70,8 @@ extension FinishedViewModel {
         case yearReview(year: Int)
         /// 다시 꺼냈다: 토스트를 띄우고 싶 탭의 그 카테고리로 간다 (GH-132 R-7)
         case restored(toast: String, category: Category)
+        /// 보내준 싶을 완전히 지웠다: 아이패드 상세 열에 그 위시가 떠 있으면 닫는다
+        case deleted(wishId: String)
         case errorAlert(String)
     }
 
@@ -340,6 +342,7 @@ final class FinishedViewModel {
             photoStorage: dependency.photoStorage
         ).run(wish: wish)
         reloadLetGo()
+        route = .deleted(wishId: wish.id)
     }
 
     private func sendClickLog(objectId: LogObjectId, extraParameters: [ParameterName: Any]? = nil) {

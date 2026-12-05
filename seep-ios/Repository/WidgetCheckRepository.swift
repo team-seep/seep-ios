@@ -104,6 +104,8 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 // 이룬 날 사진 이름도 지운다 (GH-153 R-9). 위젯은 앱 컨테이너의 파일을 못 지워 파일은 위시를 지울 때
                 // `deletePhotos(wishId:)`가 정리하고, 서버 사본은 이름이 바뀌어 Cloud Function 이 지운다
                 record.finishPhotoFileName = ""
+                // 앱의 완료 취소와 같이 겹쳐 남은 보낸 기록을 비운다 (GH-132 R-9)
+                record.clearLetGo()
             }
         }
         if case .success = result {
