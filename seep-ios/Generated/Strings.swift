@@ -1345,6 +1345,34 @@ internal enum Strings {
       /// 가고
       internal static var wantToGo: String { Strings.tr("Localization", "finished.filter.want_to_go", fallback: "가고") }
     }
+    internal enum OnThisDay {
+      /// 예전 오늘
+      internal static var groupHighlight: String { Strings.tr("Localization", "finished.on_this_day.group_highlight", fallback: "예전 오늘") }
+      /// 예전 오늘 이룬 싶 %lld개
+      internal static func groupTitleFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.on_this_day.group_title_format", p1, fallback: "예전 오늘 이룬 싶 %lld개")
+      }
+      /// “%@”
+      internal static func noteFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "finished.on_this_day.note_format", String(describing: p1), fallback: "“%@”")
+      }
+      /// %1$@ · %2$@
+      internal static func rowDetailFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "finished.on_this_day.row_detail_format", String(describing: p1), String(describing: p2), fallback: "%1$@ · %2$@")
+      }
+      /// %lld년 전 오늘
+      internal static func singleHighlightFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.on_this_day.single_highlight_format", p1, fallback: "%lld년 전 오늘")
+      }
+      /// %lld년 전 오늘 이룬 싶
+      internal static func singleTitleFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.on_this_day.single_title_format", p1, fallback: "%lld년 전 오늘 이룬 싶")
+      }
+      /// %lld년 전
+      internal static func yearsAgoFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.on_this_day.years_ago_format", p1, fallback: "%lld년 전")
+      }
+    }
     internal enum Row {
       /// %d일 이룸
       internal static func dayFormat(_ p1: Int) -> String {
@@ -1795,6 +1823,26 @@ internal enum Strings {
     /// 🔕 이미 설정된 알림입니다.
     internal static var duplicate: String { Strings.tr("Localization", "notification_editor.duplicate", fallback: "🔕 이미 설정된 알림입니다.") }
   }
+  internal enum OnThisDay {
+    internal enum Notification {
+      /// '%@' 이룬 날이에요. 그날을 다시 볼까요?
+      internal static func bodyFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "on_this_day.notification.body_format", String(describing: p1), fallback: "'%@' 이룬 날이에요. 그날을 다시 볼까요?")
+      }
+      /// '%1$@' 외 %2$lld개를 이룬 날이에요. 그날을 다시 볼까요?
+      internal static func bodyGroupFormat(_ p1: Any, _ p2: Int) -> String {
+        return Strings.tr("Localization", "on_this_day.notification.body_group_format", String(describing: p1), p2, fallback: "'%1$@' 외 %2$lld개를 이룬 날이에요. 그날을 다시 볼까요?")
+      }
+      /// '%@' 이룬 날이에요. 그날 남긴 한 줄을 다시 볼까요?
+      internal static func bodyNoteFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "on_this_day.notification.body_note_format", String(describing: p1), fallback: "'%@' 이룬 날이에요. 그날 남긴 한 줄을 다시 볼까요?")
+      }
+      /// %lld년 전 오늘
+      internal static func titleFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "on_this_day.notification.title_format", p1, fallback: "%lld년 전 오늘")
+      }
+    }
+  }
   internal enum Pad {
     internal enum Detail {
       /// 목록에서 싶을 골라 보세요
@@ -1923,6 +1971,12 @@ internal enum Strings {
       internal static var on: String { Strings.tr("Localization", "settings.notification.on", fallback: "켜짐") }
       /// D-day 알림
       internal static var title: String { Strings.tr("Localization", "settings.notification.title", fallback: "D-day 알림") }
+    }
+    internal enum OnThisDay {
+      /// 이룬 날이 돌아오면 오전 10시에 알려드려요
+      internal static var description: String { Strings.tr("Localization", "settings.on_this_day.description", fallback: "이룬 날이 돌아오면 오전 10시에 알려드려요") }
+      /// 그날의 싶 알림
+      internal static var title: String { Strings.tr("Localization", "settings.on_this_day.title", fallback: "그날의 싶 알림") }
     }
     internal enum StartCategory {
       /// 앱을 열면 처음 보일 탭이에요

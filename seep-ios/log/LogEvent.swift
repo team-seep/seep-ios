@@ -199,6 +199,13 @@ enum LogObjectId: String {
     /// 이룬 싶 탭 "기대보다 좋았어요" 요약 카드 노출 · "모아 보기" (GH-139)
     case expectationSummary = "expectation_summary"
     case expectationBetterFilter = "expectation_better_filter"
+    /// 이룬 싶 탭 "1년 전 오늘 이룬 싶" 카드 노출(+count) · 줄(+years_ago) (GH-131)
+    case onThisDayCard = "on_this_day_card"
+    case onThisDayWish = "on_this_day_wish"
+    /// 설정 "그날의 싶 알림" 스위치 (+is_on) (GH-131 R-8)
+    case onThisDayNotificationSetting = "on_this_day_notification_setting"
+    /// "n년 전 오늘" 알림을 눌러 상세가 열림 (GH-131)
+    case onThisDayNotification = "on_this_day_notification"
     case notificationSetting = "notification_setting"
     case viewTypeSetting = "view_type_setting"
     /// 설정 "화면 모드"에서 고름 (+type) (GH-85)

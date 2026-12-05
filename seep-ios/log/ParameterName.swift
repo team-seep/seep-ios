@@ -58,4 +58,8 @@ extension ParameterName {
     static let restoredRowCount = ParameterName(rawValue: "restored_row_count")
     /// 공유 확장 시트가 받은 것: link / map / text (GH-130)
     static let contentType = ParameterName(rawValue: "content_type")
+    /// "1년 전 오늘" 카드 줄이 몇 년 전에 이룬 싶인지 (GH-131)
+    static let yearsAgo = ParameterName(rawValue: "years_ago")
+    /// 설정 스위치를 바꾼 뒤 값 (GH-131 R-8)
+    static let isOn = ParameterName(rawValue: "is_on")
 }

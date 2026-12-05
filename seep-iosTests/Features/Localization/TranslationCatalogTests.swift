@@ -18,7 +18,9 @@ final class TranslationCatalogTests: XCTestCase {
         ("finished.activity_grass.day_count_format", ["finished.activity_grass.year_format"]),
         ("home.finish_note.feeling_title_bold", ["home.finish_note.feeling_title"]),
         ("finished.expectation.count_format", ["finished.expectation.title_format"]),
-        ("companion.wishes.remaining_count_format", ["companion.wishes.remaining_format"])
+        ("companion.wishes.remaining_count_format", ["companion.wishes.remaining_format"]),
+        ("finished.on_this_day.single_highlight_format", ["finished.on_this_day.single_title_format"]),
+        ("finished.on_this_day.group_highlight", ["finished.on_this_day.group_title_format"])
     ]
 
     private func catalog(_ name: String) throws -> [String: [String: Any]] {

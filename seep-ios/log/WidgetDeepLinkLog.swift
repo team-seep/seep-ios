@@ -12,6 +12,8 @@ extension WidgetDeepLink.Source {
             return .lockscreenRemainWidget
         case .savingPlanNotification:
             return .savingPlanNotification
+        case .onThisDayNotification:
+            return .onThisDayNotification
         case .appEvent:
             return .newyearChallengeEvent
         case .checkWidget, .control, .shortcut, .nearbyAlert:
@@ -24,8 +26,8 @@ extension WidgetDeepLink.Source {
     var clickEvent: ClickEvent? {
         guard let logObjectId else { return nil }
         switch self {
-        case .savingPlanNotification:
-            // 알림은 위젯이 아니라 상세로 들어가는 클릭이다 (GH-121 트래킹 이벤트)
+        case .savingPlanNotification, .onThisDayNotification:
+            // 알림은 위젯이 아니라 상세로 들어가는 클릭이다 (GH-121, GH-131 트래킹 이벤트)
             return ClickEvent(screen: .wishDetail, objectType: .notification, objectId: logObjectId)
         case .appEvent:
             // App Store 인앱 이벤트 카드 "열기" (GH-166 TC-25)
