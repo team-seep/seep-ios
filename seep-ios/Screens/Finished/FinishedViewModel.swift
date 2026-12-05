@@ -115,7 +115,8 @@ final class FinishedViewModel {
     let screenName: ScreenName = .finished
     private(set) var state = State()
     private(set) var route: Route?
-    /// "1년 전 오늘" 카드 줄의 사진 썸네일 (위시 id → 이미지). 이미지는 Equatable 이 아니라 state 밖에 둔다
+    /// "1년 전 오늘" 카드 줄의 사진 썸네일 (파일 이름 → 이미지). 사진을 바꾸면 파일 이름이 바뀌어 새로 읽는다.
+    /// 이미지는 Equatable 이 아니라 state 밖에 둔다
     private(set) var thumbnails: [String: CGImage] = [:]
 
     private let dependency: Dependency
@@ -276,13 +277,19 @@ final class FinishedViewModel {
 
     /// 이룬 날 사진(GH-153)이 있으면 그것을, 없으면 위시 사진(GH-36)을 쓴다
     private func loadOnThisDayThumbnail(wishId: String, maxPixelSize: Int) {
-        guard maxPixelSize > 0, thumbnails[wishId] == nil,
+        guard maxPixelSize > 0,
               let wish = state.onThisDay?.rows.first(where: { $0.id == wishId })?.wish,
-              let fileName = Self.thumbnailFileName(of: wish) else { return }
+              let fileName = Self.thumbnailFileName(of: wish),
+              thumbnails[fileName] == nil else { return }
         dependency.photoStorage.loadThumbnail(fileName: fileName, maxPixelSize: maxPixelSize) { [weak self] image in
             guard let self, let image else { return }
-            thumbnails[wishId] = image
+            thumbnails[fileName] = image
         }
+    }
+
+    /// 카드 줄에 그릴 썸네일. 아직 못 읽었으면 nil
+    func thumbnail(for wish: Wish) -> CGImage? {
+        Self.thumbnailFileName(of: wish).flatMap { thumbnails[$0] }
     }
 
     static func thumbnailFileName(of wish: Wish) -> String? {

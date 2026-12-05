@@ -4,7 +4,7 @@ import SwiftUI
 /// 연말 회고·배지 카드와 같은 gray1 카드, 강조는 seep-blue, 줄 사이 gray2-5 1pt 구분선
 struct FinishedOnThisDayCard: View {
     let card: OnThisDayCard
-    let thumbnails: [String: CGImage]
+    let thumbnail: (Wish) -> CGImage?
     let onTapWish: (String) -> Void
     let onNeedThumbnail: (String, Int) -> Void
 
@@ -88,7 +88,7 @@ struct FinishedOnThisDayCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !card.isGrouped, FinishedViewModel.thumbnailFileName(of: entry.wish) != nil {
-                    thumbnail(wishId: entry.id)
+                    thumbnailView(entry)
                 }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
@@ -112,10 +112,10 @@ struct FinishedOnThisDayCard: View {
         )
     }
 
-    private func thumbnail(wishId: String) -> some View {
+    private func thumbnailView(_ entry: OnThisDayEntry) -> some View {
         Color.gray2
             .overlay {
-                if let image = thumbnails[wishId] {
+                if let image = thumbnail(entry.wish) {
                     Image(decorative: image, scale: 1)
                         .resizable()
                         .scaledToFill()
@@ -124,6 +124,6 @@ struct FinishedOnThisDayCard: View {
             .frame(width: Self.thumbnailSide, height: Self.thumbnailSide)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .accessibilityHidden(true)
-            .onAppear { onNeedThumbnail(wishId, Int(Self.thumbnailSide * displayScale)) }
+            .onAppear { onNeedThumbnail(entry.id, Int(Self.thumbnailSide * displayScale)) }
     }
 }

@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 @testable import seep_ios
@@ -93,6 +94,24 @@ final class OnThisDayCardFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertEqual(photoStorage.loadThumbnailCalls.map(\.fileName), ["finish.jpg"])
+    }
+
+    func test_GH131_TC1_이룬날사진을바꾸면_새파일이름으로썸네일을다시읽는다() {
+        // Given: 사진 A 썸네일을 읽은 뒤
+        photoStorage.thumbnailResult = CGImage.onePixel
+        wishRepository.fetchAllFinishedWishesResult = [finishedWish(id: "aurora", finishDate: date(2025, 11, 9), finishPhotoFileName: "a.jpg")]
+        let sut = makeSut(now: date(2026, 11, 9))
+        sut.send(.onAppear)
+        sut.send(.loadOnThisDayThumbnail(wishId: "aurora", maxPixelSize: 168))
+
+        // When: 사진을 B로 바꾸고 탭으로 돌아온다
+        wishRepository.fetchAllFinishedWishesResult = [finishedWish(id: "aurora", finishDate: date(2025, 11, 9), finishPhotoFileName: "b.jpg")]
+        sut.send(.onAppear)
+        sut.send(.loadOnThisDayThumbnail(wishId: "aurora", maxPixelSize: 168))
+
+        // Then
+        XCTAssertEqual(photoStorage.loadThumbnailCalls.map(\.fileName), ["a.jpg", "b.jpg"])
+        XCTAssertNotNil(sut.state.onThisDay?.rows.first.flatMap { sut.thumbnail(for: $0.wish) })
     }
 
     // MARK: TC-2
@@ -257,5 +276,15 @@ final class OnThisDayCardFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertTrue(logManager.sentEvents.isEmpty)
+    }
+}
+
+private extension CGImage {
+    /// 썸네일 자리를 채울 1×1 이미지
+    static var onePixel: CGImage? {
+        CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )?.makeImage()
     }
 }
