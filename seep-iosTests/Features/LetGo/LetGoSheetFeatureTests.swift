@@ -83,7 +83,43 @@ final class LetGoSheetFeatureTests: ViewModelTestCase {
         guard case .errorAlert = sut.route else { return XCTFail("에러 알럿이 떠야 한다") }
     }
 
+    func test_GH132_TC13_시트를연사이다른기기에서먼저보냈으면_다시쓰지않고_로그와되돌리기없이닫힌다() {
+        // Given
+        let sut = makeSut()
+        var letGo: Wish?
+        var already: Wish?
+        sut.onLetGo = { letGo = $0 }
+        sut.onAlreadyLetGo = { already = $0 }
+        var synced = wish
+        synced.letGo = WishLetGo(at: Date(), reason: .replaced, note: "다른 기기")
+        repository.fetchWishResult = [synced]
+
+        // When
+        sut.send(.tapLetGo)
+
+        // Then
+        XCTAssertTrue(repository.letGoWishCalls.isEmpty)
+        XCTAssertNil(letGo)
+        XCTAssertEqual(already?.letGo?.note, "다른 기기")
+        XCTAssertTrue(clickEvents(objectId: .letGoWish).isEmpty)
+        XCTAssertEqual(sut.route, .dismiss)
+    }
+
     // MARK: TC-3
+
+    func test_GH132_TC3_시트를연뒤붙은알림까지_저장소에서다시읽은위시로지운다() {
+        // Given: 시트를 연 뒤 동기화로 D-day 알림이 붙었다
+        let sut = makeSut()
+        var synced = wish
+        synced.notifications = [SeepNotification(type: .targetDay)]
+        repository.fetchWishResult = [synced]
+
+        // When
+        sut.send(.tapLetGo)
+
+        // Then
+        XCTAssertEqual(notificationManager.cancelledWishes.first?.notifications.count, 1)
+    }
 
     func test_GH132_TC3_보내면_예약한알림을모두지운다() {
         // Given
@@ -203,6 +239,13 @@ final class LetGoSheetFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertEqual(sut.state.noteText, "한 줄 두 줄")
+
+        // When: 붙여 넣은 CRLF·줄 구분자
+        sut.send(.inputNote("가\r\n나\u{2028}다"))
+
+        // Then
+        XCTAssertFalse(sut.state.noteText.contains { $0.isNewline })
+        XCTAssertEqual(WishLetGo.cleanedNote(" 가\r\n나 "), "가  나")
     }
 
     func test_GH132_TC15_고른칩을다시누르면_선택이풀리고_다른칩을누르면바뀐다() {

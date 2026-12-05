@@ -949,6 +949,10 @@ extension HomeViewModel {
         sheet.onDelete = { [weak self] wish in
             self?.pendingReleaseWish = wish
         }
+        sheet.onAlreadyLetGo = { [weak self] _ in
+            self?.fetchWishes()
+            self?.dependency.router?.wishesDidChange()
+        }
         pendingReleaseWish = nil
         state.sheet = .letGo(sheet)
     }
@@ -957,6 +961,8 @@ extension HomeViewModel {
     private func didLetGo(_ wish: Wish) {
         resolvedSleepingCategories.insert(wish.category)
         fetchWishes()
+        // 이미 떠 있는 이룬 싶 탭·아이패드 옆 열도 보내준 싶 개수를 다시 읽게 한다
+        dependency.router?.wishesDidChange()
         toastId += 1
         state.toast = HomeToast(id: toastId, message: Strings.LetGo.Toast.letGo, undoLetGoWishId: wish.id)
     }

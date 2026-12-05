@@ -26,8 +26,12 @@ struct WishLetGo: Hashable {
 
     /// 한 줄을 저장할 값으로 다듬는다: 줄바꿈을 빈칸으로, 앞뒤 공백을 지우고 최대 글자 수까지
     static func cleanedNote(_ text: String) -> String {
-        let singleLine = text.replacingOccurrences(of: "\n", with: " ")
-        return String(singleLine.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxNoteLength))
+        String(singleLine(text).trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxNoteLength))
+    }
+
+    /// 줄바꿈(\n·\r\n·U+2028 등)을 모두 빈칸으로. 붙여 넣은 글도 한 줄로 보이게 한다
+    static func singleLine(_ text: String) -> String {
+        text.components(separatedBy: .newlines).joined(separator: " ")
     }
 }
 

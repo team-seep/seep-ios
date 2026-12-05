@@ -38,6 +38,8 @@ extension WishRepositoryImpl {
 
     func restoreLetGoWish(wishId: String) -> Result<Wish, RepositoryError> {
         return write { db, now in
+            // 확인과 쓰기를 한 트랜잭션에서: 그사이 다른 경로에서 꺼냈거나 이뤘으면 점검 시각을 덮어쓰지 않는다
+            guard try Self.fetchExisting(id: wishId, in: db).isLetGo else { throw WishRecordStore.StoreError.targetNotFound }
             try WishRecordStore.updateWish(id: wishId, now: now, in: db) { record in
                 record.clearLetGo()
                 // 다시 꺼낸 싶이 잠든 위시 카드에 바로 다시 뜨지 않게 점검한 것으로 본다 (R-7)

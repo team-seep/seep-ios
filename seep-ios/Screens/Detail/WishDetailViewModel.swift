@@ -491,6 +491,10 @@ extension WishDetailViewModel {
         sheet.onDelete = { [weak self] _ in
             self?.letGoResult = .delete
         }
+        // 다른 기기에서 먼저 보냈으면 이 상세를 보내준 싶 보기로 바꾼다(토스트·닫기 없음)
+        sheet.onAlreadyLetGo = { [weak self] current in
+            self?.apply(wish: current)
+        }
         letGoResult = nil
         route = .letGoSheet(LetGoSheetPresentation(viewModel: sheet))
     }

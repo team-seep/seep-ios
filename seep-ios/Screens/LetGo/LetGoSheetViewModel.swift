@@ -60,6 +60,8 @@ final class LetGoSheetViewModel {
     @ObservationIgnored var onLetGo: ((Wish) -> Void)?
     /// "그냥 지울게요". 띄운 화면이 시트가 닫힌 뒤 기존 삭제 확인을 띄운다
     @ObservationIgnored var onDelete: ((Wish) -> Void)?
+    /// 시트를 연 사이 다른 기기에서 먼저 보냈다. 새로 보낸 게 아니라 로그·"되돌리기" 없이 목록만 맞춘다
+    @ObservationIgnored var onAlreadyLetGo: ((Wish) -> Void)?
 
     private let config: Config
     private let dependency: Dependency
@@ -76,7 +78,7 @@ final class LetGoSheetViewModel {
             state.selectedReason = state.selectedReason == reason ? nil : reason
         case .inputNote(let text):
             // 한 줄만 받는다. 줄바꿈은 빈칸으로 (R-4)
-            state.noteText = String(text.replacingOccurrences(of: "\n", with: " ").prefix(WishLetGo.maxNoteLength))
+            state.noteText = String(WishLetGo.singleLine(text).prefix(WishLetGo.maxNoteLength))
         case .tapLetGo:
             letGo()
         case .tapDelete:
@@ -91,12 +93,19 @@ final class LetGoSheetViewModel {
 
     private func letGo() {
         guard !state.isFinished else { return }
+        if let current = dependency.wishRepository.fetchWish(id: wish.id), current.isLetGo {
+            state.isFinished = true
+            onAlreadyLetGo?(current)
+            route = .dismiss
+            return
+        }
         let note = WishLetGo.cleanedNote(state.noteText)
         switch dependency.wishRepository.letGoWish(wishId: wish.id, reason: state.selectedReason, note: note) {
         case .success(let saved):
             state.isFinished = true
             // 예약한 D-day·적금·근처 알림을 모두 지운다. 다시 꺼내면 다시 건다 (R-2)
-            dependency.notificationManager.cancelNotifications(wish: wish)
+            // 시트를 연 뒤 동기화로 붙은 알림까지 지우게 저장소에서 다시 읽은 값으로 지운다
+            dependency.notificationManager.cancelNotifications(wish: saved)
             dependency.logManager.sendEvent(event: ClickEvent(
                 screen: config.screenName,
                 objectType: .button,

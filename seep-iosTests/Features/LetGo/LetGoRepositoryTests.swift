@@ -150,6 +150,22 @@ final class LetGoRepositoryTests: XCTestCase {
         XCTAssertTrue(sut.fetchLetGoWishes().isEmpty)
     }
 
+    func test_GH132_TC6_보낸위시가아니면_다시꺼내기가거절하고_점검시각을바꾸지않는다() throws {
+        // Given
+        try add("w1")
+        let before = try XCTUnwrap(database.snapshot().wishes.first)
+
+        // When
+        clock = clock.addingTimeInterval(60)
+        let result = sut.restoreLetGoWish(wishId: "w1")
+
+        // Then
+        XCTAssertThrowsError(try result.get())
+        let after = try XCTUnwrap(database.snapshot().wishes.first)
+        XCTAssertEqual(after.lastCheckedAt, before.lastCheckedAt)
+        XCTAssertEqual(after.updatedAt, before.updatedAt)
+    }
+
     // MARK: TC-9
 
     func test_GH132_TC9_v19까지돈DB를올리면_기존위시는보낸기록이없다() throws {
