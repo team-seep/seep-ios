@@ -146,6 +146,21 @@ final class MockWishRepository: WishRepository {
         return fetchAllFinishedWishesResult
     }
 
+    var updatePlaceRegionsResult: Result<Void, RepositoryError> = .success(())
+    private(set) var updatePlaceRegionsCalls: [[PlaceRegionUpdate]] = []
+
+    /// 성공하면 `fetchAllFinishedWishesResult`의 같은 위시 지역도 바꾼다 (GH-170)
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError> {
+        updatePlaceRegionsCalls.append(updates)
+        guard case .success = updatePlaceRegionsResult else { return updatePlaceRegionsResult }
+        for index in fetchAllFinishedWishesResult.indices {
+            if let update = updates.first(where: { $0.wishId == fetchAllFinishedWishesResult[index].id }) {
+                fetchAllFinishedWishesResult[index].place?.region = update.region
+            }
+        }
+        return updatePlaceRegionsResult
+    }
+
     /// 실제 구현처럼 [from, to) 안에 만든 위시만 먼저 담은 순으로 돌려준다. `addWish`가 성공하면 여기에도 더한다 (GH-166)
     var createdWishes: [Wish] = []
 

@@ -91,6 +91,8 @@ final class AppRouter {
     var padSectionPath: [AppDestination] = []
     /// 아이패드 지도 항목을 열 때 맞출 핀 (GH-134 R-6). 사이드바에서 고르면 비운다
     private(set) var padPlaceMapFocusWishId: String?
+    /// 아이패드 지도 항목을 열 때 고를 필터. 도장첩 '지도로 보기'만 '다녀온 곳'이고 사이드바에서 고르면 '가고 싶은 곳'이다 (GH-170 R-10, R-12)
+    private(set) var padPlaceMapFilter: PlaceMapFilter = .want
     /// 지도 항목을 핀에 맞춰 열라는 요청마다 오른다. 같은 핀을 다시 요청해도 지도를 새로 열어 그 핀으로 옮긴다
     private(set) var padPlaceMapRequestId = 0
     /// 홈이 그리드 보기인지. 그리드는 고른 위시가 없으면 상세 열을 닫고 넓게 쓴다 (R-5, TC-7)
@@ -423,6 +425,7 @@ extension AppRouter {
     func selectPadSection(_ section: PadSection) {
         padSection = section
         padPlaceMapFocusWishId = nil
+        padPlaceMapFilter = .want
         padSelection = nil
         padShowsNewYearChallenge = false
         padSettingsDetail = nil
@@ -476,9 +479,10 @@ extension AppRouter {
         case .badgeCollection:
             selectPadSection(.badges)
             return true
-        case .placeMap(let focusWishId):
+        case .placeMap(let focusWishId, let filter):
             selectPadSection(.placeMap)
             padPlaceMapFocusWishId = focusWishId
+            padPlaceMapFilter = filter
             padPlaceMapRequestId += 1
             return true
         case .widgetGuide, .controlGuide, .license:
@@ -498,7 +502,7 @@ extension AppRouter {
                 return false
             }
             return true
-        case .search, .yearReviewList:
+        case .search, .yearReviewList, .visitedStamps:
             switch padSection {
             case .badges, .placeMap:
                 padSectionPath.append(destination)
@@ -517,19 +521,23 @@ extension AppRouter {
     /// 탭 + 쌓인 화면 → 사이드바 항목 + 상세 열
     private func moveToPadLayout() {
         var tabPath = path(for: selectedTab)
+        // 상세 "가는 김에"(싶 탭)·도장첩 '지도로 보기'(이룬 싶 탭)에서 연 지도는 다른 화면 위에 쌓여 있다.
+        // 마지막 지도부터 위를 지도 항목으로 옮긴다 (GH-134, GH-170 R-10)
+        if selectedTab != .settings, let mapIndex = tabPath.lastIndex(where: Self.isPlaceMap) {
+            if case .placeMap(let focusWishId, let filter) = tabPath[mapIndex] {
+                padPlaceMapFocusWishId = focusWishId
+                padPlaceMapFilter = filter
+            }
+            padSection = .placeMap
+            padSectionPath = Array(tabPath[tabPath.index(after: mapIndex)...])
+            setPath([], for: selectedTab)
+            selectedTab = .wish
+            setPath([], for: .wish)
+            return
+        }
         switch selectedTab {
         case .wish:
-            // 상세 "가는 김에"에서 연 지도는 상세 위에 쌓여 있다. 마지막 지도부터 위를 지도 항목으로 옮긴다 (GH-134)
-            if let mapIndex = tabPath.lastIndex(where: Self.isPlaceMap) {
-                if case .placeMap(let focusWishId) = tabPath[mapIndex] {
-                    padPlaceMapFocusWishId = focusWishId
-                }
-                padSection = .placeMap
-                padSectionPath = Array(tabPath[tabPath.index(after: mapIndex)...])
-                tabPath = []
-            } else {
-                padSection = .category(homeCategory)
-            }
+            padSection = .category(homeCategory)
         case .finished:
             if tabPath.first == .badgeCollection {
                 padSection = .badges
@@ -560,7 +568,7 @@ extension AppRouter {
         switch padSection {
         case .placeMap:
             selectedTab = .wish
-            wishPath = [.placeMap(focusWishId: padPlaceMapFocusWishId)] + padSectionPath
+            wishPath = [.placeMap(focusWishId: padPlaceMapFocusWishId, filter: padPlaceMapFilter)] + padSectionPath
         case .badges:
             selectedTab = .finished
             finishedPath = [.badgeCollection] + padSectionPath

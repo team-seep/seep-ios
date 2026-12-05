@@ -37,6 +37,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var placeAddress: String
     var latitude: Double
     var longitude: Double
+    /// 도장첩에서 묶는 지역 이름(시·도 짧은 이름 또는 나라 이름). 비어 있으면 아직 모름 (GH-170 R-2, 마이그레이션 v20)
+    var placeRegion: String
     /// 붙인 사진 파일 이름(`Application Support/WishPhotos/` 안). 비어 있으면 사진 없음 (GH-36)
     var photoFileName: String
     /// "미래의 나에게" 편지. 비어 있으면 편지 없음 (GH-61, 마이그레이션 v2)
@@ -239,6 +241,7 @@ extension WishRecord {
         self.placeAddress = wish.place?.address ?? ""
         self.latitude = wish.place?.latitude ?? 0
         self.longitude = wish.place?.longitude ?? 0
+        self.placeRegion = wish.place?.region ?? ""
         self.photoFileName = wish.photoFileName
         self.futureLetter = wish.futureLetter
         self.futureLetterSealedAt = wish.futureLetterSealedAt
@@ -427,7 +430,8 @@ extension Wish {
                 name: record.placeName,
                 address: record.placeAddress,
                 latitude: record.latitude,
-                longitude: record.longitude
+                longitude: record.longitude,
+                region: record.placeRegion
             ),
             photoFileName: record.photoFileName,
             futureLetter: record.futureLetter,

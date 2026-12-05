@@ -21,6 +21,8 @@ extension FinishedViewModel {
         case expectationSummaryAppeared
         /// 요약 카드 "모아 보기"/"전체 보기" — 목록을 기대보다 좋았던 싶만으로 거르거나 푼다 (GH-139 R-7)
         case tapExpectationBetterFilter
+        /// '다녀온 곳' 카드 → 도장첩 (GH-170 R-3)
+        case tapVisitedStamps
         case routeHandled
     }
 
@@ -41,10 +43,16 @@ extension FinishedViewModel {
         var expectationSummary: ExpectationSummary?
         /// "모아 보기"로 기대보다 좋았던 싶만 보는 중. 카테고리 필터와 함께 걸린다 (GH-139 R-7)
         var isBetterFilterOn = false
+        /// 도장이 0개면 nil (GH-170 R-3)
+        var visitedStamps: VisitedStampsSummary?
 
         var isEmpty: Bool { totalCount == 0 }
         /// 이룬 싶은 있는데 고른 카테고리에만 없을 때 (R-22)
         var isFilteredEmpty: Bool { totalCount > 0 && sections.isEmpty }
+        /// '다녀온 곳' 카드: 도장이 있고 필터가 전체·가고 싶어요일 때만 (GH-170 R-3, TC-9)
+        var visibleVisitedStamps: VisitedStampsSummary? {
+            filter == nil || filter == .wantToGo ? visitedStamps : nil
+        }
     }
 
     enum Route: Equatable {
@@ -150,6 +158,11 @@ final class FinishedViewModel {
         case .tapExpectationBetterFilter:
             toggleBetterFilter()
 
+        case .tapVisitedStamps:
+            guard state.visibleVisitedStamps != nil else { return }
+            dependency.logManager.sendEvent(event: ClickEvent(screen: screenName, objectType: .card, objectId: .visitedStamps))
+            route = .push(.visitedStamps)
+
         case .routeHandled:
             route = nil
         }
@@ -176,6 +189,7 @@ final class FinishedViewModel {
         )
         reloadGrass()
         state.expectationSummary = ExpectationSummary.make(finishedWishes: finishedWishes)
+        state.visitedStamps = VisitedStampBook.summary(from: finishedWishes)
         // 카드가 사라지면(완료 취소 등으로 3개 미만) 끌 버튼도 없으니 모아 보기를 푼다
         if state.expectationSummary == nil { state.isBetterFilterOn = false }
         rebuildSections()

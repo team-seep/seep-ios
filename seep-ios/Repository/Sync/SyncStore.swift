@@ -239,8 +239,10 @@ final class SyncStore {
                 }
                 switch try Self.decide(document, in: db) {
                 case .write:
+                    let placeBefore = try? Self.placeSnapshot(document, in: db)
                     // 한 문서가 깨져 있어도(필수 컬럼 없음 등) 나머지는 적용하고, 그 문서는 건너뛴다
                     guard (try? Self.write(document, in: db)) != nil else { continue }
+                    try? Self.clearStaleRegion(document, before: placeBefore, in: db)
                     if let wishId = document.wishId { result.changedWishIds.insert(wishId) }
                     // 정리가 실패해도 받은 문서는 그대로 둔다(문서 하나가 배치 전체를 막지 않게)
                     if (try? Self.clearStaleFinishFeeling(document, in: db)) == true {
@@ -296,6 +298,33 @@ final class SyncStore {
             arguments: [document.id]
         )
         return db.changesCount > 0
+    }
+
+    /// 받기 전 로컬 위시의 장소 좌표·지역 (GH-170)
+    private struct PlaceSnapshot {
+        let latitude: Double
+        let longitude: Double
+        let region: String
+    }
+
+    private static func placeSnapshot(_ document: SyncDocument, in db: Database) throws -> PlaceSnapshot? {
+        guard document.collection == .wish else { return nil }
+        return try Row.fetchOne(db, sql: "SELECT latitude, longitude, placeRegion FROM wish WHERE id = ?", arguments: [document.id])
+            .map { PlaceSnapshot(latitude: $0["latitude"], longitude: $0["longitude"], region: $0["placeRegion"]) }
+    }
+
+    /// v20 전 앱은 `placeRegion`을 몰라, 장소를 바꿔도 merge 쓰기가 서버의 옛 지역을 남긴다.
+    /// 좌표는 바뀌었는데 지역이 그대로인 위시를 받으면 지역을 비워 도장첩이 새 좌표로 다시 채우게 한다 (GH-170 R-6).
+    /// 새 앱이 같은 지역 안에서 장소를 바꾼 경우도 비워지지만, 역지오코딩이 같은 값을 다시 채운다. `updatedAt`은 그대로 둔다
+    private static func clearStaleRegion(_ document: SyncDocument, before: PlaceSnapshot?, in db: Database) throws {
+        guard let before, !before.region.isEmpty else { return }
+        try db.execute(
+            sql: """
+                UPDATE wish SET placeRegion = ''
+                WHERE id = ? AND placeRegion = ? AND placeName <> '' AND (latitude <> ? OR longitude <> ?)
+                """,
+            arguments: [document.id, before.region, before.latitude, before.longitude]
+        )
     }
 
     /// 로컬 테이블에 있는 컬럼만 쓴다. 더 새 앱이 만든 모르는 필드는 버린다 (설계 §6.4)
