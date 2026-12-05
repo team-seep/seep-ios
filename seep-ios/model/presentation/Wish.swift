@@ -58,6 +58,8 @@ struct Wish: Equatable, Hashable {
     var finishPhotoFileName: String
     /// 새해 챌린지에 직접 넣거나 뺀 기록. nil 이면 기간 안에 만들었는지로만 센다 (GH-178 R-11)
     var challengeMembership: WishChallengeMembership?
+    /// 지우지 않고 보내준 기록. nil 이면 보내지 않음 (GH-132)
+    var letGo: WishLetGo?
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)
@@ -70,6 +72,12 @@ struct Wish: Equatable, Hashable {
     /// 시작했고 아직 안 이룬 싶 = '하는 중' (GH-143 R-4)
     var isInProgress: Bool {
         return startedAt != nil && !isSuccess
+    }
+
+    /// 보내준 싶 = 싶 탭·위젯·알림에서 빠지고 이룬 싶 탭 "보내준 싶"에 모인다.
+    /// 동기화로 완료와 겹치면(구버전 기기가 완료) 완료가 이긴다 (GH-132 R-1, R-9)
+    var isLetGo: Bool {
+        return letGo != nil && !isSuccess
     }
 
     /// 대표 태그(첫 태그). 태그가 하나뿐이던 화면·`wish.hashtag` 컬럼과 맞춘다 (GH-136)
@@ -150,6 +158,7 @@ struct Wish: Equatable, Hashable {
         nearbyAlertOn: Bool = false,
         finishPhotoFileName: String = "",
         challengeMembership: WishChallengeMembership? = nil,
+        letGo: WishLetGo? = nil,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -186,6 +195,7 @@ struct Wish: Equatable, Hashable {
         self.nearbyAlertOn = nearbyAlertOn
         self.finishPhotoFileName = finishPhotoFileName
         self.challengeMembership = challengeMembership
+        self.letGo = letGo
         self.createdAt = createdAt
     }
 }

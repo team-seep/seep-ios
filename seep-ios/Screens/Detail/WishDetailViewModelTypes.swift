@@ -41,6 +41,10 @@ extension WishDetailViewModel {
         case tapPostponeDeadline
         /// 기간 지난 카드 "기한 없애기" (GH-118 R-6)
         case tapClearDeadline
+        /// 보내주기 시트가 닫혔다(버튼·끌어내림 모두). 보냈으면 상세를 닫고, "그냥 지울게요"였으면 삭제 확인을 띄운다 (GH-132)
+        case letGoSheetDismissed
+        /// 보낸 뒤 토스트 "되돌리기" (GH-132 R-8)
+        case undoLetGo
         case routeHandled
     }
 
@@ -64,6 +68,14 @@ extension WishDetailViewModel {
         case toast(String)
         /// 삭제·완료 취소 뒤, 또는 위시가 지워져 있으면 상세를 닫는다
         case close
+        /// 보내주기 시트 (GH-132 R-3)
+        case letGoSheet(LetGoSheetPresentation)
+        /// 보냈다: "되돌리기" 토스트를 띄우고 상세를 닫는다 (GH-132 R-8)
+        case letGoClose(toast: String)
+        /// 다시 꺼냈다: 토스트를 띄우고 상세를 닫은 뒤 싶 탭의 그 카테고리로 간다 (GH-132 R-7)
+        case restoredClose(toast: String, category: Category)
+        /// 보내준 싶 "완전히 지우기" 확인 (GH-132 R-7)
+        case confirmDeleteForever
     }
 
     /// 자동 시작을 부른 동작 (`auto_start_wish` 의 `trigger`)

@@ -47,9 +47,13 @@ extension HomeViewModel {
 
         // 잠든 위시 카드 (GH-30)
         case keepSleepingWish(Wish)
+        /// "이제 됐어요" → 지우지 않고 보내주기 시트 (GH-132 R-3, TC-4)
         case tapReleaseSleepingWish(Wish)
+        /// 보내주기 시트 "그냥 지울게요" 뒤 삭제 확인 알럿에서 "지우기" (GH-132 R-4)
         case confirmReleaseSleepingWish(Wish)
         case cancelReleaseSleepingWish
+        /// 보낸 뒤 토스트 "되돌리기" — 다시 꺼낸다 (GH-132 R-8)
+        case undoLetGo(wishId: String)
 
         // 연말 회고 배너 (GH-34)
         case tapYearReviewBanner
@@ -120,7 +124,7 @@ extension HomeViewModel {
         var badges: [Badge] = []
         var sheet: HomeSheet?
         var yearReviewPresentation: YearReviewPresentation?
-        /// 잠든 위시 "이제 됐어요" 확인 알럿 대상 (GH-30 R-7)
+        /// 보내주기 시트 "그냥 지울게요" 뒤 삭제 확인 알럿 대상 (GH-30 R-7, GH-132 R-4)
         var releaseAlertWish: Wish?
         var errorMessage: String?
         var toast: HomeToast?
@@ -241,6 +245,8 @@ enum HomeSheet: Identifiable, Equatable {
     case sortOrder
     case finishNote(FinishNoteViewModel)
     case badgeCelebration(BadgeCelebrationViewModel)
+    /// 잠든 위시 "이제 됐어요" → 보내주기 시트 (GH-132 R-3)
+    case letGo(LetGoSheetViewModel)
 
     var id: String {
         switch self {
@@ -250,6 +256,8 @@ enum HomeSheet: Identifiable, Equatable {
             return "finish-note-\(viewModel.wish.id)"
         case .badgeCelebration(let viewModel):
             return "badge-celebration-\(viewModel.badges.map(\.type.rawValue).joined(separator: ","))"
+        case .letGo(let viewModel):
+            return "let-go-\(viewModel.wish.id)"
         }
     }
 
@@ -307,6 +315,8 @@ final class HomeViewModel {
     private var widgetSyncedAt: Date?
     /// 홈 목록 원본(완료 흐름 중인 위시 포함)
     private var wishes: [Wish] = []
+    /// 보내주기 시트에서 "그냥 지울게요"를 고른 위시. 시트가 닫힌 뒤 삭제 확인을 띄운다 (GH-132 R-4)
+    private var pendingReleaseWish: Wish?
 
     init(dependency: Dependency = Dependency()) {
         self.dependency = dependency
@@ -444,7 +454,7 @@ final class HomeViewModel {
             keepSleepingWish(wish)
 
         case .tapReleaseSleepingWish(let wish):
-            state.releaseAlertWish = wish
+            presentLetGoSheet(wish)
 
         case .confirmReleaseSleepingWish(let wish):
             state.releaseAlertWish = nil
@@ -452,6 +462,9 @@ final class HomeViewModel {
 
         case .cancelReleaseSleepingWish:
             state.releaseAlertWish = nil
+
+        case .undoLetGo(let wishId):
+            undoLetGo(wishId: wishId)
 
         case .tapYearReviewBanner:
             presentYearReview()
@@ -789,6 +802,12 @@ extension HomeViewModel {
             }
         case .badgeCelebration:
             completeFinishFlow()
+        case .letGo:
+            // 시트가 다 내려간 뒤에 알럿을 띄운다(시트와 같이 뜨면 알럿이 빠진다)
+            if let wish = pendingReleaseWish {
+                pendingReleaseWish = nil
+                state.releaseAlertWish = wish
+            }
         case .sortOrder, .none:
             break
         }
@@ -902,13 +921,56 @@ extension HomeViewModel {
         }
     }
 
+    /// "그냥 지울게요" → 확인 뒤 지운다. `release_sleeping_wish`는 지웠을 때만 보낸다 (GH-132 트래킹)
     private func releaseSleepingWish(_ wish: Wish) {
         dependency.wishRepository.deleteWish(id: wish.id)
         dependency.notificationManager.cancelNotifications(wish: wish)
         resolvedSleepingCategories.insert(wish.category)
         cleanUpDeleted(wish)
         sendClickLog(objectId: .releaseSleepingWish, extraParameters: [.category: wish.category.rawValue])
-        showToast(Strings.Home.SleepingWish.Toast.release)
+        showToast(Strings.LetGo.Toast.deleted)
+    }
+}
+
+// MARK: 보내주기 (GH-132)
+extension HomeViewModel {
+    private func presentLetGoSheet(_ wish: Wish) {
+        let sheet = LetGoSheetViewModel(
+            config: .init(wish: wish, screenName: screenName),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                notificationManager: dependency.notificationManager,
+                logManager: dependency.logManager
+            )
+        )
+        sheet.onLetGo = { [weak self] saved in
+            self?.didLetGo(saved)
+        }
+        sheet.onDelete = { [weak self] wish in
+            self?.pendingReleaseWish = wish
+        }
+        pendingReleaseWish = nil
+        state.sheet = .letGo(sheet)
+    }
+
+    /// 보낸 위시를 목록에서 빼고 "되돌리기" 토스트를 띄운다. 이번 실행에서 그 카테고리의 잠든 위시 카드는 다시 띄우지 않는다 (R-8)
+    private func didLetGo(_ wish: Wish) {
+        resolvedSleepingCategories.insert(wish.category)
+        fetchWishes()
+        toastId += 1
+        state.toast = HomeToast(id: toastId, message: Strings.LetGo.Toast.letGo, undoLetGoWishId: wish.id)
+    }
+
+    private func undoLetGo(wishId: String) {
+        let restorer = LetGoRestorer(
+            wishRepository: dependency.wishRepository,
+            notificationManager: dependency.notificationManager,
+            logManager: dependency.logManager
+        )
+        guard case .success = restorer.restore(wishId: wishId, screen: screenName) else { return }
+        fetchWishes()
+        // 아이패드 옆 열·이룬 싶 탭도 다시 읽게 한다
+        dependency.router?.wishesDidChange()
     }
 }
 

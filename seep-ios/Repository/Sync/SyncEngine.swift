@@ -336,7 +336,8 @@ actor SyncEngine: SyncEngineProtocol {
             }
         }
         for id in changed {
-            guard let wish = dependency.wishRepository.fetchWish(id: id), !wish.isSuccess else { continue }
+            // 다른 기기에서 보낸 싶은 이룬 싶처럼 알림을 지운 채 둔다 (GH-132 R-2)
+            guard let wish = dependency.wishRepository.fetchWish(id: id), !wish.isSuccess, !wish.isLetGo else { continue }
             dependency.notificationManager.reserveNotifications(wish: wish)
         }
     }

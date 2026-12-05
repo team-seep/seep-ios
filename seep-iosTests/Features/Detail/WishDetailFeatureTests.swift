@@ -151,8 +151,8 @@ final class WishDetailFeatureTests: ViewModelTestCase {
 
         // Then
         let items = menuItems(viewModel.route)
-        XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .delete])
-        XCTAssertEqual(items?.map(\.title), ["캘린더에 추가", "공유하기", "삭제하기"])
+        XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .letGo, .delete]) // GH-132: 보내주기
+        XCTAssertEqual(items?.map(\.title), ["캘린더에 추가", "공유하기", "보내주기", "삭제하기"])
         XCTAssertFalse(items?.map(\.title).contains("수정하기") ?? true)
         XCTAssertEqual(items?.filter(\.isDestructive), [.delete])
         let events = clickEvents(objectId: .detailMore)
@@ -170,7 +170,7 @@ final class WishDetailFeatureTests: ViewModelTestCase {
         ))
 
         // Then
-        XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .delete])
+        XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .letGo, .delete]) // GH-132: 보내주기
     }
 
     // MARK: GH-59 TC9
@@ -213,7 +213,7 @@ final class WishDetailFeatureTests: ViewModelTestCase {
         viewModel.send(.tapMore)
 
         // Then
-        XCTAssertEqual(menuItems(viewModel.route), [.share, .delete])
+        XCTAssertEqual(menuItems(viewModel.route), [.share, .letGo, .delete]) // GH-132: 보내주기
     }
 
     func test_GH59_TC10_이미추가했으면_캘린더에추가됨으로보인다() {

@@ -41,7 +41,8 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
 
     func fetchCheckWidgetWishes(limit: Int) -> [Wish] {
         guard let database,
-              let wishes = try? database.writer.read({ try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) })
+              // 보내준 싶은 체크 위젯에도 보이지 않는다 (GH-132 R-2)
+              let wishes = try? database.writer.read({ try WishRecordStore.fetchWishes(WishRecordStore.activeWishes(), in: $0) })
         else { return [] }
         let doneIds = store.doneWishIds(now: now(), calendar: calendar)
         let visible = wishes

@@ -155,7 +155,7 @@ final class HomeSleepingWishFeatureTests: HomeFeatureTestCase {
 
     // MARK: GH-30 TC7
 
-    func test_GH30_TC7_이제됐어요를탭하면_보내주기확인알럿을띄우고_아직지우지않는다() {
+    func test_GH30_TC7_이제됐어요를탭하면_보내주기시트를띄우고_아직지우지않는다() {
         // Given
         let wish = Wish(id: "sleeping", createdAt: daysAgo(80))
         load([wish])
@@ -163,8 +163,10 @@ final class HomeSleepingWishFeatureTests: HomeFeatureTestCase {
         // When
         sut.send(.tapReleaseSleepingWish(wish))
 
-        // Then
-        XCTAssertEqual(sut.state.releaseAlertWish?.id, "sleeping")
+        // Then: GH-132 부터 바로 지우기 확인 대신 보내주기 시트가 뜬다
+        guard case .letGo(let sheet) = sut.state.sheet else { return XCTFail("보내주기 시트가 떠야 한다") }
+        XCTAssertEqual(sheet.wish.id, "sleeping")
+        XCTAssertNil(sut.state.releaseAlertWish)
         XCTAssertTrue(repository.deleteWishCalledIds.isEmpty)
     }
 
@@ -185,7 +187,7 @@ final class HomeSleepingWishFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(sut.state.notFinishedCount, 1)
         XCTAssertNil(card)
         XCTAssertEqual(listedWishIds(of: sut), ["other"])
-        XCTAssertEqual(sut.state.toast?.message, "위시를 보내줬어요")
+        XCTAssertEqual(sut.state.toast?.message, "위시를 지웠어요", "GH-132: 지우기는 \"지웠어요\", 보내주기는 \"보내줬어요\"로 나눈다")
     }
 
     // MARK: GH-30 TC8

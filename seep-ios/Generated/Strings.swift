@@ -1345,6 +1345,23 @@ internal enum Strings {
       /// 가고
       internal static var wantToGo: String { Strings.tr("Localization", "finished.filter.want_to_go", fallback: "가고") }
     }
+    internal enum LetGo {
+      /// %d개
+      internal static func headlineCountFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.let_go.headline_count_format", p1, fallback: "%d개")
+      }
+      /// 그동안 보내준 싶
+      /// %d개예요
+      internal static func headlineFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.let_go.headline_format", p1, fallback: "그동안 보내준 싶\n%d개예요")
+      }
+      internal enum Row {
+        /// %d일 보냄
+        internal static func dayFormat(_ p1: Int) -> String {
+          return Strings.tr("Localization", "finished.let_go.row.day_format", p1, fallback: "%d일 보냄")
+        }
+      }
+    }
     internal enum Row {
       /// %d일 이룸
       internal static func dayFormat(_ p1: Int) -> String {
@@ -1357,6 +1374,16 @@ internal enum Strings {
       /// “%@”
       internal static func noteFormat(_ p1: Any) -> String {
         return Strings.tr("Localization", "finished.row.note_format", String(describing: p1), fallback: "“%@”")
+      }
+    }
+    internal enum Switch {
+      /// 이룬 싶 %d
+      internal static func finishedFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.switch.finished_format", p1, fallback: "이룬 싶 %d")
+      }
+      /// 보내준 싶 %d
+      internal static func letGoFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.switch.let_go_format", p1, fallback: "보내준 싶 %d")
       }
     }
     internal enum YearReviewCard {
@@ -1644,10 +1671,6 @@ internal enum Strings {
         internal static var cancel: String { Strings.tr("Localization", "home.sleeping_wish.alert.cancel", fallback: "취소") }
         /// 목록에서 지워지고 예약된 알림도 함께 사라져요.
         internal static var message: String { Strings.tr("Localization", "home.sleeping_wish.alert.message", fallback: "목록에서 지워지고 예약된 알림도 함께 사라져요.") }
-        /// 보내주기
-        internal static var release: String { Strings.tr("Localization", "home.sleeping_wish.alert.release", fallback: "보내주기") }
-        /// 이 위시를 보내줄까요?
-        internal static var title: String { Strings.tr("Localization", "home.sleeping_wish.alert.title", fallback: "이 위시를 보내줄까요?") }
       }
       internal enum Keep {
         /// 여전히 하고 싶어요
@@ -1668,8 +1691,6 @@ internal enum Strings {
       internal enum Toast {
         /// 좋아요! 두 달 뒤에 다시 물어볼게요
         internal static var keep: String { Strings.tr("Localization", "home.sleeping_wish.toast.keep", fallback: "좋아요! 두 달 뒤에 다시 물어볼게요") }
-        /// 위시를 보내줬어요
-        internal static var release: String { Strings.tr("Localization", "home.sleeping_wish.toast.release", fallback: "위시를 보내줬어요") }
       }
     }
     internal enum TagFilter {
@@ -1762,6 +1783,71 @@ internal enum Strings {
       internal static func titleFormat(_ p1: Int) -> String {
         return Strings.tr("Localization", "home.year_review.title_format", p1, fallback: "올해 싶 %d개를 이뤘어요!")
       }
+    }
+  }
+  internal enum LetGo {
+    internal enum DeleteAlert {
+      /// 지우기
+      internal static var confirm: String { Strings.tr("Localization", "let_go.delete_alert.confirm", fallback: "지우기") }
+      /// 이 위시를 지울까요?
+      internal static var title: String { Strings.tr("Localization", "let_go.delete_alert.title", fallback: "이 위시를 지울까요?") }
+    }
+    internal enum DeleteForeverAlert {
+      /// 지우면 다시 꺼낼 수 없어요.
+      internal static var message: String { Strings.tr("Localization", "let_go.delete_forever_alert.message", fallback: "지우면 다시 꺼낼 수 없어요.") }
+      /// 완전히 지울까요?
+      internal static var title: String { Strings.tr("Localization", "let_go.delete_forever_alert.title", fallback: "완전히 지울까요?") }
+    }
+    internal enum Detail {
+      /// %@에 보냈어요
+      internal static func sentFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "let_go.detail.sent_format", String(describing: p1), fallback: "%@에 보냈어요")
+      }
+    }
+    internal enum Menu {
+      /// 완전히 지우기
+      internal static var deleteForever: String { Strings.tr("Localization", "let_go.menu.delete_forever", fallback: "완전히 지우기") }
+      /// 보내주기
+      internal static var letGo: String { Strings.tr("Localization", "let_go.menu.let_go", fallback: "보내주기") }
+      /// 다시 꺼내기
+      internal static var restore: String { Strings.tr("Localization", "let_go.menu.restore", fallback: "다시 꺼내기") }
+    }
+    internal enum Reason {
+      /// 마음이 바뀌었어요
+      internal static var changedMind: String { Strings.tr("Localization", "let_go.reason.changed_mind", fallback: "마음이 바뀌었어요") }
+      /// 지금은 때가 아니에요
+      internal static var notNow: String { Strings.tr("Localization", "let_go.reason.not_now", fallback: "지금은 때가 아니에요") }
+      /// 다른 걸로 채웠어요
+      internal static var replaced: String { Strings.tr("Localization", "let_go.reason.replaced", fallback: "다른 걸로 채웠어요") }
+      /// 현실적으로 어려워요
+      internal static var unrealistic: String { Strings.tr("Localization", "let_go.reason.unrealistic", fallback: "현실적으로 어려워요") }
+    }
+    internal enum Sheet {
+      /// 보내주기
+      internal static var confirm: String { Strings.tr("Localization", "let_go.sheet.confirm", fallback: "보내주기") }
+      /// 그냥 지울게요
+      internal static var delete: String { Strings.tr("Localization", "let_go.sheet.delete", fallback: "그냥 지울게요") }
+      /// 보내준 싶은 이룬 싶 탭에 남고, 언제든 다시 꺼낼 수 있어요.
+      internal static var description: String { Strings.tr("Localization", "let_go.sheet.description", fallback: "보내준 싶은 이룬 싶 탭에 남고, 언제든 다시 꺼낼 수 있어요.") }
+      /// 지우지 말고
+      /// 보내줄까요?
+      internal static var headline: String { Strings.tr("Localization", "let_go.sheet.headline", fallback: "지우지 말고\n보내줄까요?") }
+      /// 보내줄까요?
+      internal static var headlineBold: String { Strings.tr("Localization", "let_go.sheet.headline_bold", fallback: "보내줄까요?") }
+      /// 한 줄 남기기 (선택)
+      internal static var notePlaceholder: String { Strings.tr("Localization", "let_go.sheet.note_placeholder", fallback: "한 줄 남기기 (선택)") }
+      /// 왜 보내주나요? (선택)
+      internal static var reasonTitle: String { Strings.tr("Localization", "let_go.sheet.reason_title", fallback: "왜 보내주나요? (선택)") }
+    }
+    internal enum Toast {
+      /// 위시를 지웠어요
+      internal static var deleted: String { Strings.tr("Localization", "let_go.toast.deleted", fallback: "위시를 지웠어요") }
+      /// 보내줬어요. 이룬 싶 탭에 남겨 둘게요
+      internal static var letGo: String { Strings.tr("Localization", "let_go.toast.let_go", fallback: "보내줬어요. 이룬 싶 탭에 남겨 둘게요") }
+      /// 다시 꺼냈어요
+      internal static var restored: String { Strings.tr("Localization", "let_go.toast.restored", fallback: "다시 꺼냈어요") }
+      /// 되돌리기
+      internal static var undo: String { Strings.tr("Localization", "let_go.toast.undo", fallback: "되돌리기") }
     }
   }
   internal enum License {

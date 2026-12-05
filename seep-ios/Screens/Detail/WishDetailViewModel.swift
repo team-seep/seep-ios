@@ -26,15 +26,27 @@ final class WishDetailViewModel {
     private var autoStartedAt: Date?
     /// 기간 지난 카드 노출 로그는 화면마다 한 번 (GH-118 트래킹)
     private var hasSentDeadlineOverImpression = false
+    /// 보내주기 시트의 결과. 시트가 다 내려간 뒤 처리한다 (GH-132)
+    private var letGoResult: LetGoResult?
 
-    /// 홈에서 연 상세에서만 "수정"이 보인다 (R-8)
+    private enum LetGoResult {
+        case letGo
+        case delete
+    }
+
+    /// 보내준 싶은 어디서 열든 보기 전용이다 (GH-132 R-7)
+    var isLetGo: Bool {
+        state.wish?.isLetGo ?? false
+    }
+
+    /// 홈에서 연 상세에서만 "수정"이 보인다 (R-8). 보내준 싶은 없다 (GH-132 R-7)
     var isEditVisible: Bool {
-        config.mode == .fromHome
+        config.mode == .fromHome && !isLetGo
     }
 
     /// 홈에서 연 상세에서만 "시작했어요"·"되돌리기"를 누를 수 있다 (GH-143 R-2)
     var isStartEditable: Bool {
-        config.mode == .fromHome
+        config.mode == .fromHome && !isLetGo
     }
 
     init(config: Config, dependency: Dependency = Dependency()) {
@@ -89,6 +101,10 @@ final class WishDetailViewModel {
             postponeDeadline()
         case .tapClearDeadline:
             clearDeadline()
+        case .letGoSheetDismissed:
+            handleLetGoSheetDismissed()
+        case .undoLetGo:
+            undoLetGo()
         case .routeHandled:
             route = nil
         }
@@ -109,7 +125,9 @@ final class WishDetailViewModel {
             mode: config.mode,
             isCalendarVisible: calendar?.state.isVisible ?? false,
             isCalendarAdded: calendar?.state.isAdded ?? false,
-            hasPhoto: photo?.hasPhoto ?? false
+            hasPhoto: photo?.hasPhoto ?? false,
+            isFinished: state.wish?.isSuccess ?? false,
+            isLetGo: isLetGo
         ))
         route = .moreMenu(items)
     }
@@ -131,6 +149,12 @@ final class WishDetailViewModel {
             route = .confirmDelete
         case .cancelFinish:
             route = .confirmCancelFinish(deletesFinishPhoto: finishPhoto?.hasFinishPhoto ?? false)
+        case .letGo:
+            presentLetGoSheet()
+        case .restoreLetGo:
+            restoreLetGo()
+        case .deleteForever:
+            route = .confirmDeleteForever
         }
     }
 
@@ -313,9 +337,9 @@ final class WishDetailViewModel {
         let sections = DetailSectionBuilder.sections(
             for: wish,
             hasPhoto: dependency.photoStorage.photoURL(fileName: wish.photoFileName) != nil,
-            isPhotoEditable: config.mode == .fromFinish,
+            isPhotoEditable: config.mode == .fromFinish && !wish.isLetGo,
             hasChain: state.chain != nil,
-            isJournalEditable: config.mode == .fromHome,
+            isJournalEditable: config.mode == .fromHome && !wish.isLetGo,
             hasNearby: nearby?.state.isVisible ?? false
         )
         if sections != state.sections {
@@ -325,7 +349,8 @@ final class WishDetailViewModel {
         if letter != state.letter {
             state.letter = letter
         }
-        let startStatus = WishStartStatus(wish: wish, now: dependency.now(), calendar: dependency.calendar)
+        // 보내준 싶은 시작 상태 줄을 그리지 않는다 (GH-132 R-7)
+        let startStatus = wish.isLetGo ? nil : WishStartStatus(wish: wish, now: dependency.now(), calendar: dependency.calendar)
         if startStatus != state.startStatus {
             state.startStatus = startStatus
         }
@@ -335,7 +360,7 @@ final class WishDetailViewModel {
     /// 기간 기한이 지난 안 이룬 싶이면 미루기 카드를 보이고, 처음 보일 때 노출 로그를 남긴다 (R-6)
     private func applyDeadlineOver(wish: Wish) {
         let soft = SoftDeadline(wish: wish, now: dependency.now(), calendar: dependency.calendar)
-        let card = (!wish.isSuccess && soft?.isOver == true) ? soft.map { DeadlineOverCard(postponeTitle: $0.postponeTitle) } : nil
+        let card = (!wish.isSuccess && !wish.isLetGo && soft?.isOver == true) ? soft.map { DeadlineOverCard(postponeTitle: $0.postponeTitle) } : nil
         if card != state.deadlineOver {
             state.deadlineOver = card
         }
@@ -385,7 +410,9 @@ final class WishDetailViewModel {
         }
         self.savings = savings
 
-        let journal = dependency.makeJournal(wish: wish, isEditable: config.mode == .fromHome)
+        // 보내준 싶은 보기 전용이라 일지·캘린더·근처 알림·사진을 고치지 않는다 (GH-132 R-7)
+        let isEditable = !wish.isLetGo
+        let journal = dependency.makeJournal(wish: wish, isEditable: config.mode == .fromHome && isEditable)
         // 일지를 남기면 점검 시각도 바뀌므로(GH-95 R-6) 위시를 다시 읽어 수정 문서로 넘길 값을 맞춘다
         journal.onUpdate = { [weak self] in
             guard let self, let wish = dependency.wishRepository.fetchWish(id: config.wishId) else { return }
@@ -393,11 +420,11 @@ final class WishDetailViewModel {
         }
         self.journal = journal
 
-        calendar = dependency.makeCalendar(wish: wish, isAddable: config.mode == .fromHome)
+        calendar = dependency.makeCalendar(wish: wish, isAddable: config.mode == .fromHome && isEditable)
         link = dependency.makeLink(wish: wish)
 
         // 근처 알림 토글은 홈에서 연 상세에만 (GH-126 R-2)
-        let place = dependency.makePlace(wish: wish, isNearbyAlertEditable: config.mode == .fromHome)
+        let place = dependency.makePlace(wish: wish, isNearbyAlertEditable: config.mode == .fromHome && isEditable)
         place.onUpdate = { [weak self] place in
             self?.update { $0.place = place }
         }
@@ -406,7 +433,7 @@ final class WishDetailViewModel {
         }
         self.place = place
 
-        let photo = dependency.makePhoto(wish: wish, isEditable: config.mode == .fromFinish)
+        let photo = dependency.makePhoto(wish: wish, isEditable: config.mode == .fromFinish && isEditable)
         photo.onUpdate = { [weak self] fileName in
             guard let self else { return }
             update { $0.photoFileName = fileName }
@@ -442,5 +469,69 @@ final class WishDetailViewModel {
             objectId: objectId,
             extraParameters: type.map { [ParameterName.type: $0 as Any] }
         ))
+    }
+}
+
+// MARK: 보내주기 (GH-132) — 본문 타입 길이를 지키려고 같은 파일 확장으로 나눴다 (R7)
+extension WishDetailViewModel {
+    fileprivate func presentLetGoSheet() {
+        guard let wish = state.wish, !wish.isSuccess, !wish.isLetGo else { return }
+        let sheet = LetGoSheetViewModel(
+            config: .init(wish: wish, screenName: screenName),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                notificationManager: dependency.notificationManager,
+                logManager: dependency.logManager
+            )
+        )
+        sheet.onLetGo = { [weak self] saved in
+            self?.letGoResult = .letGo
+            self?.apply(wish: saved)
+        }
+        sheet.onDelete = { [weak self] _ in
+            self?.letGoResult = .delete
+        }
+        letGoResult = nil
+        route = .letGoSheet(LetGoSheetPresentation(viewModel: sheet))
+    }
+
+    fileprivate func handleLetGoSheetDismissed() {
+        let result = letGoResult
+        letGoResult = nil
+        switch result {
+        case .letGo:
+            route = .letGoClose(toast: Strings.LetGo.Toast.letGo)
+        case .delete:
+            // 기존 삭제 흐름 그대로: 확인 알럿 → 삭제 (R-4)
+            route = .confirmDelete
+        case nil:
+            break
+        }
+    }
+
+    private var letGoRestorer: LetGoRestorer {
+        LetGoRestorer(
+            wishRepository: dependency.wishRepository,
+            notificationManager: dependency.notificationManager,
+            logManager: dependency.logManager
+        )
+    }
+
+    /// ⋯ "다시 꺼내기": 싶 탭의 그 카테고리로 돌아간다 (R-7)
+    fileprivate func restoreLetGo() {
+        guard let wish = state.wish else { return }
+        switch letGoRestorer.restore(wishId: wish.id, screen: screenName) {
+        case .success(let restored):
+            apply(wish: restored)
+            route = .restoredClose(toast: Strings.LetGo.Toast.restored, category: restored.category)
+        case .failure(let error):
+            route = .errorAlert(error.localizedDescription)
+        }
+    }
+
+    /// 토스트 "되돌리기"는 상세를 닫은 뒤에 눌린다. 탭은 옮기지 않는다 (R-8)
+    fileprivate func undoLetGo() {
+        guard case .success(let restored) = letGoRestorer.restore(wishId: config.wishId, screen: screenName) else { return }
+        apply(wish: restored)
     }
 }

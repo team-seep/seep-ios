@@ -215,6 +215,7 @@ targetTemplates:
       - seep-ios/model/presentation/Wish.swift
       - seep-ios/model/presentation/WishCompanion.swift
       - seep-ios/model/presentation/WishJournal.swift
+      - seep-ios/model/presentation/WishLetGo.swift
       - seep-ios/model/presentation/WishPlace.swift
       - seep-ios/model/presentation/WishSaving.swift
       - seep-ios/model/presentation/WishStep.swift

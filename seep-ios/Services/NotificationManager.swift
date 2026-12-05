@@ -63,6 +63,8 @@ final class NotificationManager: NotificationManagerProtocol {
 
     func reserveNotifications(wish: Wish) {
         updateSavingPlanNotification(wish: wish)
+        // 보내준 싶은 어느 경로(동기화·언어 변경·이전 후처리)로 불려도 알림을 다시 걸지 않는다 (GH-132 R-2)
+        guard !wish.isLetGo else { return }
         // 동기화로 받은 위시·수정 저장한 위시도 켜져 있으면 다시 건다. 권한이 없으면 스케줄러가 건너뛴다 (GH-126 서버 저장 절)
         if wish.nearbyAlertOn {
             let nearbyScheduler = nearbyAlertScheduler
