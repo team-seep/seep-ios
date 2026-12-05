@@ -8,9 +8,19 @@ struct MapPlaceQuery: Equatable {
     var latitude: Double?
     var longitude: Double?
 
-    /// 이름·주소가 없으면 찾을 말이 없다. 좌표만 있으면(떨군 핀) 메타데이터 제목으로 찾는다
+    /// 찾을 말(이름·주소)이 있는가. 좌표만 있으면(떨군 핀) 메타데이터 제목을 이름으로 채워 찾는다
+    var hasSearchTerm: Bool {
+        !name.isEmpty || !address.isEmpty
+    }
+
+    /// 아무 단서도 없다
     var isEmpty: Bool {
-        name.isEmpty && address.isEmpty
+        !hasSearchTerm && coordinate == nil
+    }
+
+    var coordinate: CLLocationCoordinate2D? {
+        guard let latitude, let longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 }
 
@@ -25,43 +35,65 @@ final class MapPlaceResolver: MapPlaceResolving {
     private static let searchSpan = 0.05
 
     func resolve(_ query: MapPlaceQuery, completion: @escaping (WishPlace?) -> Void) {
+        let finish: (WishPlace?) -> Void = { place in DispatchQueue.main.async { completion(place) } }
+
         // 이름과 좌표가 다 있으면(Apple 지도 링크) 검색하지 않는다
-        if !query.name.isEmpty, let latitude = query.latitude, let longitude = query.longitude {
-            let place = WishPlace(name: query.name, address: query.address, latitude: latitude, longitude: longitude)
-            DispatchQueue.main.async { completion(place) }
+        if !query.name.isEmpty, let coordinate = query.coordinate {
+            finish(WishPlace(name: query.name, address: query.address, latitude: coordinate.latitude, longitude: coordinate.longitude))
             return
         }
 
-        let terms = [query.name, query.address].filter { !$0.isEmpty }
-        search(terms: terms, query: query, completion: completion)
+        // 좌표 없이 주소가 오면(네이버·카카오 공유) 주소로 지역을 먼저 잡고 그 근처에서 이름을 찾는다.
+        // 이름만으로 전국을 찾으면 같은 이름의 다른 지점(다른 도시의 체인점)을 고를 수 있다
+        if query.coordinate == nil, !query.address.isEmpty {
+            searchFirst(query.address, near: nil) { [weak self] addressItem in
+                guard let self else { return }
+                guard let addressItem else {
+                    searchFirst(query.name, near: nil) { finish($0.flatMap { Self.place(from: $0, query: query) }) }
+                    return
+                }
+                guard !query.name.isEmpty else {
+                    finish(Self.place(from: addressItem, query: query))
+                    return
+                }
+                searchFirst(query.name, near: Self.coordinate(of: addressItem)) { nameItem in
+                    finish(Self.place(from: nameItem ?? addressItem, query: query))
+                }
+            }
+            return
+        }
+
+        // 좌표가 있으면 그 주변에서, 없으면 이름으로 찾는다
+        searchFirst(query.name.isEmpty ? query.address : query.name, near: query.coordinate) { item in
+            finish(item.flatMap { Self.place(from: $0, query: query) })
+        }
     }
 
-    /// 이름으로 먼저 찾고, 없으면 주소로 찾는다
-    private func search(terms: [String], query: MapPlaceQuery, completion: @escaping (WishPlace?) -> Void) {
-        guard let term = terms.first else {
-            DispatchQueue.main.async { completion(nil) }
+    /// 첫 검색 결과. 찾을 말이 비었거나 결과가 없으면 nil
+    private func searchFirst(_ term: String, near center: CLLocationCoordinate2D?, completion: @escaping (MKMapItem?) -> Void) {
+        guard !term.isEmpty else {
+            completion(nil)
             return
         }
-
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = term
-        if let latitude = query.latitude, let longitude = query.longitude {
+        if let center {
             request.region = MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
+                center: center,
                 span: MKCoordinateSpan(latitudeDelta: Self.searchSpan, longitudeDelta: Self.searchSpan)
             )
         }
-        MKLocalSearch(request: request).start { [weak self] response, _ in
-            guard let mapItem = response?.mapItems.first else {
-                self?.search(terms: Array(terms.dropFirst()), query: query, completion: completion)
-                return
-            }
-            let coordinate = Self.coordinate(of: mapItem)
-            let name = query.name.isEmpty ? (mapItem.name ?? "") : query.name
-            let address = query.address.isEmpty ? Self.address(of: mapItem) : query.address
-            let place = WishPlace.stored(name: name, address: address, latitude: coordinate.latitude, longitude: coordinate.longitude)
-            DispatchQueue.main.async { completion(place) }
+        MKLocalSearch(request: request).start { response, _ in
+            completion(response?.mapItems.first)
         }
+    }
+
+    /// 공유받은 이름·주소를 우선하고, 없는 것만 검색 결과로 채운다
+    private static func place(from mapItem: MKMapItem, query: MapPlaceQuery) -> WishPlace? {
+        let coordinate = coordinate(of: mapItem)
+        let name = query.name.isEmpty ? (mapItem.name ?? "") : query.name
+        let address = query.address.isEmpty ? address(of: mapItem) : query.address
+        return WishPlace.stored(name: name, address: address, latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     private static func coordinate(of mapItem: MKMapItem) -> CLLocationCoordinate2D {

@@ -461,8 +461,64 @@ final class ShareWishFeatureTests: ViewModelTestCase {
         // Then
         XCTAssertEqual(viewModel.state.category, .wantToGo)
         XCTAssertEqual(placeResolver.queries.last?.name, "성수 작은 책방")
+        // 좌표는 버리지 않고 같이 넘겨 그 자리를 쓴다
+        XCTAssertEqual(placeResolver.queries.last?.latitude, 37.544)
+        XCTAssertEqual(placeResolver.queries.last?.longitude, 127.055)
         XCTAssertEqual(viewModel.state.place, seongsu)
         XCTAssertEqual(viewModel.state.title, "성수 작은 책방")
+    }
+
+    func test_GH130_TC12_장소를찾는중에담으면_지도링크를메모에남긴다() {
+        // Given
+        let url = URL(string: "https://naver.me/abc123")!
+        placeResolver.holdsCompletion = true
+        let viewModel = makeViewModel(urls: [url], texts: ["[네이버 지도]\n성수 작은 책방\n서울 성동구 성수이로 00"])
+        viewModel.send(.onAppear)
+        XCTAssertTrue(viewModel.state.isResolvingPlace)
+
+        // When
+        viewModel.send(.tapSave)
+
+        // Then
+        let saved = repository.addedWishes.first
+        XCTAssertEqual(saved?.title, "성수 작은 책방")
+        XCTAssertNil(saved?.place)
+        XCTAssertEqual(saved?.memo, url.absoluteString)
+    }
+
+    func test_GH130_TC12_긴지도링크를메모에남길때도_메모300자를넘지않는다() throws {
+        // Given
+        let longQuery = String(repeating: "a", count: 400)
+        let url = try XCTUnwrap(URL(string: "https://maps.apple.com/?q=%EC%97%86%EB%8A%94%EA%B3%B3&t=\(longQuery)"))
+        placeResolver.result = nil
+        let viewModel = makeViewModel(urls: [url])
+
+        // When
+        viewModel.send(.onAppear)
+
+        // Then
+        XCTAssertEqual(viewModel.state.memo.count, ShareWishViewModel.memoMaxLength)
+        XCTAssertTrue(url.absoluteString.hasPrefix(viewModel.state.memo))
+    }
+
+    func test_GH130_TC3_대괄호로시작하는보통글자는_지도머리말이아니면그대로제목이다() {
+        // Given / When
+        let content = SharedContent(urls: [], texts: ["[스타벅스] 아메리카노 쿠폰"])
+
+        // Then
+        XCTAssertEqual(content.kind, .text)
+        XCTAssertEqual(content.textTitle, "[스타벅스] 아메리카노 쿠폰")
+    }
+
+    func test_GH130_TC2_같은글자가본문과첨부로두번와도_이름을주소로읽지않는다() throws {
+        // Given / When
+        let url = try XCTUnwrap(URL(string: "https://kko.to/abc123"))
+        let content = SharedContent(urls: [url], texts: ["[카카오맵] 성수 작은 책방", "[카카오맵] 성수 작은 책방"])
+
+        // Then
+        XCTAssertEqual(content.kind, .map)
+        XCTAssertEqual(content.placeQuery?.name, "성수 작은 책방")
+        XCTAssertEqual(content.placeQuery?.address, "")
     }
 
     func test_GH130_TC3_글자속링크가한글그대로여도_제목에링크가남지않는다() throws {

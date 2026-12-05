@@ -7,7 +7,8 @@ final class PendingLogQueue {
     static let shared = PendingLogQueue()
 
     private enum Key {
-        static let events = "pendingLogEvents"
+        /// 개발 앱 확장의 로그를 운영 앱이 운영 Firebase 로 보내지 않게 빌드마다 키를 나눈다
+        static let events = "pendingLogEvents." + Bundle.appGroupKeySuffix
     }
 
     private let userDefaults: UserDefaults
@@ -30,15 +31,18 @@ final class PendingLogQueue {
     func flush(to logManager: LogManagerProtocol) {
         let raw = userDefaults.array(forKey: Key.events) as? [[String: Any]] ?? []
         guard !raw.isEmpty else { return }
-        // 읽은 만큼만 앞에서 지운다. 그사이 확장이 덧붙인 로그는 다음 활성화 때 보낸다
+        // 읽은 것만 id 로 지운다. 그사이 확장이 덧붙인 로그는 다음 활성화 때 보낸다
+        let sentIds = Set(raw.compactMap { $0[StoredLogEvent.idKey] as? String })
         let latest = userDefaults.array(forKey: Key.events) as? [[String: Any]] ?? []
-        userDefaults.set(Array(latest.dropFirst(raw.count)), forKey: Key.events)
+        userDefaults.set(latest.filter { !sentIds.contains($0[StoredLogEvent.idKey] as? String ?? "") }, forKey: Key.events)
         raw.compactMap(StoredLogEvent.init(plist:)).forEach { logManager.sendEvent(event: $0) }
     }
 }
 
 /// App Group 에 저장했다 다시 읽은 로그 한 건
 struct StoredLogEvent: LogEventType {
+    fileprivate static let idKey = "id"
+
     var screen: ScreenName
     var name: EventName
     var extraParameters: [ParameterName: Any]?
@@ -76,7 +80,7 @@ struct StoredLogEvent: LogEventType {
                 parameters[key.rawValue] = String(describing: value)
             }
         }
-        return ["screen": screen.rawValue, "name": name.rawValue, "parameters": parameters]
+        return [Self.idKey: UUID().uuidString, "screen": screen.rawValue, "name": name.rawValue, "parameters": parameters]
     }
 }
 

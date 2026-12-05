@@ -90,8 +90,8 @@ final class ShareWishViewModel {
         case .text:
             prefillTitle(content.textTitle)
         case .map:
-            // 단서가 없으면(짧은 링크만 받음) 메타데이터 제목이 온 뒤 찾는다
-            if let query = content.placeQuery {
+            // 찾을 말이 없으면(짧은 링크·떨군 핀) 메타데이터 제목이 온 뒤 찾는다
+            if let query = content.placeQuery, query.hasSearchTerm {
                 prefillTitle(query.name)
                 resolvePlace(query)
             }
@@ -121,10 +121,13 @@ final class ShareWishViewModel {
         state.linkPreview = preview.map { .loaded($0) } ?? .failed(domain: WishLinkInput.domain(of: link))
         let title = preview?.title.map(Self.cleanedTitle).flatMap { $0.isEmpty ? nil : $0 }
         settleMetadata(title: title)
-        // 지도 링크의 짧은 주소(naver.me 등)만 받아 장소 단서가 없으면, 페이지 제목으로 장소를 찾는다
-        if config.content.kind == .map, config.content.placeQuery == nil {
+        // 지도 링크에 찾을 말이 없으면(naver.me 같은 짧은 주소, 좌표만 있는 핀) 페이지 제목으로 장소를 찾는다.
+        // 좌표가 있으면 그대로 둬서 그 자리를 쓴다
+        if config.content.kind == .map, config.content.placeQuery?.hasSearchTerm != true {
             if let title {
-                resolvePlace(MapPlaceQuery(name: title))
+                var query = config.content.placeQuery ?? MapPlaceQuery()
+                query.name = title
+                resolvePlace(query)
             } else {
                 keepLinkInMemo()
             }
@@ -174,8 +177,13 @@ final class ShareWishViewModel {
 
     /// 장소를 풀지 못하면 장소 없이 링크만 메모에 남긴다 (R-5)
     private func keepLinkInMemo() {
-        guard let link = config.content.link, state.memo.isEmpty else { return }
-        state.memo = link
+        guard state.memo.isEmpty, let memo = linkMemo else { return }
+        state.memo = memo
+    }
+
+    /// 메모에 남길 공유 링크 (메모 길이 제한 안에서)
+    private var linkMemo: String? {
+        config.content.link.map { String($0.prefix(Self.memoMaxLength)) }
     }
 
     // MARK: - 저장
@@ -185,16 +193,23 @@ final class ShareWishViewModel {
         state.isSaving = true
         state.errorMessage = nil
         let category = state.category
+        // 갖고 싶어요가 아니면 링크를 저장하지 않는다 (R-5, GH-29 R-1)
+        let link = WishLinkInput(text: config.content.link ?? "").storedLink(category: category)
+        // 장소는 가고 싶어요에서만 (GH-31 R-1)
+        let place = category == .wantToGo ? state.place : nil
+        var memo = state.memo.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 장소를 찾는 중에 담았거나 장소 없이 담으면, 지도 링크가 사라지지 않게 메모에 남긴다 (R-5)
+        if config.content.kind == .map, place == nil, link.isEmpty, memo.isEmpty, let linkMemo {
+            memo = linkMemo
+        }
         let wish = Wish(
             emoji: state.emoji,
             category: category,
             title: state.title.trimmingCharacters(in: .whitespacesAndNewlines),
             currency: dependency.defaultCurrency(),
-            memo: state.memo.trimmingCharacters(in: .whitespacesAndNewlines),
-            // 갖고 싶어요가 아니면 링크를 저장하지 않는다 (R-5, GH-29 R-1)
-            link: WishLinkInput(text: config.content.link ?? "").storedLink(category: category),
-            // 장소는 가고 싶어요에서만 (GH-31 R-1)
-            place: category == .wantToGo ? state.place : nil,
+            memo: memo,
+            link: link,
+            place: place,
             createdAt: dependency.now()
         )
 

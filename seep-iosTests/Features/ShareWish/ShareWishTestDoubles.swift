@@ -13,13 +13,15 @@ final class MockShareWishRepository: ShareWishRepository {
     }
 }
 
-/// MapPlaceResolving 스파이. 기본은 바로(동기) 응답한다
+/// MapPlaceResolving 스파이. 기본은 바로(동기) 응답하고, `holdsCompletion`이면 응답하지 않는다(찾는 중)
 final class MockMapPlaceResolver: MapPlaceResolving {
     var result: WishPlace?
+    var holdsCompletion = false
     private(set) var queries: [MapPlaceQuery] = []
 
     func resolve(_ query: MapPlaceQuery, completion: @escaping (WishPlace?) -> Void) {
         queries.append(query)
+        guard !holdsCompletion else { return }
         completion(result)
     }
 }

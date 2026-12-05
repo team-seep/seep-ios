@@ -17,7 +17,7 @@ struct SharedContent: Equatable {
     let link: String?
     /// 링크를 뺀 글자의 첫 줄(지도 앱의 "[네이버 지도]" 같은 머리말 제외). 메타데이터 제목이 없을 때 제목으로 쓴다 (R-4)
     let textTitle: String
-    /// 지도 링크에서 읽은 장소 단서. 지도가 아니거나 단서가 없으면 nil
+    /// 지도 링크에서 읽은 장소 단서(이름·주소·좌표). 지도가 아니거나 단서가 하나도 없으면 nil
     let placeQuery: MapPlaceQuery?
 
     /// 카테고리 기본값 (R-3)
@@ -40,9 +40,11 @@ struct SharedContent: Equatable {
 
     /// 첨부에서 꺼낸 URL·글자로 만든다. URL 이 없으면 글자 안의 첫 http/https 링크를 쓴다
     init(urls: [URL], texts: [String]) {
+        // 같은 글자를 본문(attributedContentText)과 첨부로 두 번 주는 앱이 있어 겹친 것은 한 번만 쓴다
+        var seen: Set<String> = []
         let text = texts
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
             .joined(separator: "\n")
         let url = urls.first(where: Self.isWebURL) ?? Self.firstWebURL(in: text)
         let link = url.map { WishLinkInput(text: $0.absoluteString).link ?? $0.absoluteString }
@@ -86,7 +88,7 @@ struct SharedContent: Equatable {
         return mapHeaderMarkers.contains { lowered.contains($0) }
     }
 
-    /// 링크·빈 줄·머리말을 뺀 글자 줄. "[카카오맵] 성수 작은 책방"처럼 머리말 뒤에 이름이 붙어 오면 이름만 남긴다.
+    /// 링크·빈 줄·지도 머리말을 뺀 글자 줄. "[카카오맵] 성수 작은 책방"처럼 머리말 뒤에 이름이 붙어 오면 이름만 남긴다.
     /// 링크는 글자 그대로(퍼센트 인코딩 전 한글 주소 등) 찾아 지우도록 문자열 비교 대신 링크 감지로 지운다
     private static func contentLines(of text: String) -> [String] {
         text.components(separatedBy: .newlines)
@@ -106,9 +108,12 @@ struct SharedContent: Equatable {
         return result
     }
 
+    /// 지도 앱 머리말("[네이버 지도]"·"[카카오맵]")만 뗀다. "[스타벅스] 쿠폰" 같은 보통 글자의 대괄호는 그대로 둔다
     private static func stripBracketHeader(_ line: String) -> String {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasPrefix("["), let close = trimmed.firstIndex(of: "]") else { return line }
+        let header = trimmed[trimmed.index(after: trimmed.startIndex)..<close].lowercased()
+        guard mapHeaderMarkers.contains(where: { header.contains($0) }) else { return line }
         return String(trimmed[trimmed.index(after: close)...])
     }
 

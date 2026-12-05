@@ -5,7 +5,8 @@ import Foundation
 final class SharedAppLock {
     static let shared = SharedAppLock()
 
-    private static let key = "isAppLockEnabled"
+    /// 개발 앱·운영 앱이 서로의 잠금 설정을 덮어쓰지 않게 빌드마다 키를 나눈다
+    private static let key = "isAppLockEnabled." + Bundle.appGroupKeySuffix
     private let userDefaults: UserDefaults
 
     init(userDefaults: UserDefaults? = UserDefaults(suiteName: AppDatabase.appGroupIdentifier)) {
