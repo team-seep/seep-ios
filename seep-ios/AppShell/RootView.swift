@@ -60,6 +60,8 @@ struct RootView: View {
                 appLock.send(.phaseChanged(.inactive))
             case .background:
                 WidgetCenter.shared.reloadAllTimelines()
+                // 앱 안에서 바꾼 소감·언어도 다음 기념일 알림 문구에 담기게 나가기 전에 한 번 더 맞춘다 (GH-131 R-6)
+                OnThisDayNotificationScheduler.shared.requestRefresh()
                 appLock.send(.phaseChanged(.background))
             @unknown default:
                 break

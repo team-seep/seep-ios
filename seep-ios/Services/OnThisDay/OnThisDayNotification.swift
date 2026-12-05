@@ -82,23 +82,26 @@ final class OnThisDayNotificationScheduler: OnThisDayNotificationRefreshing {
     }
 
     static let shared = OnThisDayNotificationScheduler()
+    /// 요청이 이어지면(선택 삭제·동기화가 위시마다 부름) 마지막 요청 뒤 이만큼 조용할 때 한 번만 돈다
+    static let debounceInterval: Duration = .milliseconds(300)
 
     private let dependency: Dependency
-    /// 한 번에 여러 위시를 완료·삭제해도(선택 삭제·동기화) 다시 맞추기는 한 번만 돈다. 메인 액터에서만 읽고 쓴다
-    @MainActor private var isRefreshQueued = false
+    /// 기다리는 다시 맞추기. 메인 액터에서만 읽고 쓴다
+    @MainActor private var pendingRefresh: Task<Void, Never>?
 
     init(dependency: Dependency = Dependency()) {
         self.dependency = dependency
     }
 
-    /// 지금 하던 일(DB 쓰기)이 끝난 뒤 메인 액터에서 다시 맞춘다
+    /// 지금 하던 일(DB 쓰기)이 끝나고 요청이 잠잠해지면 메인 액터에서 한 번 다시 맞춘다
     func requestRefresh() {
         Task { @MainActor in
-            guard !isRefreshQueued else { return }
-            isRefreshQueued = true
-            await Task.yield()
-            isRefreshQueued = false
-            await refresh()
+            pendingRefresh?.cancel()
+            pendingRefresh = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: Self.debounceInterval)
+                guard let self, !Task.isCancelled else { return }
+                await refresh()
+            }
         }
     }
 

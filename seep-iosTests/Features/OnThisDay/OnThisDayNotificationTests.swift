@@ -183,6 +183,21 @@ final class OnThisDayNotificationTests: ViewModelTestCase {
         XCTAssertEqual(refresher.requestRefreshCallCount, 2)
     }
 
+    @MainActor
+    func test_GH131_TC7_요청이한꺼번에몰리면_다시맞추기는한번만돈다() {
+        // Given: 동기화·선택 삭제처럼 위시마다 요청이 온다
+        wishRepository.fetchAllFinishedWishesResult = [finishedWish(id: "a", finishDate: date(2025, 11, 20))]
+        let scheduler = makeScheduler()
+
+        // When
+        for _ in 0..<20 { scheduler.requestRefresh() }
+
+        // Then
+        waitUntil { self.onThisDayRequests.count == 1 }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(scheduling.removedIdentifiers.count, 1)
+    }
+
     // MARK: TC-8
 
     @MainActor

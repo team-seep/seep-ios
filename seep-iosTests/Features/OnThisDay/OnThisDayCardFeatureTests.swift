@@ -114,6 +114,24 @@ final class OnThisDayCardFeatureTests: ViewModelTestCase {
         XCTAssertNotNil(sut.state.onThisDay?.rows.first.flatMap { sut.thumbnail(for: $0.wish) })
     }
 
+    func test_GH131_TC1_사진파일이아직없다가받으면_다시읽을때썸네일을다시청한다() {
+        // Given: 동기화로 받은 위시인데 사진 파일이 아직 없다
+        wishRepository.fetchAllFinishedWishesResult = [finishedWish(id: "aurora", finishDate: date(2025, 11, 9), finishPhotoFileName: "a.jpg")]
+        let sut = makeSut(now: date(2026, 11, 9))
+        sut.send(.onAppear)
+        sut.send(.loadOnThisDayThumbnail(wishId: "aurora", maxPixelSize: 168))
+        XCTAssertNil(sut.state.onThisDay?.rows.first.flatMap { sut.thumbnail(for: $0.wish) })
+
+        // When: 사진을 받아 탭이 다시 읽는다(줄의 onAppear 는 다시 오지 않는다)
+        photoStorage.thumbnailResult = CGImage.onePixel
+        sut.send(.onAppear)
+
+        // Then
+        XCTAssertEqual(photoStorage.loadThumbnailCalls.map(\.fileName), ["a.jpg", "a.jpg"])
+        XCTAssertEqual(photoStorage.loadThumbnailCalls.last?.maxPixelSize, 168)
+        XCTAssertNotNil(sut.state.onThisDay?.rows.first.flatMap { sut.thumbnail(for: $0.wish) })
+    }
+
     // MARK: TC-2
 
     func test_GH131_TC2_오늘이룬싶만있으면_카드가없다() {

@@ -125,6 +125,8 @@ final class FinishedViewModel {
     private var didLogGrassImpression = false
     private var didLogExpectationImpression = false
     private var didLogOnThisDayImpression = false
+    /// 카드가 처음 썸네일을 청한 크기. 다시 읽을 때(사진을 받음·바꿈) 같은 크기로 다시 청한다
+    private var onThisDayThumbnailPixelSize: Int?
 
     init(dependency: Dependency = Dependency()) {
         self.dependency = dependency
@@ -256,6 +258,10 @@ final class FinishedViewModel {
         state.onThisDay = entries.isEmpty
             ? nil
             : OnThisDayCard(rows: Array(entries.prefix(OnThisDay.cardRowLimit)), totalCount: entries.count)
+        // 카드가 화면에 있는 채로 사진 파일을 받거나 바꾸면 줄의 onAppear 가 다시 오지 않아, 여기서 빈 썸네일을 다시 청한다
+        if let pixelSize = onThisDayThumbnailPixelSize, let rows = state.onThisDay?.rows {
+            rows.forEach { loadOnThisDayThumbnail(wishId: $0.id, maxPixelSize: pixelSize) }
+        }
     }
 
     private func logOnThisDayImpressionOnce() {
@@ -277,8 +283,9 @@ final class FinishedViewModel {
 
     /// 이룬 날 사진(GH-153)이 있으면 그것을, 없으면 위시 사진(GH-36)을 쓴다
     private func loadOnThisDayThumbnail(wishId: String, maxPixelSize: Int) {
-        guard maxPixelSize > 0,
-              let wish = state.onThisDay?.rows.first(where: { $0.id == wishId })?.wish,
+        guard maxPixelSize > 0 else { return }
+        onThisDayThumbnailPixelSize = maxPixelSize
+        guard let wish = state.onThisDay?.rows.first(where: { $0.id == wishId })?.wish,
               let fileName = Self.thumbnailFileName(of: wish),
               thumbnails[fileName] == nil else { return }
         dependency.photoStorage.loadThumbnail(fileName: fileName, maxPixelSize: maxPixelSize) { [weak self] image in
