@@ -82,8 +82,8 @@ protocol WishRepository {
     /// 장소를 저장(nil 이면 지우기)하고, 장소가 반영된 위시를 돌려준다 (GH-31 R-4).
     func updatePlace(wishId: String, place: WishPlace?) -> Result<Wish, RepositoryError>
 
-    /// 역지오코딩으로 알아낸 지역 이름을 위시 id 별로 저장한다 (GH-170 R-6). 그사이 지워졌거나 장소가 빠진 위시는 건너뛴다
-    func updatePlaceRegions(_ regions: [String: String]) -> Result<Void, RepositoryError>
+    /// 역지오코딩으로 알아낸 지역 이름을 저장한다 (GH-170 R-6). 그사이 지워졌거나 장소가 빠지거나 바뀐 위시는 건너뛴다
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError>
 
     /// 기한을 바꾸고 반영된 위시를 돌려준다. 상세의 "다음 기간으로 미루기"·"기한 없애기" (GH-118 R-6, R-7).
     /// 기한을 없애면(`endDate` nil) 알림도 같이 지운다 — 알림은 날짜가 있어야 한다(작성 문서와 같은 규칙)
@@ -400,14 +400,15 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
-    func updatePlaceRegions(_ regions: [String: String]) -> Result<Void, RepositoryError> {
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError> {
         return write { db, now in
-            for (id, region) in regions {
-                // 역지오코딩을 기다리는 사이 지워졌거나 장소가 빠졌거나, 장소를 새로 붙여(또는 다른 기기에서 먼저 채워) 지역이 생겼으면 건너뛴다
-                guard let record = try WishRecordStore.aliveWishes().filter(WishRecord.Columns.id == id).fetchOne(db),
-                      !record.placeName.isEmpty, record.placeRegion.isEmpty else { continue }
+            for update in updates {
+                // 역지오코딩을 기다리는 사이 지워졌거나, 장소가 빠지거나 다른 곳으로 바뀌었거나, 지역이 생겼으면(새 장소·다른 기기) 건너뛴다
+                guard let record = try WishRecordStore.aliveWishes().filter(WishRecord.Columns.id == update.wishId).fetchOne(db),
+                      !record.placeName.isEmpty, record.placeRegion.isEmpty,
+                      record.latitude == update.latitude, record.longitude == update.longitude else { continue }
                 // updatedAt 이 바뀌어 wish 아웃박스 트리거가 로그인 사용자의 Firestore 위시 문서에도 올린다 (TC-11)
-                try WishRecordStore.updateWish(id: id, now: now, in: db) { $0.placeRegion = region }
+                try WishRecordStore.updateWish(id: update.wishId, now: now, in: db) { $0.placeRegion = update.region }
             }
         }
     }

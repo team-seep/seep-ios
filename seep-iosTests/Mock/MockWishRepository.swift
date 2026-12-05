@@ -147,15 +147,15 @@ final class MockWishRepository: WishRepository {
     }
 
     var updatePlaceRegionsResult: Result<Void, RepositoryError> = .success(())
-    private(set) var updatePlaceRegionsCalls: [[String: String]] = []
+    private(set) var updatePlaceRegionsCalls: [[PlaceRegionUpdate]] = []
 
     /// 성공하면 `fetchAllFinishedWishesResult`의 같은 위시 지역도 바꾼다 (GH-170)
-    func updatePlaceRegions(_ regions: [String: String]) -> Result<Void, RepositoryError> {
-        updatePlaceRegionsCalls.append(regions)
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError> {
+        updatePlaceRegionsCalls.append(updates)
         guard case .success = updatePlaceRegionsResult else { return updatePlaceRegionsResult }
         for index in fetchAllFinishedWishesResult.indices {
-            if let region = regions[fetchAllFinishedWishesResult[index].id] {
-                fetchAllFinishedWishesResult[index].place?.region = region
+            if let update = updates.first(where: { $0.wishId == fetchAllFinishedWishesResult[index].id }) {
+                fetchAllFinishedWishesResult[index].place?.region = update.region
             }
         }
         return updatePlaceRegionsResult

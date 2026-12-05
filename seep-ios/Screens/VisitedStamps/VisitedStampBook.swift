@@ -29,13 +29,15 @@ struct VisitedStamp: Equatable, Identifiable {
 
 /// 지역 카드 하나: "{지역} n곳" + 도장들 (R-4)
 struct VisitedStampRegion: Equatable, Identifiable {
-    /// 비어 있으면 '어딘가'
+    /// 묶음 키(`PlaceRegionName.canonical`). 비어 있으면 '어딘가'
+    let key: String
+    /// 지금 앱 언어로 보일 이름. 비어 있으면 '어딘가'
     let name: String
     /// 최근 이룬 순
     let stamps: [VisitedStamp]
 
-    var id: String { name }
-    var isUnknown: Bool { name.isEmpty }
+    var id: String { key }
+    var isUnknown: Bool { key.isEmpty }
 }
 
 /// 이룬 싶 탭 '다녀온 곳' 카드 내용 (R-3)
@@ -76,26 +78,33 @@ enum VisitedStampBook {
     }
 
     /// 지역 순서: 도장 많은 순 → 같으면 그 지역에서 가장 최근에 이룬 순. 아직 모르는 지역('어딘가')은 맨 뒤 (R-4, TC-4)
-    static func regions(_ stamps: [VisitedStamp]) -> [VisitedStampRegion] {
+    static func regions(_ stamps: [VisitedStamp], locale: Locale = AppLanguage.shared.locale) -> [VisitedStampRegion] {
         var order: [String] = []
+        var names: [String: String] = [:]
         var grouped: [String: [VisitedStamp]] = [:]
         for stamp in stamps.sorted(by: { $0.finishDate > $1.finishDate }) {
-            if grouped[stamp.region] == nil { order.append(stamp.region) }
-            grouped[stamp.region, default: []].append(stamp)
+            let canonical = PlaceRegionName.canonical(stamp.region, locale: locale)
+            if grouped[canonical.key] == nil {
+                order.append(canonical.key)
+                names[canonical.key] = canonical.name
+            }
+            grouped[canonical.key, default: []].append(stamp)
         }
         // order 는 최근 이룬 도장이 있는 지역부터라, 개수만 비교하는 안정 정렬이면 같은 개수끼리 최근 순이 남는다
-        let regions = order.map { VisitedStampRegion(name: $0, stamps: grouped[$0] ?? []) }
+        let regions = order.map { VisitedStampRegion(key: $0, name: names[$0] ?? $0, stamps: grouped[$0] ?? []) }
         let known = regions.filter { !$0.isUnknown }
         let unknown = regions.filter(\.isUnknown)
         return stableSortedByCount(known) + unknown
     }
 
-    static func summary(from wishes: [Wish]) -> VisitedStampsSummary? {
+    /// 'n개 지역'은 알아낸 지역만 센다. 아직 모르는 도장('어딘가')은 지역이 아니다
+    static func summary(from wishes: [Wish], locale: Locale = AppLanguage.shared.locale) -> VisitedStampsSummary? {
         let stamps = stamps(from: wishes)
         guard !stamps.isEmpty else { return nil }
+        let regionKeys = Set(stamps.map { PlaceRegionName.canonical($0.region, locale: locale).key }.filter { !$0.isEmpty })
         return VisitedStampsSummary(
             count: stamps.count,
-            regionCount: Set(stamps.map(\.region)).count,
+            regionCount: regionKeys.count,
             recentStamps: Array(stamps.prefix(VisitedStampsSummary.recentLimit))
         )
     }

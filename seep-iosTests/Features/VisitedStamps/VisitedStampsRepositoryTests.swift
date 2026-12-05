@@ -26,6 +26,10 @@ final class VisitedStampsRepositoryTests: XCTestCase {
         return try sut.finishWish(wish: wish).get()
     }
 
+    private func update(_ id: String, _ region: String, latitude: Double = 33.458, longitude: Double = 126.942) -> PlaceRegionUpdate {
+        PlaceRegionUpdate(wishId: id, latitude: latitude, longitude: longitude, region: region)
+    }
+
     private func stampIds() -> [String] {
         VisitedStampBook.stamps(from: sut.fetchAllFinishedWishes()).map(\.wishId)
     }
@@ -103,7 +107,7 @@ final class VisitedStampsRepositoryTests: XCTestCase {
 
         // When
         clock = clock.addingTimeInterval(60)
-        _ = try sut.updatePlaceRegions(["w1": "제주"]).get()
+        _ = try sut.updatePlaceRegions([update("w1", "제주")]).get()
 
         // Then
         XCTAssertEqual(sut.fetchWish(id: "w1")?.place?.region, "제주")
@@ -122,12 +126,25 @@ final class VisitedStampsRepositoryTests: XCTestCase {
         _ = try sut.updatePlace(wishId: "unplaced", place: nil).get()
 
         // When
-        _ = try sut.updatePlaceRegions(["deleted": "제주", "unplaced": "제주", "filled": "제주", "ok": "제주", "missing": "제주"]).get()
+        _ = try sut.updatePlaceRegions(["deleted", "unplaced", "filled", "ok", "missing"].map { update($0, "제주") }).get()
 
         // Then
         XCTAssertEqual(sut.fetchWish(id: "filled")?.place?.region, "서울")
         XCTAssertEqual(sut.fetchWish(id: "ok")?.place?.region, "제주")
         let unplaced = try XCTUnwrap(database.snapshot().wishes.first { $0.id == "unplaced" })
         XCTAssertEqual(unplaced.placeRegion, "")
+    }
+
+    func test_GH170_TC6_지오코딩한사이장소가다른곳으로바뀌었으면_옛좌표의지역을저장하지않는다() throws {
+        // Given — 성산일출봉 좌표로 지오코딩하는 사이 장소를 지역 모르는 곳으로 바꿈
+        _ = try addStamp("w1")
+        let moved = WishPlace(name: "바다 위", address: "", latitude: 34.0, longitude: 128.0)
+        _ = try sut.updatePlace(wishId: "w1", place: moved).get()
+
+        // When
+        _ = try sut.updatePlaceRegions([update("w1", "제주")]).get()
+
+        // Then
+        XCTAssertEqual(sut.fetchWish(id: "w1")?.place?.region, "")
     }
 }

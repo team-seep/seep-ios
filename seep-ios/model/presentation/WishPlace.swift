@@ -23,3 +23,11 @@ struct WishPlace: Equatable, Hashable {
         return WishPlace(name: name, address: address, latitude: latitude, longitude: longitude, region: region)
     }
 }
+
+/// 역지오코딩으로 알아낸 지역 하나 (GH-170 R-6). 그사이 장소가 바뀌었으면 저장하지 않도록 지오코딩한 좌표를 같이 둔다
+struct PlaceRegionUpdate: Equatable {
+    let wishId: String
+    let latitude: Double
+    let longitude: Double
+    let region: String
+}

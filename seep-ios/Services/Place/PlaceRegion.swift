@@ -5,7 +5,7 @@ import MapKit
 /// 도장첩에서 묶는 지역 이름 (GH-170 R-2). 국내(KR)는 시·도 짧은 이름, 해외는 앱 언어로 된 나라 이름
 enum PlaceRegionName {
     /// 시·도 하나. `matchers`는 지오코더가 돌려주는 한국어·영어 이름의 앞부분(소문자)이다
-    private struct Province {
+    fileprivate struct Province {
         let korean: String
         let english: String
         let matchers: [String]
@@ -46,7 +46,43 @@ enum PlaceRegionName {
             // 표에 없는 이름이면 받은 그대로, 그마저 없으면 나라 이름으로 묶는다
             return area.isEmpty ? countryName : area
         }
-        return locale.language.languageCode == .korean ? province.korean : province.english
+        return province.name(locale: locale)
+    }
+
+    /// 저장된 지역 이름 → 묶음 키와 지금 앱 언어로 보일 이름 (GH-170 R-4).
+    /// 지역은 저장 당시 언어로 적혀 있어, 앱 언어를 바꿨거나 다른 언어 기기에서 동기화돼도 같은 시·도·나라는 한 카드로 묶는다.
+    /// 시·도는 한·영 이름, 나라는 지원 언어(ko·en·ja·zh-Hans·zh-Hant) 나라 이름으로 알아보고, 모르는 이름은 받은 그대로 둔다
+    static func canonical(_ stored: String, locale: Locale) -> (key: String, name: String) {
+        let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return ("", "") }
+        let lowered = trimmed.lowercased()
+        if let province = provinces.first(where: { $0.korean == trimmed || $0.english.lowercased() == lowered }) {
+            return ("KR-\(province.korean)", province.name(locale: locale))
+        }
+        if let code = countryCodesByName[lowered] {
+            return ("ISO-\(code)", locale.localizedString(forRegionCode: code) ?? trimmed)
+        }
+        return (trimmed, trimmed)
+    }
+
+    /// 지원 언어의 나라 이름(소문자) → ISO 코드. 처음 쓸 때 한 번 만든다
+    private static let countryCodesByName: [String: String] = {
+        let locales = ["ko", "en", "ja", "zh-Hans", "zh-Hant"].map(Locale.init(identifier:))
+        var result: [String: String] = [:]
+        for region in Locale.Region.isoRegions where region.identifier.count == 2 {
+            for locale in locales {
+                if let name = locale.localizedString(forRegionCode: region.identifier) {
+                    result[name.lowercased()] = region.identifier
+                }
+            }
+        }
+        return result
+    }()
+}
+
+private extension PlaceRegionName.Province {
+    func name(locale: Locale) -> String {
+        locale.language.languageCode == .korean ? korean : english
     }
 }
 

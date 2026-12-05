@@ -6,22 +6,31 @@ import XCTest
 final class VisitedStampsFeatureTests: ViewModelTestCase {
     private typealias F = StampFixture
     private var wishRepository: MockWishRepository!
-    private var resolver: MockPlaceRegionResolver!
+    private var resolver: MockPlaceRegionResolving!
+    private var retryStore: MockPlaceRegionRetryStoring!
 
     override func setUp() {
         super.setUp()
         wishRepository = MockWishRepository()
-        resolver = MockPlaceRegionResolver()
+        resolver = MockPlaceRegionResolving()
+        retryStore = MockPlaceRegionRetryStoring()
     }
 
     override func tearDown() {
         wishRepository = nil
         resolver = nil
+        retryStore = nil
         super.tearDown()
     }
 
     private func makeSUT() -> VisitedStampsViewModel {
-        VisitedStampsViewModel(dependency: .init(wishRepository: wishRepository, regionResolver: resolver, logManager: logManager))
+        VisitedStampsViewModel(dependency: .init(
+            wishRepository: wishRepository,
+            regionResolver: resolver,
+            retryStore: retryStore,
+            logManager: logManager,
+            now: { F.date(2026, 12, 6) }
+        ))
     }
 
     private func clickParameters(_ objectId: LogObjectId) -> [[ParameterName: Any]] {
@@ -65,7 +74,7 @@ final class VisitedStampsFeatureTests: ViewModelTestCase {
 
         // Then
         waitUntil { sut.state.regions.map(\.name).contains("제주") }
-        XCTAssertEqual(wishRepository.updatePlaceRegionsCalls, [["old": "제주"]])
+        XCTAssertEqual(wishRepository.updatePlaceRegionsCalls, [[PlaceRegionUpdate(wishId: "old", latitude: 33.4, longitude: 126.5, region: "제주")]])
         XCTAssertEqual(resolver.calls.map(\.latitude), [33.4])
         XCTAssertFalse(sut.state.regions.contains(where: \.isUnknown))
     }
@@ -100,6 +109,7 @@ final class VisitedStampsFeatureTests: ViewModelTestCase {
         // Then
         XCTAssertEqual(first.state.regions.map(\.isUnknown), [true])
         XCTAssertEqual(wishRepository.updatePlaceRegionsCalls, [])
+        XCTAssertEqual(retryStore.failures["w1"], F.date(2026, 12, 6))
 
         // When — 같은 화면에서 상세에 다녀오면 다시 시도하지 않는다
         first.send(.onAppear)
@@ -114,6 +124,23 @@ final class VisitedStampsFeatureTests: ViewModelTestCase {
         // Then
         waitUntil { second.state.regions.map(\.name) == ["제주"] }
         XCTAssertEqual(resolver.calls.count, 2)
+        XCTAssertNil(retryStore.failures["w1"])
+    }
+
+    func test_GH170_TC7_늘실패하는도장이있어도_다음에열면아직시도하지않은도장부터고른다() {
+        // Given — 지역이 빈 도장 12개. 최근 10개는 지난번에 실패했다
+        wishRepository.fetchAllFinishedWishesResult = (0..<12).map {
+            F.stamp(id: "w\($0)", region: "", finished: F.date(2026, 1, 12 - $0), latitude: Double($0))
+        }
+        for index in 0..<10 { retryStore.failures["w\(index)"] = F.date(2026, 12, 1) }
+        let sut = makeSUT()
+
+        // When
+        sut.send(.onAppear)
+
+        // Then — 시도 안 한 w10·w11 이 먼저, 그다음 실패했던 것 8개
+        waitUntil { self.resolver.calls.count == VisitedStampsViewModel.geocodeLimit }
+        XCTAssertEqual(Array(resolver.calls.prefix(2).map(\.latitude)), [10, 11])
     }
 
     // MARK: GH-170 TC8

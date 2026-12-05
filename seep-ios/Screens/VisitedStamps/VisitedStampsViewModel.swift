@@ -25,16 +25,22 @@ extension VisitedStampsViewModel {
     struct Dependency {
         let wishRepository: WishRepository
         let regionResolver: PlaceRegionResolving
+        let retryStore: PlaceRegionRetryStoring
         let logManager: LogManagerProtocol
+        let now: () -> Date
 
         init(
             wishRepository: WishRepository = WishRepositoryImpl(),
             regionResolver: PlaceRegionResolving = PlaceRegionResolver(),
-            logManager: LogManagerProtocol = LogManager.shared
+            retryStore: PlaceRegionRetryStoring = PlaceRegionRetryStore.shared,
+            logManager: LogManagerProtocol = LogManager.shared,
+            now: @escaping () -> Date = Date.init
         ) {
             self.wishRepository = wishRepository
             self.regionResolver = regionResolver
+            self.retryStore = retryStore
             self.logManager = logManager
+            self.now = now
         }
     }
 }
@@ -87,27 +93,45 @@ final class VisitedStampsViewModel {
         return stamps
     }
 
-    /// 지역이 빈 도장을 최대 10개, 하나씩 차례로 역지오코딩해 저장하고 다시 읽는다 (R-6, TC-6, TC-7)
+    /// 지역이 빈 도장을 최대 10개, 하나씩 차례로 역지오코딩해 저장하고 다시 읽는다 (R-6, TC-6, TC-7).
+    /// 아직 시도하지 않은 도장(최근 이룬 순)을 먼저, 실패했던 도장은 오래전에 실패한 것부터 고른다
     private func fillMissingRegions(_ stamps: [VisitedStamp]) {
         guard geocodeTask == nil else { return }
+        let retryStore = dependency.retryStore
         let targets = stamps
             .filter { $0.region.isEmpty && !attemptedWishIds.contains($0.wishId) }
+            .map { (stamp: $0, failedAt: retryStore.failedAt(wishId: $0.wishId)) }
+            .enumerated()
+            .sorted { lhs, rhs in
+                switch (lhs.element.failedAt, rhs.element.failedAt) {
+                case (nil, nil): return lhs.offset < rhs.offset
+                case (nil, _): return true
+                case (_, nil): return false
+                case let (left?, right?): return left == right ? lhs.offset < rhs.offset : left < right
+                }
+            }
             .prefix(Self.geocodeLimit)
+            .map(\.element.stamp)
         guard !targets.isEmpty else { return }
         attemptedWishIds.formUnion(targets.map(\.wishId))
 
         let resolver = dependency.regionResolver
         geocodeTask = Task { @MainActor [weak self] in
-            var regions: [String: String] = [:]
+            var updates: [PlaceRegionUpdate] = []
+            var failedIds: [String] = []
             for stamp in targets {
                 guard !Task.isCancelled else { return }
                 if let region = await resolver.region(latitude: stamp.latitude, longitude: stamp.longitude) {
-                    regions[stamp.wishId] = region
+                    updates.append(PlaceRegionUpdate(wishId: stamp.wishId, latitude: stamp.latitude, longitude: stamp.longitude, region: region))
+                } else {
+                    failedIds.append(stamp.wishId)
                 }
             }
             guard let self, !Task.isCancelled else { return }
             geocodeTask = nil
-            guard !regions.isEmpty, case .success = dependency.wishRepository.updatePlaceRegions(regions) else { return }
+            dependency.retryStore.markFailed(wishIds: failedIds, at: dependency.now())
+            guard !updates.isEmpty, case .success = dependency.wishRepository.updatePlaceRegions(updates) else { return }
+            dependency.retryStore.clear(wishIds: updates.map(\.wishId))
             reload()
         }
     }

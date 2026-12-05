@@ -5,6 +5,8 @@ import XCTest
 /// 도장 조건·지역 묶기·기울기 (GH-170 R-1, R-4)
 final class VisitedStampBookTests: XCTestCase {
     private typealias F = StampFixture
+    private let korean = Locale(identifier: "ko_KR")
+    private let english = Locale(identifier: "en_US")
 
     // MARK: GH-170 TC2
 
@@ -39,7 +41,7 @@ final class VisitedStampBookTests: XCTestCase {
         ]
 
         // When
-        let regions = VisitedStampBook.regions(VisitedStampBook.stamps(from: wishes))
+        let regions = VisitedStampBook.regions(VisitedStampBook.stamps(from: wishes), locale: korean)
 
         // Then
         XCTAssertEqual(regions.map(\.name), ["제주", "일본", "서울"])
@@ -57,10 +59,10 @@ final class VisitedStampBookTests: XCTestCase {
         ]
 
         // When
-        let regions = VisitedStampBook.regions(VisitedStampBook.stamps(from: wishes))
+        let regions = VisitedStampBook.regions(VisitedStampBook.stamps(from: wishes), locale: korean)
 
         // Then
-        XCTAssertEqual(regions.map(\.name), ["서울", ""])
+        XCTAssertEqual(regions.map(\.key), ["KR-서울", ""])
         XCTAssertTrue(regions[1].isUnknown)
     }
 
@@ -80,5 +82,45 @@ final class VisitedStampBookTests: XCTestCase {
         // 실행마다 바뀌는 hashValue 가 아닌 고정 해시라 같은 id 는 언제나 같은 값이다
         XCTAssertEqual(VisitedStamp.tiltDegrees(wishId: "A"), VisitedStamp.tiltDegrees(wishId: "A"))
         XCTAssertGreaterThan(Set(first).count, 5)
+    }
+
+    // MARK: GH-170 TC4 · 언어가 섞인 지역
+
+    func test_GH170_TC4_앱언어를바꿔저장된서울과Seoul_일본과Japan은_한카드로묶이고_지금언어이름으로보인다() {
+        // Given
+        let wishes = [
+            F.stamp(id: "a", region: "서울", finished: F.date(2026, 1, 1)),
+            F.stamp(id: "b", region: "Seoul", finished: F.date(2026, 2, 1)),
+            F.stamp(id: "c", region: "일본", finished: F.date(2026, 3, 1)),
+            F.stamp(id: "d", region: "Japan", finished: F.date(2026, 4, 1)),
+            F.stamp(id: "e", region: "日本", finished: F.date(2026, 5, 1))
+        ]
+        let stamps = VisitedStampBook.stamps(from: wishes)
+
+        // When
+        let korean = VisitedStampBook.regions(stamps, locale: korean)
+        let english = VisitedStampBook.regions(stamps, locale: english)
+
+        // Then
+        XCTAssertEqual(korean.map(\.name), ["일본", "서울"])
+        XCTAssertEqual(korean.map(\.stamps.count), [3, 2])
+        XCTAssertEqual(english.map(\.name), ["Japan", "Seoul"])
+    }
+
+    func test_GH170_TC1_n개지역은_알아낸지역만세고_어딘가는세지않는다() {
+        // Given
+        let wishes = [
+            F.stamp(id: "a", region: "서울"),
+            F.stamp(id: "b", region: "Seoul"),
+            F.stamp(id: "c", region: "")
+        ]
+
+        // When
+        let summary = VisitedStampBook.summary(from: wishes, locale: korean)
+
+        // Then
+        XCTAssertEqual(summary?.count, 3)
+        XCTAssertEqual(summary?.regionCount, 1)
+        XCTAssertEqual(VisitedStampBook.summary(from: [F.stamp(id: "u", region: "")], locale: korean)?.regionCount, 0)
     }
 }
