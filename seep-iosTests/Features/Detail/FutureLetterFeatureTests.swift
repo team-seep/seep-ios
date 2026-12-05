@@ -297,7 +297,7 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
         // Then
         guard case .moreMenu(let items) = detail.route else { return XCTFail("메뉴가 열리지 않았다") }
         XCTAssertFalse(items.contains(.deletePhoto))
-        XCTAssertEqual(items, [.share, .delete])
+        XCTAssertEqual(items, [.share, .letGo, .delete]) // GH-132: 보내주기
     }
 
     // MARK: GH-61 TC13

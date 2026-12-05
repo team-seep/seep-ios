@@ -269,7 +269,14 @@ private struct HomeViewEvents: ViewModifier {
                 if category != viewModel.state.category { viewModel.send(.selectCategory(category)) }
             }
             .onChange(of: viewModel.state.toast) { _, toast in
-                if let toast { toastCenter.show(toast.message) }
+                guard let toast else { return }
+                if let wishId = toast.undoLetGoWishId {
+                    toastCenter.show(toast.message, actionTitle: Strings.LetGo.Toast.undo) { [viewModel] in
+                        viewModel.send(.undoLetGo(wishId: wishId))
+                    }
+                } else {
+                    toastCenter.show(toast.message)
+                }
             }
             .seepSheet(item: sheetBinding) { sheet in
                 switch sheet {
@@ -279,6 +286,8 @@ private struct HomeViewEvents: ViewModifier {
                     FinishNoteSheet(viewModel: finishNoteViewModel)
                 case .badgeCelebration(let celebrationViewModel):
                     BadgeCelebrationSheet(viewModel: celebrationViewModel)
+                case .letGo(let letGoViewModel):
+                    LetGoSheet(viewModel: letGoViewModel)
                 }
             }
             .seepFullScreenCover(item: yearReviewBinding) { presentation in
@@ -293,14 +302,14 @@ private struct HomeViewEvents: ViewModifier {
                 }
             }
             .alert(
-                Strings.Home.SleepingWish.Alert.title,
+                Strings.LetGo.DeleteAlert.title,
                 isPresented: releaseAlertBinding,
                 presenting: viewModel.state.releaseAlertWish,
                 actions: { wish in
                     Button(Strings.Home.SleepingWish.Alert.cancel, role: .cancel) {
                         viewModel.send(.cancelReleaseSleepingWish)
                     }
-                    Button(Strings.Home.SleepingWish.Alert.release, role: .destructive) {
+                    Button(Strings.LetGo.DeleteAlert.confirm, role: .destructive) {
                         viewModel.send(.confirmReleaseSleepingWish(wish))
                     }
                 },

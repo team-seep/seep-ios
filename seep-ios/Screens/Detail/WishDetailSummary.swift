@@ -30,7 +30,17 @@ struct WishDetailSummary: Equatable {
     init(wish: Wish, now: Date = Date(), calendar: Calendar = .current, locale: Locale = AppLanguage.shared.locale) {
         self.emoji = wish.emoji
         self.title = wish.title
-        self.ddayLine = Self.ddayLine(endDate: wish.endDate, kind: wish.deadlineKind, now: now, calendar: calendar, locale: locale)
+        if wish.isLetGo, let letGo = wish.letGo {
+            // 보내준 싶은 D-day 대신 보낸 날을 쓴다. 단어 줄이라 상단 바에는 붙지 않는다 (GH-132 R-7)
+            self.ddayLine = DdayLine(
+                text: Strings.LetGo.Detail.sentFormat(DisplayDate.yearMonthDay(letGo.at, locale: locale, calendar: calendar)),
+                tone: .letGo,
+                isWord: true,
+                dateText: nil
+            )
+        } else {
+            self.ddayLine = Self.ddayLine(endDate: wish.endDate, kind: wish.deadlineKind, now: now, calendar: calendar, locale: locale)
+        }
         self.metaItems = Self.metaItems(wish: wish, calendar: calendar, locale: locale)
         let memo = wish.memo.trimmingCharacters(in: .whitespacesAndNewlines)
         self.memo = memo.isEmpty ? nil : wish.memo

@@ -16,6 +16,17 @@ enum WishRecordStore {
         WishRecord.filter(WishRecord.Columns.deletedAt == nil)
     }
 
+    /// 살아 있고 보내지 않은 위시 — 싶 탭·검색·위젯·알림이 보는 위시 (GH-132 R-2).
+    /// 완료와 보내주기가 겹치면 완료가 이기므로(`Wish.isLetGo`) 이룬 위시는 남긴다
+    static func activeWishes() -> QueryInterfaceRequest<WishRecord> {
+        aliveWishes().filter(WishRecord.Columns.letGoAt == nil || WishRecord.Columns.isSuccess == true)
+    }
+
+    /// 살아 있는 보내준 위시 (`Wish.isLetGo`와 같은 조건)
+    static func letGoWishes() -> QueryInterfaceRequest<WishRecord> {
+        aliveWishes().filter(WishRecord.Columns.letGoAt != nil && WishRecord.Columns.isSuccess == false)
+    }
+
     static func fetchWishes(_ request: QueryInterfaceRequest<WishRecord>, in db: Database) throws -> [Wish] {
         let records = try request.fetchAll(db)
         guard !records.isEmpty else { return [] }

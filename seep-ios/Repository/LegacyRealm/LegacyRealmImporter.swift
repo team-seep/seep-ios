@@ -208,6 +208,10 @@ struct LegacyRealmImporter {
                 challengeId: "",
                 challengeState: "",
                 challengeChangedAt: nil,
+                // Realm 시절에는 보내주기가 없었다 (GH-132)
+                letGoAt: nil,
+                letGoReason: "",
+                letGoNote: "",
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

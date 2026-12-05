@@ -373,6 +373,16 @@ final class AppDatabase {
             }
         }
 
+        // 지우지 않고 보내준 싶 (GH-132 R-1). 기존 위시는 모두 보내지 않은 상태다(TC-9).
+        // 기본값 있는 컬럼이라 구버전 기기가 위시 문서를 고쳐 올려도 이 필드는 남는다 (설계 §6.4)
+        migrator.registerMigration("v20") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "letGoAt", .double)
+                table.add(column: "letGoReason", .text).notNull().defaults(to: "")
+                table.add(column: "letGoNote", .text).notNull().defaults(to: "")
+            }
+        }
+
         return migrator
     }
 

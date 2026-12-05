@@ -15,7 +15,7 @@ enum SavingPlanNotification {
 
     /// 아직 이루지 않은 갖고 싶어요 + 목표 금액 + 계획이 있고, 목표를 다 모으지 않았을 때만 울린다
     static func isActive(wish: Wish) -> Bool {
-        guard !wish.isSuccess, wish.category == .wantToGet, wish.savingPlan != nil,
+        guard !wish.isSuccess, !wish.isLetGo, wish.category == .wantToGet, wish.savingPlan != nil,
               let progress = WishSavingProgress(targetAmount: wish.targetAmount, savings: wish.savings, currency: wish.currency) else {
             return false
         }

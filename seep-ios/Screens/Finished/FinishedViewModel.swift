@@ -21,6 +21,16 @@ extension FinishedViewModel {
         case expectationSummaryAppeared
         /// 요약 카드 "모아 보기"/"전체 보기" — 목록을 기대보다 좋았던 싶만으로 거르거나 푼다 (GH-139 R-7)
         case tapExpectationBetterFilter
+        /// [이룬 싶 | 보내준 싶] 전환 (GH-132 R-6)
+        case selectList(FinishedList)
+        /// 보내준 싶 줄 → 보기 전용 상세 (R-7)
+        case tapLetGoWish(id: String)
+        /// 보내준 싶 길게 누르기 "다시 꺼내기" (R-7)
+        case restoreLetGoWish(id: String)
+        /// 보내준 싶 길게 누르기 "완전히 지우기" → 확인 알럿 (R-7)
+        case tapDeleteLetGoWish(id: String)
+        case confirmDeleteLetGoWish
+        case cancelDeleteLetGoWish
         case routeHandled
     }
 
@@ -41,7 +51,15 @@ extension FinishedViewModel {
         var expectationSummary: ExpectationSummary?
         /// "모아 보기"로 기대보다 좋았던 싶만 보는 중. 카테고리 필터와 함께 걸린다 (GH-139 R-7)
         var isBetterFilterOn = false
+        /// 보고 있는 목록. 보내준 싶이 0개가 되면 이룬 싶으로 돌아간다 (GH-132 R-6)
+        var list: FinishedList = .finished
+        var letGoCount = 0
+        var letGoSections: [LetGoSection] = []
+        /// "완전히 지우기" 확인 알럿 대상 (R-7)
+        var deleteLetGoWish: Wish?
 
+        /// 보내준 싶이 하나라도 있을 때만 전환을 보인다 (TC-7)
+        var isListSwitchVisible: Bool { letGoCount > 0 }
         var isEmpty: Bool { totalCount == 0 }
         /// 이룬 싶은 있는데 고른 카테고리에만 없을 때 (R-22)
         var isFilteredEmpty: Bool { totalCount > 0 && sections.isEmpty }
@@ -50,12 +68,22 @@ extension FinishedViewModel {
     enum Route: Equatable {
         case push(AppDestination)
         case yearReview(year: Int)
+        /// 다시 꺼냈다: 토스트를 띄우고 싶 탭의 그 카테고리로 간다 (GH-132 R-7)
+        case restored(toast: String, category: Category)
+        /// 보내준 싶을 완전히 지웠다: 아이패드 상세 열에 그 위시가 떠 있으면 닫는다
+        case deleted(wishId: String)
+        case errorAlert(String)
     }
 
     struct Dependency {
         let wishRepository: WishRepository
         let remoteConfigRepository: RemoteConfigRepository
         let logManager: LogManagerProtocol
+        let notificationManager: NotificationManagerProtocol
+        /// 보내준 싶 "완전히 지우기" 뒤 정리 (상세 삭제와 같음)
+        let preference: Preference
+        let linkPreviewCache: LinkPreviewCaching
+        let photoStorage: WishPhotoStorage
         let now: () -> Date
         let calendar: Calendar
 
@@ -63,12 +91,20 @@ extension FinishedViewModel {
             wishRepository: WishRepository = WishRepositoryImpl(),
             remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
             logManager: LogManagerProtocol = LogManager.shared,
+            notificationManager: NotificationManagerProtocol = NotificationManager.shared,
+            preference: Preference = .shared,
+            linkPreviewCache: LinkPreviewCaching = LinkPreviewCache.shared,
+            photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
             self.wishRepository = wishRepository
             self.remoteConfigRepository = remoteConfigRepository
             self.logManager = logManager
+            self.notificationManager = notificationManager
+            self.preference = preference
+            self.linkPreviewCache = linkPreviewCache
+            self.photoStorage = photoStorage
             self.now = now
             self.calendar = calendar
         }
@@ -96,6 +132,7 @@ final class FinishedViewModel {
 
     private let dependency: Dependency
     private var finishedWishes: [Wish] = []
+    private var letGoWishes: [Wish] = []
     private var activitiesByDay: [Date: [WishActivity]] = [:]
     private var didLogGrassImpression = false
     private var didLogExpectationImpression = false
@@ -150,6 +187,25 @@ final class FinishedViewModel {
         case .tapExpectationBetterFilter:
             toggleBetterFilter()
 
+        case .selectList(let list):
+            selectList(list)
+
+        case .tapLetGoWish(let id):
+            // 이룬 싶 탭에서 연 상세라 수정·시작이 없다. 보내준 싶이면 상세가 보기 전용으로 그린다 (R-7)
+            route = .push(.wishDetail(id: id, isFinished: true))
+
+        case .restoreLetGoWish(let id):
+            restoreLetGoWish(id: id)
+
+        case .tapDeleteLetGoWish(let id):
+            state.deleteLetGoWish = letGoWishes.first { $0.id == id }
+
+        case .confirmDeleteLetGoWish:
+            deleteLetGoWish()
+
+        case .cancelDeleteLetGoWish:
+            state.deleteLetGoWish = nil
+
         case .routeHandled:
             route = nil
         }
@@ -179,6 +235,7 @@ final class FinishedViewModel {
         // 카드가 사라지면(완료 취소 등으로 3개 미만) 끌 버튼도 없으니 모아 보기를 푼다
         if state.expectationSummary == nil { state.isBetterFilterOn = false }
         rebuildSections()
+        reloadLetGo()
     }
 
     private func reloadGrass() {
@@ -237,6 +294,55 @@ final class FinishedViewModel {
             filter: state.filter,
             calendar: dependency.calendar
         )
+    }
+
+    // MARK: 보내준 싶 (GH-132)
+
+    private func reloadLetGo() {
+        letGoWishes = dependency.wishRepository.fetchLetGoWishes()
+        state.letGoCount = letGoWishes.count
+        state.letGoSections = LetGoSectionBuilder.sections(letGoWishes: letGoWishes, calendar: dependency.calendar)
+        // 다 꺼내거나 지우면 전환이 사라지니 이룬 싶으로 돌아간다 (R-6)
+        if state.letGoCount == 0 { state.list = .finished }
+    }
+
+    private func selectList(_ list: FinishedList) {
+        guard list != state.list, list == .finished || state.isListSwitchVisible else { return }
+        state.list = list
+        if list == .letGo {
+            dependency.logManager.sendEvent(event: ClickEvent(screen: screenName, objectType: .tab, objectId: .letGoList))
+        }
+    }
+
+    private func restoreLetGoWish(id: String) {
+        let restorer = LetGoRestorer(
+            wishRepository: dependency.wishRepository,
+            notificationManager: dependency.notificationManager,
+            logManager: dependency.logManager
+        )
+        switch restorer.restore(wishId: id, screen: screenName) {
+        case .success(let restored):
+            reloadLetGo()
+            route = .restored(toast: Strings.LetGo.Toast.restored, category: restored.category)
+        case .failure(let error):
+            reloadLetGo()
+            route = .errorAlert(error.localizedDescription)
+        }
+    }
+
+    private func deleteLetGoWish() {
+        guard let wish = state.deleteLetGoWish else { return }
+        state.deleteLetGoWish = nil
+        dependency.wishRepository.deleteWish(id: wish.id)
+        // 보낼 때 지웠지만 다른 기기·구버전이 다시 건 알림이 남지 않게 한 번 더 지운다
+        dependency.notificationManager.cancelNotifications(wish: wish)
+        WishDeletionCleanup(
+            preference: dependency.preference,
+            linkPreviewCache: dependency.linkPreviewCache,
+            photoStorage: dependency.photoStorage
+        ).run(wish: wish)
+        reloadLetGo()
+        route = .deleted(wishId: wish.id)
     }
 
     private func sendClickLog(objectId: LogObjectId, extraParameters: [ParameterName: Any]? = nil) {
