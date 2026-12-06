@@ -24743,6 +24743,366 @@
         }
       }
     },
+    "share_extension.lock_reason" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 앱 잠금이 켜져 있을 때 Face ID·기기 암호 창에 보이는 이유",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to add to Seep"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seepに追加するにはロックを解除してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "싶에 담으려면 잠금을 풀어 주세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁后即可添加到 Seep"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解鎖後即可加入 Seep"
+          }
+        }
+      }
+    },
+    "share_extension.memo_title" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 메모 칸 이름",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo (optional)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモ（任意）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모 (선택)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备注（选填）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備註（選填）"
+          }
+        }
+      }
+    },
+    "share_extension.save.want_to_do" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 담기 버튼, 하고 싶어요",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 Add to things to do"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 やりたいことに追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 하고 싶어요에 담기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 添加到想做的事"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 加入想做的事"
+          }
+        }
+      }
+    },
+    "share_extension.save.want_to_get" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 담기 버튼, 갖고 싶어요",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 Add to things to get"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 ほしいものに追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 갖고 싶어요에 담기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 添加到想要的东西"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 加入想要的東西"
+          }
+        }
+      }
+    },
+    "share_extension.save.want_to_go" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 담기 버튼, 가고 싶어요",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 Add to places to go"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 行きたい場所に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 가고 싶어요에 담기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 添加到想去的地方"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "📝 加入想去的地方"
+          }
+        }
+      }
+    },
+    "share_extension.save_failed" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 저장 실패 안내(버튼 위 빨간 글자)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't add it. Please try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加できませんでした。もう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "담지 못했어요. 다시 시도해 주세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加失败，请再试一次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入失敗，請再試一次"
+          }
+        }
+      }
+    },
+    "share_extension.title" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 맨 위 제목",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Seep"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seepに追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "싶에 담기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到 Seep"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 Seep"
+          }
+        }
+      }
+    },
+    "share_extension.toast.want_to_do" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 담은 뒤 0.8초 토스트, 하고 싶어요",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 Added to things to do!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 やりたいことに追加しました！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 하고 싶어요에 담았어요!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已添加到想做的事！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已加入想做的事！"
+          }
+        }
+      }
+    },
+    "share_extension.toast.want_to_get" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 담은 뒤 0.8초 토스트, 갖고 싶어요",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 Added to things to get!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 ほしいものに追加しました！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 갖고 싶어요에 담았어요!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已添加到想要的东西！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已加入想要的東西！"
+          }
+        }
+      }
+    },
+    "share_extension.toast.want_to_go" : {
+      "comment" : "공유 시트 \"싶에 담기\" 확장 (GH-130) 담은 뒤 0.8초 토스트, 가고 싶어요",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 Added to places to go!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 行きたい場所に追加しました！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 가고 싶어요에 담았어요!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已添加到想去的地方！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "👏 已加入想去的地方！"
+          }
+        }
+      }
+    },
     "share_photo.alert_cancel" : {
       "comment" : "사진 공유 화면",
       "extractionState" : "manual",

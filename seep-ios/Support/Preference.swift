@@ -4,6 +4,7 @@ final class Preference {
     static let shared = Preference()
     
     private let instance: UserDefaults
+    private let isStandard: Bool
     
     init(name: String? = nil) {
         if let name {
@@ -12,6 +13,7 @@ final class Preference {
         } else {
             instance = UserDefaults.standard
         }
+        isStandard = name == nil
     }
     
     var viewType: ViewType {
@@ -141,6 +143,8 @@ final class Preference {
     var isAppLockEnabled: Bool {
         set {
             instance.set(newValue, forKey: "isAppLockEnabled")
+            // 공유 확장도 같은 잠금 정책을 따른다 (GH-130 R-8). 테스트용 Preference(name:)는 App Group 을 건드리지 않는다
+            if isStandard { SharedAppLock.shared.isEnabled = newValue }
         }
         get {
             instance.bool(forKey: "isAppLockEnabled")

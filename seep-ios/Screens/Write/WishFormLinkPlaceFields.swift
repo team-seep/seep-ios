@@ -1,7 +1,16 @@
 import SwiftUI
 import ImageIO
 
-// 작성·수정 문서의 링크 미리보기 (GH-29)
+// 작성·수정 문서·공유 확장(GH-130)의 링크 미리보기 (GH-29). 공유 확장 타깃에도 들어가 이 파일만으로 컴파일돼야 한다
+
+/// 링크 칸 아래 미리보기 (GH-29 R-3)
+enum WishFormLinkPreview: Equatable {
+    case hidden
+    case loading(domain: String)
+    case loaded(LinkPreview)
+    /// 미리보기를 못 불러왔다. 링크는 그대로 저장할 수 있다
+    case failed(domain: String)
+}
 
 /// 링크 미리보기 카드: 썸네일 + 제목 + 도메인 (GH-29 R-3)
 struct WishFormLinkPreviewCard: View {

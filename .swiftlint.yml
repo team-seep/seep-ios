@@ -9,6 +9,7 @@ included:
   - seep-ios
   - seep-iosTests
   - widget
+  - share-extension
 
 excluded:
   - build
@@ -40,7 +41,7 @@ custom_rules:
   no_uikit:                                 # R1 (GH-64)
     name: "R1 UIKit 신규 사용 금지"
     included: "/seep-ios/(?!(widget|seep-iosTests)/)"   # 앱 폴더만. 레포 폴더 이름도 seep-ios 라 앵커 없이 쓰면 widget·테스트까지 잡힌다 (GH-76)
-    excluded: "seep-ios/(AppDelegate|AppShell/SystemPasteboard)\\.swift"   # 클립보드 쓰기는 SwiftUI API가 없다 (GH-77)
+    excluded: "seep-ios/(AppDelegate|AppShell/SystemPasteboard|share-extension/ShareViewController)\\.swift"   # 클립보드 쓰기는 SwiftUI API가 없다 (GH-77). 공유 확장 진입점은 시스템이 UIViewController 를 요구한다 (GH-130 R-9)
     regex: "^import UIKit\\b|\\b(UIViewRepresentable|UIViewControllerRepresentable|UIHostingController)\\b"
     message: "R1: 화면은 SwiftUI View + @Observable ViewModel 로 쓴다. UIKit·UIKit 래퍼를 새로 쓰지 않는다 (GH-64)."
     severity: error

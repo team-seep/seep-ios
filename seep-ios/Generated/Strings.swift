@@ -1945,6 +1945,32 @@ internal enum Strings {
       internal static var title: String { Strings.tr("Localization", "settings.view_type.title", fallback: "홈 보기 방식") }
     }
   }
+  internal enum ShareExtension {
+    /// 싶에 담으려면 잠금을 풀어 주세요
+    internal static var lockReason: String { Strings.tr("Localization", "share_extension.lock_reason", fallback: "싶에 담으려면 잠금을 풀어 주세요") }
+    /// 메모 (선택)
+    internal static var memoTitle: String { Strings.tr("Localization", "share_extension.memo_title", fallback: "메모 (선택)") }
+    /// 담지 못했어요. 다시 시도해 주세요
+    internal static var saveFailed: String { Strings.tr("Localization", "share_extension.save_failed", fallback: "담지 못했어요. 다시 시도해 주세요") }
+    /// 싶에 담기
+    internal static var title: String { Strings.tr("Localization", "share_extension.title", fallback: "싶에 담기") }
+    internal enum Save {
+      /// 📝 하고 싶어요에 담기
+      internal static var wantToDo: String { Strings.tr("Localization", "share_extension.save.want_to_do", fallback: "📝 하고 싶어요에 담기") }
+      /// 📝 갖고 싶어요에 담기
+      internal static var wantToGet: String { Strings.tr("Localization", "share_extension.save.want_to_get", fallback: "📝 갖고 싶어요에 담기") }
+      /// 📝 가고 싶어요에 담기
+      internal static var wantToGo: String { Strings.tr("Localization", "share_extension.save.want_to_go", fallback: "📝 가고 싶어요에 담기") }
+    }
+    internal enum Toast {
+      /// 👏 하고 싶어요에 담았어요!
+      internal static var wantToDo: String { Strings.tr("Localization", "share_extension.toast.want_to_do", fallback: "👏 하고 싶어요에 담았어요!") }
+      /// 👏 갖고 싶어요에 담았어요!
+      internal static var wantToGet: String { Strings.tr("Localization", "share_extension.toast.want_to_get", fallback: "👏 갖고 싶어요에 담았어요!") }
+      /// 👏 가고 싶어요에 담았어요!
+      internal static var wantToGo: String { Strings.tr("Localization", "share_extension.toast.want_to_go", fallback: "👏 가고 싶어요에 담았어요!") }
+    }
+  }
   internal enum SharePhoto {
     /// 취소
     internal static var alertCancel: String { Strings.tr("Localization", "share_photo.alert_cancel", fallback: "취소") }
