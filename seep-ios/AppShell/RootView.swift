@@ -51,6 +51,8 @@ struct RootView: View {
             case .active:
                 appLock.send(.phaseChanged(.active))
                 SyncScheduler.shared.appDidBecomeActive(isLaunch: !hasBecomeActive)
+                // 공유 확장은 Firebase 를 띄우지 않아 쌓아 둔 로그를 앱이 대신 보낸다 (GH-130 트래킹 이벤트)
+                PendingLogQueue.shared.flush(to: LogManager.shared)
                 // 한 번 울려 사라진 근처 알림을 다시 건다. 앱을 열기 전까지는 같은 곳을 지나도 한 번만 온다 (GH-126 R-5)
                 Task { await NearbyAlertScheduler.shared.rescheduleMissing() }
                 // 지난 기념일을 흘려보내고 다음 기념일 날짜 3개로 다시 채운다. 동기화·위젯으로 바뀐 완료도 여기서 맞춘다 (GH-131 R-7)

@@ -3,14 +3,6 @@ import OSLog
 
 import FirebaseAnalytics
 
-protocol LogManagerProtocol {
-    func sendPageView(screen: ScreenName, type: AnyObject.Type)
-
-    func sendPageView(screen: ScreenName, type: AnyObject.Type, extraParameters: [ParameterName: Any]?)
-
-    func sendEvent(event: LogEventType)
-}
-
 /// Firebase Analytics 전송. Debug 빌드는 Dev Firebase 프로젝트로 가고(GoogleService-Info-Dev), 콘솔에 디버그 로그를 남긴다.
 final class LogManager: LogManagerProtocol {
     static let shared = LogManager()
