@@ -52,6 +52,9 @@ private struct WishDetailContent: View {
     @State private var isMoreMenuPresented = false
     @State private var isDeleteAlertPresented = false
     @State private var isCancelFinishAlertPresented = false
+    @State private var isDeleteForeverAlertPresented = false
+    /// 보내주기 시트 (GH-132 R-3)
+    @State private var letGoSheet: LetGoSheetPresentation?
     @State private var cancelFinishDeletesPhoto = false
     /// 수정 중이면 문서가 제자리에서 편집 상태로 바뀐다 (GH-70 R-14)
     @State private var editingViewModel: WishFormViewModel?
@@ -134,6 +137,12 @@ private struct WishDetailContent: View {
             } message: {
                 Text(Strings.detailDeleteMessage)
             }
+            .alert(Text(Strings.LetGo.DeleteForeverAlert.title), isPresented: $isDeleteForeverAlertPresented) {
+                Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
+                Button(role: .destructive) { viewModel.send(.confirmDelete) } label: { Text(Strings.LetGo.DeleteAlert.confirm) }
+            } message: {
+                Text(Strings.LetGo.DeleteForeverAlert.message)
+            }
             .alert(Text(Strings.detailCancelFinishTitle), isPresented: $isCancelFinishAlertPresented) {
                 Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
                 Button { viewModel.send(.confirmCancelFinish) } label: { Text(Strings.detailCancelFinishOk) }
@@ -199,6 +208,9 @@ private struct WishDetailContent: View {
             .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
             .seepFullScreenCover(item: $sharingWish) { sharing in
                 SharePhotoScreen(wish: sharing.wish)
+            }
+            .seepSheet(item: $letGoSheet, onDismiss: { viewModel.send(.letGoSheetDismissed) }) { presentation in
+                LetGoSheet(viewModel: presentation.viewModel)
             }
     }
 
@@ -331,14 +343,35 @@ private struct WishDetailContent: View {
         case .toast(let message):
             toastCenter?.show(message)
         case .close:
-            // 아이패드 상세 열은 쌓인 화면이 아니라 열을 비운다 (GH-99 R-5)
-            if isPadDetailPane {
-                router?.closePadDetail()
-            } else {
-                dismiss()
+            close()
+        case .letGoSheet(let presentation):
+            letGoSheet = presentation
+        case .letGoClose(let message):
+            // 상세를 떠난 뒤 눌러도 되돌릴 수 있게 ViewModel 을 붙잡는다 (GH-132 R-8)
+            toastCenter?.show(message, actionTitle: Strings.LetGo.Toast.undo) { [viewModel, router] in
+                viewModel.send(.undoLetGo)
+                router?.wishesDidChange()
             }
+            router?.wishesDidChange()
+            close()
+        case .restoredClose(let message, let category):
+            toastCenter?.show(message)
+            close()
+            // 싶 탭의 그 카테고리로 간다 (GH-132 R-7)
+            router?.showSavedWish(category: category)
+        case .confirmDeleteForever:
+            isDeleteForeverAlertPresented = true
         }
         viewModel.send(.routeHandled)
+    }
+
+    private func close() {
+        // 아이패드 상세 열은 쌓인 화면이 아니라 열을 비운다 (GH-99 R-5)
+        if isPadDetailPane {
+            router?.closePadDetail()
+        } else {
+            dismiss()
+        }
     }
 
     private func handleSteps(_ route: DetailStepsViewModel.Route?) {

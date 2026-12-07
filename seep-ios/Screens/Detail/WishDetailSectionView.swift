@@ -42,7 +42,10 @@ struct WishDetailSectionView: View {
                         Strings.Detail.Section.stepCountFormat($0.doneCount, $0.totalCount)
                     }
                 ) {
-                    DetailStepsBody(steps: steps.state.steps) { steps.send(.tapStep($0)) }
+                    // 보내준 싶은 보기 전용 — 단계를 체크하지 않는다 (GH-132 R-7)
+                    DetailStepsBody(steps: steps.state.steps) { stepId in
+                        if !viewModel.isLetGo { steps.send(.tapStep(stepId)) }
+                    }
                 }
             }
         case .journal:
@@ -51,17 +54,18 @@ struct WishDetailSectionView: View {
             }
         case .savings:
             if let savings = viewModel.savings, savings.state.isVisible, let progress = savings.state.progress {
+                let isEditable = !viewModel.isLetGo
                 DocumentSection(
                     title: Strings.Detail.Section.savings,
-                    actionTitle: Strings.Detail.Section.savingsAdd,
+                    actionTitle: isEditable ? Strings.Detail.Section.savingsAdd : nil,
                     action: { savings.send(.tapAdd) }
                 ) {
                     DetailSavingsBody(
                         progress: progress,
                         savings: savings.state.savings,
-                        planRow: savings.state.planRow,
+                        planRow: isEditable ? savings.state.planRow : nil,
                         onPlan: { savings.send(.tapPlan) },
-                        onDelete: { savings.send(.tapDelete(savingId: $0)) }
+                        onDelete: isEditable ? { savings.send(.tapDelete(savingId: $0)) } : nil
                     )
                 }
             }
@@ -80,7 +84,7 @@ struct WishDetailSectionView: View {
             if let place = viewModel.place {
                 DocumentSection(
                     title: Strings.Detail.Place.title,
-                    actionTitle: place.state.place == nil ? nil : Strings.Detail.Section.placeChange,
+                    actionTitle: place.state.place == nil || viewModel.isLetGo ? nil : Strings.Detail.Section.placeChange,
                     action: { place.send(.tapPlace) }
                 ) {
                     DetailPlaceBody(
@@ -90,7 +94,7 @@ struct WishDetailSectionView: View {
                             onChange: { place.send(.toggleNearbyAlert($0)) }
                         ) : nil,
                         onAdd: { place.send(.tapPlace) },
-                        onDelete: { place.send(.tapDelete) }
+                        onDelete: viewModel.isLetGo ? nil : { place.send(.tapDelete) }
                     )
                 }
             }
