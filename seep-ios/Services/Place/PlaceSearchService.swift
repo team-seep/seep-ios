@@ -64,7 +64,9 @@ final class PlaceSearchService: NSObject, PlaceSearchServiceProtocol {
                     name: candidate.title,
                     address: candidate.subtitle.isEmpty ? (mapItem.name ?? "") : candidate.subtitle,
                     latitude: coordinate.latitude,
-                    longitude: coordinate.longitude
+                    longitude: coordinate.longitude,
+                    // 도장첩 지역(시·도·나라)도 같이 정한다 (GH-170 R-2)
+                    region: PlaceRegionName.make(mapItem: mapItem)
                 )))
             }
         }

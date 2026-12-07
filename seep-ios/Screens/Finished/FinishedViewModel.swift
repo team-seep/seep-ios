@@ -32,6 +32,8 @@ extension FinishedViewModel {
         case tapDeleteLetGoWish(id: String)
         case confirmDeleteLetGoWish
         case cancelDeleteLetGoWish
+        /// '다녀온 곳' 카드 → 도장첩 (GH-170 R-3)
+        case tapVisitedStamps
         /// "1년 전 오늘" 카드가 화면에 나타남. 노출 로그는 화면당 한 번 (GH-131 TC-10)
         case onThisDayAppeared
         /// 카드의 줄을 누름 → 그 위시 상세(이룬 싶) (GH-131 R-4)
@@ -64,6 +66,8 @@ extension FinishedViewModel {
         var letGoSections: [LetGoSection] = []
         /// "완전히 지우기" 확인 알럿 대상 (R-7)
         var deleteLetGoWish: Wish?
+        /// 도장이 0개면 nil (GH-170 R-3)
+        var visitedStamps: VisitedStampsSummary?
         /// 오늘이 기념일인 이룬 싶이 없으면 nil 이고 카드를 숨긴다 (GH-131 R-1)
         var onThisDay: OnThisDayCard?
 
@@ -72,6 +76,10 @@ extension FinishedViewModel {
         var isEmpty: Bool { totalCount == 0 }
         /// 이룬 싶은 있는데 고른 카테고리에만 없을 때 (R-22)
         var isFilteredEmpty: Bool { totalCount > 0 && sections.isEmpty }
+        /// '다녀온 곳' 카드: 도장이 있고 필터가 전체·가고 싶어요일 때만 (GH-170 R-3, TC-9)
+        var visibleVisitedStamps: VisitedStampsSummary? {
+            filter == nil || filter == .wantToGo ? visitedStamps : nil
+        }
     }
 
     enum Route: Equatable {
@@ -231,6 +239,11 @@ final class FinishedViewModel {
         case .cancelDeleteLetGoWish:
             state.deleteLetGoWish = nil
 
+        case .tapVisitedStamps:
+            guard state.visibleVisitedStamps != nil else { return }
+            dependency.logManager.sendEvent(event: ClickEvent(screen: screenName, objectType: .card, objectId: .visitedStamps))
+            route = .push(.visitedStamps)
+
         case .onThisDayAppeared:
             logOnThisDayImpressionOnce()
 
@@ -267,6 +280,7 @@ final class FinishedViewModel {
         reloadGrass()
         reloadOnThisDay()
         state.expectationSummary = ExpectationSummary.make(finishedWishes: finishedWishes)
+        state.visitedStamps = VisitedStampBook.summary(from: finishedWishes)
         // 카드가 사라지면(완료 취소 등으로 3개 미만) 끌 버튼도 없으니 모아 보기를 푼다
         if state.expectationSummary == nil { state.isBetterFilterOn = false }
         rebuildSections()

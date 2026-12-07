@@ -1414,6 +1414,16 @@ internal enum Strings {
         return Strings.tr("Localization", "finished.switch.let_go_format", p1, fallback: "보내준 싶 %d")
       }
     }
+    internal enum VisitedCard {
+      /// %d곳
+      internal static func countHighlightFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "finished.visited_card.count_highlight_format", p1, fallback: "%d곳")
+      }
+      /// 다녀온 곳 %1$d곳 · %2$d개 지역
+      internal static func titleFormat(_ p1: Int, _ p2: Int) -> String {
+        return Strings.tr("Localization", "finished.visited_card.title_format", p1, p2, fallback: "다녀온 곳 %1$d곳 · %2$d개 지역")
+      }
+    }
     internal enum YearReviewCard {
       /// 보기 ›
       internal static var more: String { Strings.tr("Localization", "finished.year_review_card.more", fallback: "보기 ›") }
@@ -1952,14 +1962,31 @@ internal enum Strings {
     }
   }
   internal enum PlaceMap {
-    /// 장소를 붙인 곳 %d곳
+    /// 가고 싶은 곳 %d곳
     internal static func countFormat(_ p1: Int) -> String {
-      return Strings.tr("Localization", "place_map.count_format", p1, fallback: "장소를 붙인 곳 %d곳")
+      return Strings.tr("Localization", "place_map.count_format", p1, fallback: "가고 싶은 곳 %d곳")
     }
     /// 아직 장소를 붙인 곳이 없어요.
     internal static var empty: String { Strings.tr("Localization", "place_map.empty", fallback: "아직 장소를 붙인 곳이 없어요.") }
-    /// 가고 싶은 곳 지도
-    internal static var title: String { Strings.tr("Localization", "place_map.title", fallback: "가고 싶은 곳 지도") }
+    /// 장소 지도
+    internal static var title: String { Strings.tr("Localization", "place_map.title", fallback: "장소 지도") }
+    /// 다녀온 곳 %d곳
+    internal static func visitedCountFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "place_map.visited_count_format", p1, fallback: "다녀온 곳 %d곳")
+    }
+    /// %@ 이룸
+    internal static func visitedDateFormat(_ p1: Any) -> String {
+      return Strings.tr("Localization", "place_map.visited_date_format", String(describing: p1), fallback: "%@ 이룸")
+    }
+    /// 아직 다녀온 곳이 없어요.
+    /// 장소를 붙인 가고 싶은 곳을 이루면 여기 도장이 찍혀요.
+    internal static var visitedEmpty: String { Strings.tr("Localization", "place_map.visited_empty", fallback: "아직 다녀온 곳이 없어요.\n장소를 붙인 가고 싶은 곳을 이루면 여기 도장이 찍혀요.") }
+    internal enum Filter {
+      /// 다녀온 곳
+      internal static var visited: String { Strings.tr("Localization", "place_map.filter.visited", fallback: "다녀온 곳") }
+      /// 가고 싶은 곳
+      internal static var want: String { Strings.tr("Localization", "place_map.filter.want", fallback: "가고 싶은 곳") }
+    }
   }
   internal enum Settings {
     /// 문의하기
@@ -2165,6 +2192,31 @@ internal enum Strings {
       /// 가고 싶어요
       internal static var wantToGo: String { Strings.tr("Localization", "share_wish_list.category.want_to_go", fallback: "가고 싶어요") }
     }
+  }
+  internal enum VisitedStamps {
+    /// 장소를 붙인 가고 싶은 곳을 이루면 여기 찍혀요
+    internal static var description: String { Strings.tr("Localization", "visited_stamps.description", fallback: "장소를 붙인 가고 싶은 곳을 이루면 여기 찍혀요") }
+    /// 지도로 보기
+    internal static var map: String { Strings.tr("Localization", "visited_stamps.map", fallback: "지도로 보기") }
+    /// %d곳
+    internal static func placeCountFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "visited_stamps.place_count_format", p1, fallback: "%d곳")
+    }
+    /// 도장 %d개 찍었어요!
+    internal static func titleBoldFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "visited_stamps.title_bold_format", p1, fallback: "도장 %d개 찍었어요!")
+    }
+    /// 다녀온 곳에
+    /// 도장 %d개 찍었어요!
+    internal static func titleFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "visited_stamps.title_format", p1, fallback: "다녀온 곳에\n도장 %d개 찍었어요!")
+    }
+    /// %d개
+    internal static func titleHighlightFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "visited_stamps.title_highlight_format", p1, fallback: "%d개")
+    }
+    /// 어딘가
+    internal static var unknownRegion: String { Strings.tr("Localization", "visited_stamps.unknown_region", fallback: "어딘가") }
   }
   internal enum Widget {
     internal enum Check {
