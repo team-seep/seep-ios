@@ -55,11 +55,15 @@ struct RootView: View {
                 PendingLogQueue.shared.flush(to: LogManager.shared)
                 // 한 번 울려 사라진 근처 알림을 다시 건다. 앱을 열기 전까지는 같은 곳을 지나도 한 번만 온다 (GH-126 R-5)
                 Task { await NearbyAlertScheduler.shared.rescheduleMissing() }
+                // 지난 기념일을 흘려보내고 다음 기념일 날짜 3개로 다시 채운다. 동기화·위젯으로 바뀐 완료도 여기서 맞춘다 (GH-131 R-7)
+                OnThisDayNotificationScheduler.shared.requestRefresh()
                 hasBecomeActive = true
             case .inactive:
                 appLock.send(.phaseChanged(.inactive))
             case .background:
                 WidgetCenter.shared.reloadAllTimelines()
+                // 앱 안에서 바꾼 소감·언어도 다음 기념일 알림 문구에 담기게 나가기 전에 한 번 더 맞춘다 (GH-131 R-6)
+                OnThisDayNotificationScheduler.shared.requestRefresh()
                 appLock.send(.phaseChanged(.background))
             @unknown default:
                 break
