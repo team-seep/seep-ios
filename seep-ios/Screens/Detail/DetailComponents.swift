@@ -13,6 +13,8 @@ extension DdayTone {
             return .ddayGreenText
         case .later:
             return .ddayBlueText
+        case .letGo:
+            return .gray4
         }
     }
 }
