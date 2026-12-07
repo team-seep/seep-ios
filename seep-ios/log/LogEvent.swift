@@ -345,6 +345,14 @@ enum LogObjectId: String {
     case removeChallengeWishes = "remove_challenge_wishes"
     /// 편집 모드 "삭제" 확인 (+count) (GH-178 R-14)
     case deleteChallengeWishes = "delete_challenge_wishes"
+    /// 이룬 싶 탭 '다녀온 곳' 카드 → 도장첩 (GH-170)
+    case visitedStamps = "visited_stamps"
+    /// 도장첩 도장 → 위시 상세 (GH-170)
+    case visitedStamp = "visited_stamp"
+    /// 도장첩 '지도로 보기' (GH-170)
+    case visitedMap = "visited_map"
+    /// 장소 지도 필터 '가고 싶은 곳'·'다녀온 곳' (+type=want/visited) (GH-170 R-8)
+    case placeMapFilter = "place_map_filter"
     /// "기존 위시에서 가져오기" (GH-178 R-15)
     case importChallengeWishes = "import_challenge_wishes"
     /// 가져오기 화면 "담기" (+count) (GH-178 R-15)

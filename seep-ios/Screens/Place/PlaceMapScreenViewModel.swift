@@ -11,14 +11,18 @@ extension PlaceMapScreenViewModel {
         case tapCard
         /// 아이패드 목록 열에서 위시를 고름 → 지도가 그 핀으로 옮긴다 (GH-99 R-10, TC-11)
         case selectListWish(wishId: String)
+        /// 위쪽 세그먼트 '가고 싶은 곳'·'다녀온 곳' (GH-170 R-8)
+        case selectFilter(PlaceMapFilter)
         case routeHandled
     }
 
     struct State: Equatable {
-        /// 핀으로 보일 위시 (장소 있음 + 미완료 + 가고 싶어요)
+        /// 지금 필터. 저장하지 않는다 (GH-170 R-12)
+        var filter: PlaceMapFilter = .want
+        /// 핀으로 보일 위시. '가고 싶은 곳' = 장소 있음 + 미완료 + 가고 싶어요, '다녀온 곳' = 도장 조건(이룸)·최근 이룬 순 (GH-170 R-8)
         var wishes: [Wish] = []
         var selectedWishId: String?
-        /// 처음 불러왔을 때만 모든 핀이 들어오게 영역을 맞춘다 (R-6). 돌아올 때는 보던 영역을 유지한다
+        /// 처음 불러왔을 때와 필터를 바꿀 때 모든 핀이 들어오게 영역을 맞춘다 (R-6, GH-170 R-13). 돌아올 때는 보던 영역을 유지한다
         var cameraFit: CameraFit?
         /// 핀 하나로 옮기는 요청 (아이패드 목록에서 골랐을 때)
         var cameraFocus: CameraFocus?
@@ -41,12 +45,14 @@ extension PlaceMapScreenViewModel {
     }
 
     enum Route: Equatable {
-        case wishDetail(id: String)
+        case wishDetail(id: String, isFinished: Bool)
     }
 
     struct Config {
         /// 처음 열 때 이 핀을 골라 카메라를 옮긴다. 상세 "가는 김에"의 "지도에서 보기" (GH-134 R-6)
         var focusWishId: String?
+        /// 처음 고를 필터. 도장첩 '지도로 보기'만 '다녀온 곳'이다 (GH-170 R-10, R-12)
+        var filter: PlaceMapFilter = .want
     }
 
     struct Dependency {
@@ -63,7 +69,7 @@ extension PlaceMapScreenViewModel {
     }
 }
 
-/// "가고 싶은 곳 지도" (GH-31 R-6~R-8, GH-64 TC-38·TC-1001~1002)
+/// 장소 지도 (GH-31 R-6~R-8, GH-64 TC-38·TC-1001~1002). '가고 싶은 곳'·'다녀온 곳' 필터 (GH-170 R-8 ~ R-13)
 @Observable
 final class PlaceMapScreenViewModel {
     let screenName: ScreenName = .placeMap
@@ -78,6 +84,7 @@ final class PlaceMapScreenViewModel {
     init(config: Config = Config(), dependency: Dependency = Dependency()) {
         self.config = config
         self.dependency = dependency
+        state.filter = config.filter
     }
 
     /// 지도에 핀으로 보일 위시: 가고 싶어요 + 장소 있음 + 미완료 (R-6)
@@ -95,17 +102,28 @@ final class PlaceMapScreenViewModel {
             pushSelectedWishDetail()
         case .selectListWish(let wishId):
             focus(wishId: wishId)
+        case .selectFilter(let filter):
+            selectFilter(filter)
         case .routeHandled:
             route = nil
         }
     }
 
+    private func fetchWishes(filter: PlaceMapFilter) -> [Wish] {
+        switch filter {
+        case .want:
+            return Self.pinnedWishes(dependency.wishRepository.fetchWishes(
+                category: .wantToGo,
+                sort: .deadlineOrder,
+                isOnlyFinished: false
+            ))
+        case .visited:
+            return VisitedStampBook.stampWishes(dependency.wishRepository.fetchAllFinishedWishes())
+        }
+    }
+
     private func load() {
-        let wishes = Self.pinnedWishes(dependency.wishRepository.fetchWishes(
-            category: .wantToGo,
-            sort: .deadlineOrder,
-            isOnlyFinished: false
-        ))
+        let wishes = fetchWishes(filter: state.filter)
         state.wishes = wishes
 
         // 상세에서 장소를 지우거나 완료했으면 선택도 푼다
@@ -121,6 +139,23 @@ final class PlaceMapScreenViewModel {
             }
             state.cameraFit = CameraFit(id: fitCount, wishIds: wishes.map(\.id))
         }
+    }
+
+    /// 필터를 바꾸면 고른 핀·카드를 풀고 새 핀이 다 들어오게 카메라를 맞춘다 (GH-170 R-8, R-13, TC-13)
+    private func selectFilter(_ filter: PlaceMapFilter) {
+        // 이미 고른 쪽을 다시 누르면 아무 일도 없고 로그도 보내지 않는다 (TC-19)
+        guard filter != state.filter else { return }
+        dependency.logManager.sendEvent(event: ClickEvent(
+            screen: screenName,
+            objectType: .tab,
+            objectId: .placeMapFilter,
+            extraParameters: [.type: filter.rawValue]
+        ))
+        state.filter = filter
+        state.selectedWishId = nil
+        state.wishes = fetchWishes(filter: filter)
+        fitCount += 1
+        state.cameraFit = CameraFit(id: fitCount, wishIds: state.wishes.map(\.id))
     }
 
     /// 핀을 골라 카메라를 그 핀으로 옮긴다. 지도에 없는 위시면 false
@@ -147,8 +182,9 @@ final class PlaceMapScreenViewModel {
         dependency.logManager.sendEvent(event: ClickEvent(
             screen: screenName,
             objectType: .card,
-            objectId: .placeMapWish
+            objectId: .placeMapWish,
+            extraParameters: [.type: state.filter.rawValue]
         ))
-        route = .wishDetail(id: wish.id)
+        route = .wishDetail(id: wish.id, isFinished: state.filter == .visited)
     }
 }
