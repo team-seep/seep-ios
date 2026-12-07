@@ -44,7 +44,7 @@ extension SyncEngineTests {
         XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.place?.region, "일본")
     }
 
-    func test_GH170_TC11_v20전앱이장소를바꿔서버에옛지역이남으면_받은기기가지역을비워다시채우게한다() async throws {
+    func test_GH170_TC11_v21전앱이장소를바꿔서버에옛지역이남으면_받은기기가지역을비워다시채우게한다() async throws {
         // Given: A 에 제주 도장
         await signInBoth()
         let jeju = WishPlace(name: "성산일출봉", address: "제주", latitude: 33.458, longitude: 126.942, region: "제주")

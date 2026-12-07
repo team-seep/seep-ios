@@ -37,7 +37,7 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var placeAddress: String
     var latitude: Double
     var longitude: Double
-    /// 도장첩에서 묶는 지역 이름(시·도 짧은 이름 또는 나라 이름). 비어 있으면 아직 모름 (GH-170 R-2, 마이그레이션 v20)
+    /// 도장첩에서 묶는 지역 이름(시·도 짧은 이름 또는 나라 이름). 비어 있으면 아직 모름 (GH-170 R-2, 마이그레이션 v21)
     var placeRegion: String
     /// 붙인 사진 파일 이름(`Application Support/WishPhotos/` 안). 비어 있으면 사진 없음 (GH-36)
     var photoFileName: String

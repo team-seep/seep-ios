@@ -313,7 +313,7 @@ final class SyncStore {
             .map { PlaceSnapshot(latitude: $0["latitude"], longitude: $0["longitude"], region: $0["placeRegion"]) }
     }
 
-    /// v20 전 앱은 `placeRegion`을 몰라, 장소를 바꿔도 merge 쓰기가 서버의 옛 지역을 남긴다.
+    /// v21 전 앱은 `placeRegion`을 몰라, 장소를 바꿔도 merge 쓰기가 서버의 옛 지역을 남긴다.
     /// 좌표는 바뀌었는데 지역이 그대로인 위시를 받으면 지역을 비워 도장첩이 새 좌표로 다시 채우게 한다 (GH-170 R-6).
     /// 새 앱이 같은 지역 안에서 장소를 바꾼 경우도 비워지지만, 역지오코딩이 같은 값을 다시 채운다. `updatedAt`은 그대로 둔다
     private static func clearStaleRegion(_ document: SyncDocument, before: PlaceSnapshot?, in db: Database) throws {
