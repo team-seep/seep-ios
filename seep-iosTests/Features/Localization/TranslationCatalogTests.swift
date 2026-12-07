@@ -20,7 +20,9 @@ final class TranslationCatalogTests: XCTestCase {
         ("finished.expectation.count_format", ["finished.expectation.title_format"]),
         ("companion.wishes.remaining_count_format", ["companion.wishes.remaining_format"]),
         ("finished.let_go.headline_count_format", ["finished.let_go.headline_format"]),
-        ("let_go.sheet.headline_bold", ["let_go.sheet.headline"])
+        ("let_go.sheet.headline_bold", ["let_go.sheet.headline"]),
+        ("finished.on_this_day.single_highlight_format", ["finished.on_this_day.single_title_format"]),
+        ("finished.on_this_day.group_highlight", ["finished.on_this_day.group_title_format"])
     ]
 
     private func catalog(_ name: String) throws -> [String: [String: Any]] {

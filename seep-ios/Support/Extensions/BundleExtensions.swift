@@ -16,4 +16,10 @@ extension Bundle {
         }
         return realmName
     }
+
+    /// 개발 앱·운영 앱이 같은 App Group 을 쓰므로, App Group UserDefaults 키에 붙여 서로 덮어쓰지 않게 하는 값 ("dev"·"default").
+    /// DB 파일 이름(`AppDatabase`)과 같은 규칙이다
+    static var appGroupKeySuffix: String {
+        (realmName as NSString).deletingPathExtension
+    }
 }

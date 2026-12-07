@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 이룬 싶 탭 루트 (GH-64 R-17 ~ R-23).
-/// 헤드라인 → [이룬 싶 | 보내준 싶] 전환(보내준 싶이 있을 때, GH-132) → 배지 카드 → 기대보다 좋았어요(기록 3개 이상, GH-139)
+/// 헤드라인 → [이룬 싶 | 보내준 싶] 전환(보내준 싶이 있을 때, GH-132) → 배지 카드 → 1년 전 오늘 이룬 싶(기념일인 싶이 있을 때, GH-131)
+/// → 기대보다 좋았어요(기록 3개 이상, GH-139)
 /// → 싶에 다가간 날(행동이 있을 때, GH-146) → 연말 회고 카드(기간에만) → 카테고리 필터 + 검색 → 월별 완료 목록.
 /// 보내준 싶을 고르면 헤드라인 → 전환 → 보낸 달별 목록만 (GH-132 R-6)
 struct FinishedTabRootView: View {
@@ -66,6 +67,15 @@ struct FinishedTabRootView: View {
                 recentBadges: viewModel.state.recentBadges,
                 onTap: { viewModel.send(.tapBadgeCollection) }
             )
+            if let onThisDay = viewModel.state.onThisDay {
+                FinishedOnThisDayCard(
+                    card: onThisDay,
+                    thumbnail: { viewModel.thumbnail(for: $0) },
+                    onTapWish: { viewModel.send(.tapOnThisDayWish(id: $0)) },
+                    onNeedThumbnail: { viewModel.send(.loadOnThisDayThumbnail(wishId: $0, maxPixelSize: $1)) }
+                )
+                .onAppear { viewModel.send(.onThisDayAppeared) }
+            }
             if let summary = viewModel.state.expectationSummary {
                 FinishedExpectationCard(
                     summary: summary,
@@ -257,6 +267,7 @@ private struct FinishedEvents: ViewModifier {
     @Binding var presentedYearReview: PresentedYear?
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.scenePhase) private var scenePhase
     @State private var errorMessage: String?
 
     func body(content: Content) -> some View {
@@ -269,6 +280,10 @@ private struct FinishedEvents: ViewModifier {
             // 아이패드에서 상세 열이 완료를 취소하거나 지우면 목록이 보이는 채로 다시 읽는다 (GH-99 TC-4)
             .onChange(of: router.wishesChangedToken) { _, _ in
                 viewModel.send(.onAppear)
+            }
+            // 다음 날 앱으로 돌아오면 "1년 전 오늘" 카드를 오늘 기준으로 다시 고른다 (GH-131 R-1)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { viewModel.send(.onAppear) }
             }
             // 탭을 연 채 자정을 넘기면 잔디의 오늘 칸을 다시 정한다 (GH-146)
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in

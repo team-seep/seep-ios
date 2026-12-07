@@ -185,6 +185,15 @@ struct SettingsTabRootView: View {
                 action: .tapNotification
             )
 
+        case .onThisDayNotification(let isOn):
+            SettingsRowView(title: Strings.Settings.OnThisDay.title, description: Strings.Settings.OnThisDay.description) {
+                Toggle(isOn: Binding(get: { isOn }, set: { viewModel.send(.setOnThisDayNotification($0)) })) {
+                    EmptyView()
+                }
+                .labelsHidden()
+                .tint(Color.tennisGreen)
+            }
+
         case .viewType(let viewType):
             button(
                 title: Strings.Settings.ViewType.title,

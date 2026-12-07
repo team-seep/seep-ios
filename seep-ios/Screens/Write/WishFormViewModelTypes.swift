@@ -1,14 +1,5 @@
 import Foundation
 
-/// 링크 칸 아래 미리보기 (GH-29 R-3)
-enum WishFormLinkPreview: Equatable {
-    case hidden
-    case loading(domain: String)
-    case loaded(LinkPreview)
-    /// 미리보기를 못 불러왔다. 링크는 그대로 저장할 수 있다
-    case failed(domain: String)
-}
-
 /// 작성·수정 완료 버튼 모양. 작성은 initial/active, 수정은 more/active (레거시 `WriteButton`·`EditButton`)
 enum WishFormSaveButtonState: Equatable {
     case initial

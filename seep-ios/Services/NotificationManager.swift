@@ -7,7 +7,8 @@ protocol NotificationManagerProtocol {
     /// 계획 알림이 필요 없는 상태면 지운다
     func reserveNotifications(wish: Wish)
 
-    /// 위시의 D-day 알림·적금 계획 넣는 날 알림·근처 알림(GH-126)을 모두 지운다. 완료·삭제 어느 경로로 불러도 근처 알림이 남지 않는다 (R-7)
+    /// 위시의 D-day 알림·적금 계획 넣는 날 알림·근처 알림(GH-126)을 모두 지운다. 완료·삭제 어느 경로로 불러도 근처 알림이 남지 않는다 (R-7).
+    /// 기념일 알림(GH-131)은 날짜마다 묶여 있어 지우지 않고 다시 맞춘다
     func cancelNotifications(wish: Wish)
 
     /// 적금 계획 넣는 날 알림만 위시 상태에 맞춘다(필요하면 예약, 아니면 지움). 계획 저장·지우기·모은 돈 기록 뒤에 부른다 (GH-121 R-6)
@@ -24,6 +25,23 @@ enum NotificationAuthorization: Equatable {
     case denied
     /// 아직 묻지 않음
     case notDetermined
+}
+
+extension NotificationAuthorization {
+    /// 지금 시스템 알림 권한
+    static func current() async -> NotificationAuthorization {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return .authorized
+        case .denied:
+            return .denied
+        case .notDetermined:
+            return .notDetermined
+        @unknown default:
+            return .notDetermined
+        }
+    }
 }
 
 /// 로컬 알림을 실제로 넣고 빼는 곳. 테스트는 가짜로 바꿔 예약 요청을 확인한다 (GH-121)
@@ -52,19 +70,24 @@ final class NotificationManager: NotificationManagerProtocol {
 
     private let scheduler: LocalNotificationScheduling
     private let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
+    private let onThisDay: OnThisDayNotificationRefreshing
 
     init(
         scheduler: LocalNotificationScheduling = SystemNotificationScheduler(),
-        nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared
+        nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
+        onThisDay: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared
     ) {
         self.scheduler = scheduler
         self.nearbyAlertScheduler = nearbyAlertScheduler
+        self.onThisDay = onThisDay
     }
 
     func reserveNotifications(wish: Wish) {
         updateSavingPlanNotification(wish: wish)
         // 보내준 싶은 어느 경로(동기화·언어 변경·이전 후처리)로 불려도 알림을 다시 걸지 않는다 (GH-132 R-2)
         guard !wish.isLetGo else { return }
+        // 완료 취소로 다시 예약하는 위시는 기념일 알림에서 빠져야 한다 (GH-131 R-7)
+        onThisDay.requestRefresh()
         // 동기화로 받은 위시·수정 저장한 위시도 켜져 있으면 다시 건다. 권한이 없으면 스케줄러가 건너뛴다 (GH-126 서버 저장 절)
         if wish.nearbyAlertOn {
             let nearbyScheduler = nearbyAlertScheduler
@@ -88,6 +111,8 @@ final class NotificationManager: NotificationManagerProtocol {
         }
         scheduler.removePendingRequests(identifiers: SavingPlanNotification.identifiers(wishId: wish.id))
         nearbyAlertScheduler.cancel(wishId: wish.id)
+        // 완료(새 기념일)·삭제(기념일에서 빠짐) 모두 이 경로를 지난다 (GH-131 R-7)
+        onThisDay.requestRefresh()
     }
 
     func updateSavingPlanNotification(wish: Wish) {
@@ -99,17 +124,7 @@ final class NotificationManager: NotificationManagerProtocol {
     }
 
     func authorizationStatus() async -> NotificationAuthorization {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        switch settings.authorizationStatus {
-        case .authorized, .provisional, .ephemeral:
-            return .authorized
-        case .denied:
-            return .denied
-        case .notDetermined:
-            return .notDetermined
-        @unknown default:
-            return .notDetermined
-        }
+        await NotificationAuthorization.current()
     }
     
     private func reserveNotification(
