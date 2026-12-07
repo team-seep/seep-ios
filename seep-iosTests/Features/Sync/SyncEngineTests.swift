@@ -356,7 +356,10 @@ final class SyncEngineTests: XCTestCase {
     /// B 기기: 실제 알림 관리자 + 근처 알림 스케줄러, 시스템(알림 센터·위치 권한)만 목
     private func makeNearbyDeviceB(center: MockNearbyAlertCenter) throws -> SyncTestDevice {
         try SyncTestDevice(server: server, photoServer: photoServer, clock: start.addingTimeInterval(5)) { repository in
-            NotificationManager(nearbyAlertScheduler: NearbyAlertScheduler(center: center, wishRepository: repository))
+            NotificationManager(
+                nearbyAlertScheduler: NearbyAlertScheduler(center: center, wishRepository: repository),
+                onThisDay: MockOnThisDayNotificationRefreshing()
+            )
         }
     }
 
