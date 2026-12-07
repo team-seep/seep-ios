@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// 이룬 싶 탭 루트 (GH-64 R-17 ~ R-23).
-/// 헤드라인 → 배지 카드 → 1년 전 오늘 이룬 싶(기념일인 싶이 있을 때, GH-131) → 기대보다 좋았어요(기록 3개 이상, GH-139) → 싶에 다가간 날(행동이 있을 때, GH-146) → 연말 회고 카드(기간에만)
-/// → 카테고리 필터 + 검색 → 월별 완료 목록
+/// 헤드라인 → [이룬 싶 | 보내준 싶] 전환(보내준 싶이 있을 때, GH-132) → 배지 카드 → 1년 전 오늘 이룬 싶(기념일인 싶이 있을 때, GH-131)
+/// → 기대보다 좋았어요(기록 3개 이상, GH-139)
+/// → 싶에 다가간 날(행동이 있을 때, GH-146) → 연말 회고 카드(기간에만) → 카테고리 필터 + 검색 → 월별 완료 목록.
+/// 보내준 싶을 고르면 헤드라인 → 전환 → 보낸 달별 목록만 (GH-132 R-6)
 struct FinishedTabRootView: View {
     @Environment(AppRouter.self) private var router
-    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel = FinishedViewModel()
     @State private var presentedYearReview: PresentedYear?
 
@@ -20,47 +21,30 @@ struct FinishedTabRootView: View {
                         .padding(.top, 24)
                         .padding(.horizontal, 22)
 
-                    VStack(spacing: 10) {
-                        FinishedBadgeCard(
-                            earnedCount: viewModel.state.earnedBadgeCount,
-                            recentBadges: viewModel.state.recentBadges,
-                            onTap: { viewModel.send(.tapBadgeCollection) }
-                        )
-                        if let onThisDay = viewModel.state.onThisDay {
-                            FinishedOnThisDayCard(
-                                card: onThisDay,
-                                thumbnail: { viewModel.thumbnail(for: $0) },
-                                onTapWish: { viewModel.send(.tapOnThisDayWish(id: $0)) },
-                                onNeedThumbnail: { viewModel.send(.loadOnThisDayThumbnail(wishId: $0, maxPixelSize: $1)) }
-                            )
-                            .onAppear { viewModel.send(.onThisDayAppeared) }
-                        }
-                        if let summary = viewModel.state.expectationSummary {
-                            FinishedExpectationCard(
-                                summary: summary,
-                                isBetterFilterOn: viewModel.state.isBetterFilterOn,
-                                onTapFilter: { viewModel.send(.tapExpectationBetterFilter) }
-                            )
-                            .onAppear { viewModel.send(.expectationSummaryAppeared) }
-                        }
-                        if let grass = viewModel.state.grass {
-                            FinishedActivityGrassCard(grass: grass) { viewModel.send(.tapGrassDay($0)) }
-                                .onAppear { viewModel.send(.grassAppeared) }
-                        }
-                        if let yearReview = viewModel.state.yearReview {
-                            yearReviewCard(year: yearReview.year)
-                        }
+                    if viewModel.state.isListSwitchVisible {
+                        FinishedListSwitch(
+                            finishedCount: viewModel.state.totalCount,
+                            letGoCount: viewModel.state.letGoCount,
+                            selected: viewModel.state.list
+                        ) { viewModel.send(.selectList($0)) }
+                        .padding(.top, 20)
+                        .padding(.horizontal, 20)
                     }
-                    .padding(.top, 20)
-                    .padding(.horizontal, 20)
 
-                    filterBar
+                    if viewModel.state.list == .letGo {
+                        FinishedLetGoList(
+                            sections: viewModel.state.letGoSections,
+                            selectedId: router.padSelection?.id,
+                            onTap: { viewModel.send(.tapLetGoWish(id: $0)) },
+                            onRestore: { viewModel.send(.restoreLetGoWish(id: $0)) },
+                            onDelete: { viewModel.send(.tapDeleteLetGoWish(id: $0)) }
+                        )
                         .padding(.top, 24)
-
-                    content
-                        .padding(.top, 12)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 24)
+                    } else {
+                        finishedContent
+                    }
                 }
                 .frame(maxWidth: SeepLayout.maxContentWidth)
                 .frame(maxWidth: .infinity)
@@ -69,49 +53,62 @@ struct FinishedTabRootView: View {
                 withAnimation { proxy.scrollTo(ScrollAnchor.top, anchor: .top) }
             }
         }
-        .background(Color.gray2)
-        // 루트는 헤드라인이 제목이라 내비게이션 바를 두지 않는다
-        // 아이패드는 바에 사이드바 버튼이 있어 바를 남긴다 (GH-99 R-6)
-        .toolbarVisibility(router.isRegularLayout ? .automatic : .hidden, for: .navigationBar)
-        .onAppear { viewModel.send(.onAppear) }
-        // 아이패드에서 상세 열이 완료를 취소하거나 지우면 목록이 보이는 채로 다시 읽는다 (GH-99 TC-4)
-        .onChange(of: router.wishesChangedToken) { _, _ in
-            viewModel.send(.onAppear)
-        }
-        // 다음 날 앱으로 돌아오면 "1년 전 오늘" 카드를 오늘 기준으로 다시 고른다 (GH-131 R-1)
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { viewModel.send(.onAppear) }
-        }
-        // 탭을 연 채 자정을 넘기면 잔디의 오늘 칸을 다시 정한다 (GH-146)
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-            viewModel.send(.onAppear)
-        }
-        .trackScreen(viewModel.screenName)
-        .onChange(of: viewModel.route) { _, route in
-            handle(route)
-        }
-        .seepFullScreenCover(item: $presentedYearReview) { presented in
-            YearReviewScreen(year: presented.year)
-        }
-        .seepSheet(item: activityDayBinding) { day in
-            FinishedActivityDaySheet(day: day) { viewModel.send(.tapActivityWish($0)) }
-        }
-    }
-
-    private var activityDayBinding: Binding<ActivityDay?> {
-        Binding(
-            get: { viewModel.state.activityDay },
-            set: { newValue in
-                if newValue == nil, viewModel.state.activityDay != nil { viewModel.send(.activityDayDismissed) }
-            }
-        )
+        .modifier(FinishedEvents(viewModel: viewModel, presentedYearReview: $presentedYearReview))
     }
 
     // MARK: Subviews
 
+    /// 이룬 싶 목록: 카드들 → 카테고리 필터 + 검색 → 월별 목록
+    @ViewBuilder
+    private var finishedContent: some View {
+        VStack(spacing: 10) {
+            FinishedBadgeCard(
+                earnedCount: viewModel.state.earnedBadgeCount,
+                recentBadges: viewModel.state.recentBadges,
+                onTap: { viewModel.send(.tapBadgeCollection) }
+            )
+            if let onThisDay = viewModel.state.onThisDay {
+                FinishedOnThisDayCard(
+                    card: onThisDay,
+                    thumbnail: { viewModel.thumbnail(for: $0) },
+                    onTapWish: { viewModel.send(.tapOnThisDayWish(id: $0)) },
+                    onNeedThumbnail: { viewModel.send(.loadOnThisDayThumbnail(wishId: $0, maxPixelSize: $1)) }
+                )
+                .onAppear { viewModel.send(.onThisDayAppeared) }
+            }
+            if let summary = viewModel.state.expectationSummary {
+                FinishedExpectationCard(
+                    summary: summary,
+                    isBetterFilterOn: viewModel.state.isBetterFilterOn,
+                    onTapFilter: { viewModel.send(.tapExpectationBetterFilter) }
+                )
+                .onAppear { viewModel.send(.expectationSummaryAppeared) }
+            }
+            if let grass = viewModel.state.grass {
+                FinishedActivityGrassCard(grass: grass) { viewModel.send(.tapGrassDay($0)) }
+                    .onAppear { viewModel.send(.grassAppeared) }
+            }
+            if let yearReview = viewModel.state.yearReview {
+                yearReviewCard(year: yearReview.year)
+            }
+        }
+        .padding(.top, 20)
+        .padding(.horizontal, 20)
+
+        filterBar
+            .padding(.top, 24)
+
+        content
+            .padding(.top, 12)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+    }
+
     private var headline: some View {
         Group {
-            if viewModel.state.isEmpty {
+            if viewModel.state.list == .letGo {
+                letGoHeadline
+            } else if viewModel.state.isEmpty {
                 HeadlineText(text: Strings.Finished.headlineEmpty, boldPart: Strings.Finished.headlineEmptyBold)
             } else {
                 countHeadline
@@ -131,6 +128,22 @@ struct FinishedTabRootView: View {
                 + Text(verbatim: count).font(.appleBold(size: 22)).foregroundStyle(Color.tennisGreen)
                 + Text(verbatim: String(full[countRange.upperBound..<boldRange.lowerBound])).font(.appleLight(size: 22))
                 + Text(verbatim: bold).font(.appleBold(size: 22))
+        }
+        return text
+            .lineSpacing(9)
+            .foregroundStyle(Color.gray5)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// "그동안 보내준 싶 / **n개예요**" — 숫자부터 끝까지 굵게, 숫자만 seep-blue (GH-132 R-6)
+    private var letGoHeadline: some View {
+        let full = Strings.Finished.LetGo.headlineFormat(viewModel.state.letGoCount)
+        let count = Strings.Finished.LetGo.headlineCountFormat(viewModel.state.letGoCount)
+        var text = Text(verbatim: full).font(.appleLight(size: 22))
+        if let countRange = full.range(of: count) {
+            text = Text(verbatim: String(full[..<countRange.lowerBound])).font(.appleLight(size: 22))
+                + Text(verbatim: count).font(.appleBold(size: 22)).foregroundStyle(Color.seepBlue)
+                + Text(verbatim: String(full[countRange.upperBound...])).font(.appleBold(size: 22))
         }
         return text
             .lineSpacing(9)
@@ -246,8 +259,78 @@ struct FinishedTabRootView: View {
         case .wantToGo: return Strings.Finished.Filter.wantToGo
         }
     }
+}
 
-    // MARK: Route
+/// 이룬 싶 탭 수명주기·시트·알럿·라우트. 본문과 나눠 타입 검사를 가볍게 한다
+private struct FinishedEvents: ViewModifier {
+    let viewModel: FinishedViewModel
+    @Binding var presentedYearReview: PresentedYear?
+    @Environment(AppRouter.self) private var router
+    @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var errorMessage: String?
+
+    func body(content: Content) -> some View {
+        content
+            .background(Color.gray2)
+            // 루트는 헤드라인이 제목이라 내비게이션 바를 두지 않는다
+            // 아이패드는 바에 사이드바 버튼이 있어 바를 남긴다 (GH-99 R-6)
+            .toolbarVisibility(router.isRegularLayout ? .automatic : .hidden, for: .navigationBar)
+            .onAppear { viewModel.send(.onAppear) }
+            // 아이패드에서 상세 열이 완료를 취소하거나 지우면 목록이 보이는 채로 다시 읽는다 (GH-99 TC-4)
+            .onChange(of: router.wishesChangedToken) { _, _ in
+                viewModel.send(.onAppear)
+            }
+            // 다음 날 앱으로 돌아오면 "1년 전 오늘" 카드를 오늘 기준으로 다시 고른다 (GH-131 R-1)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { viewModel.send(.onAppear) }
+            }
+            // 탭을 연 채 자정을 넘기면 잔디의 오늘 칸을 다시 정한다 (GH-146)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                viewModel.send(.onAppear)
+            }
+            .trackScreen(viewModel.screenName)
+            .onChange(of: viewModel.route) { _, route in
+                handle(route)
+            }
+            .seepFullScreenCover(item: $presentedYearReview) { presented in
+                YearReviewScreen(year: presented.year)
+            }
+            .seepSheet(item: activityDayBinding) { day in
+                FinishedActivityDaySheet(day: day) { viewModel.send(.tapActivityWish($0)) }
+            }
+            .alert(Text(Strings.LetGo.DeleteForeverAlert.title), isPresented: deleteLetGoBinding) {
+                Button(role: .cancel) { viewModel.send(.cancelDeleteLetGoWish) } label: { Text(Strings.commonCancel) }
+                Button(role: .destructive) { viewModel.send(.confirmDeleteLetGoWish) } label: { Text(Strings.LetGo.DeleteAlert.confirm) }
+            } message: {
+                Text(Strings.LetGo.DeleteForeverAlert.message)
+            }
+            .alert(Text(verbatim: ""), isPresented: errorBinding) {
+                Button(role: .cancel) {} label: { Text(Strings.commonOk) }
+            } message: {
+                Text(verbatim: errorMessage ?? "")
+            }
+    }
+
+    private var activityDayBinding: Binding<ActivityDay?> {
+        Binding(
+            get: { viewModel.state.activityDay },
+            set: { newValue in
+                if newValue == nil, viewModel.state.activityDay != nil { viewModel.send(.activityDayDismissed) }
+            }
+        )
+    }
+
+    private var deleteLetGoBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.state.deleteLetGoWish != nil },
+            set: { if !$0, viewModel.state.deleteLetGoWish != nil { viewModel.send(.cancelDeleteLetGoWish) } }
+        )
+    }
+
+    private var errorBinding: Binding<Bool> {
+        Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+    }
 
     private func handle(_ route: FinishedViewModel.Route?) {
         guard let route else { return }
@@ -256,6 +339,16 @@ struct FinishedTabRootView: View {
             router.push(destination)
         case .yearReview(let year):
             presentedYearReview = PresentedYear(year: year)
+        case .restored(let message, let category):
+            toastCenter.show(message)
+            // 다시 꺼낸 싶이 있는 싶 탭의 그 카테고리로 간다 (GH-132 R-7)
+            router.showSavedWish(category: category)
+        case .deleted(let wishId):
+            // 아이패드 상세 열에 지운 위시가 떠 있으면 닫고, 다른 목록도 다시 읽게 한다
+            if router.padSelection?.id == wishId { router.closePadDetail() }
+            router.wishesDidChange()
+        case .errorAlert(let message):
+            errorMessage = message
         }
         viewModel.send(.routeHandled)
     }

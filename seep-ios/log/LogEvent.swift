@@ -155,6 +155,12 @@ enum LogObjectId: String {
     case sleepingWishCard = "sleeping_wish_card"
     case keepSleepingWish = "keep_sleeping_wish"
     case releaseSleepingWish = "release_sleeping_wish"
+    /// 보내주기 시트 "보내주기" (+reason: 칩 키 또는 none, has_note) (GH-132)
+    case letGoWish = "let_go_wish"
+    /// 보내준 싶 다시 꺼내기 — 메뉴·길게 누르기·토스트 "되돌리기" (GH-132)
+    case restoreLetGoWish = "restore_let_go_wish"
+    /// 이룬 싶 탭 [이룬 싶 | 보내준 싶] 전환에서 "보내준 싶" (GH-132)
+    case letGoList = "let_go_list"
     case addPlace = "add_place"
     /// 상세 장소 섹션 "근처에 가면 알려줘요" 토글 (+enabled: 켜려는 값) (GH-126)
     case nearbyAlert = "nearby_alert"

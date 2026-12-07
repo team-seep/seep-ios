@@ -41,7 +41,8 @@ struct DetailSavingsBody: View {
     /// 적금 계획 줄. nil 이면 그리지 않는다 (GH-121 R-1)
     var planRow: SavingPlanText.Row?
     var onPlan: () -> Void = {}
-    let onDelete: (String) -> Void
+    /// nil 이면 기록 지우기 버튼을 그리지 않는다(보내준 싶 보기 전용, GH-132 R-7)
+    let onDelete: ((String) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -102,18 +103,20 @@ struct DetailSavingsBody: View {
                 .font(.appleRegular(size: 14))
                 .foregroundStyle(Color.gray5)
             Spacer(minLength: 0)
-            Button {
-                onDelete(saving.id)
-            } label: {
-                Assets.Icons.icClose.swiftUIImage
-                    .renderingMode(.template)
-                    .foregroundStyle(Color.gray3)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+            if let onDelete {
+                Button {
+                    onDelete(saving.id)
+                } label: {
+                    Assets.Icons.icClose.swiftUIImage
+                        .renderingMode(.template)
+                        .foregroundStyle(Color.gray3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, -10)
+                .accessibilityLabel(Text(Strings.Detail.Saving.delete))
             }
-            .buttonStyle(.plain)
-            .padding(.trailing, -10)
-            .accessibilityLabel(Text(Strings.Detail.Saving.delete))
         }
         .frame(height: 36)
     }
@@ -218,7 +221,8 @@ struct DetailPlaceBody: View {
     let place: WishPlace?
     var nearbyAlert: NearbyAlert?
     let onAdd: () -> Void
-    let onDelete: () -> Void
+    /// nil 이면 길게 눌러 지우기를 두지 않는다(보내준 싶 보기 전용, GH-132 R-7)
+    let onDelete: (() -> Void)?
 
     var body: some View {
         if let place {
@@ -247,11 +251,13 @@ struct DetailPlaceBody: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .contextMenu {
-            Button(role: .destructive, action: onDelete) {
-                Label {
-                    Text(Strings.Detail.Place.delete)
-                } icon: {
-                    Image(systemName: "trash")
+            if let onDelete {
+                Button(role: .destructive, action: onDelete) {
+                    Label {
+                        Text(Strings.Detail.Place.delete)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
                 }
             }
         }

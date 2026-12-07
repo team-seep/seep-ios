@@ -18,7 +18,8 @@ struct CheckWishIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let repository = WidgetCheckRepositoryImpl()
-        guard let wish = repository.fetchWish(id: wishId), !wish.isSuccess else { return .result() }
+        // 다른 기기·앱에서 보낸 싶이 아직 위젯에 남아 있어도 완료·체크하지 않는다 (GH-132 R-9)
+        guard let wish = repository.fetchWish(id: wishId), !wish.isSuccess, !wish.isLetGo else { return .result() }
 
         switch WidgetCheckAction.make(wish: wish) {
         case .checkStep(let stepId):

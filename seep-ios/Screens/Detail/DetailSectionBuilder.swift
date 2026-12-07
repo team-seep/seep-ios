@@ -52,7 +52,9 @@ enum DetailSectionBuilder {
             if section == .photo { return !showsFinishPair && (hasPhoto || isPhotoEditable) }
             if section == .chain { return hasChain }
             if section == .journal { return isJournalEditable || !wish.journals.isEmpty }
-            if section == .nearby { return hasNearby && NearbyWishFinder.isEligible(wish) }
+            // 보내준 싶은 보기 전용이라 "가는 김에"·빈 장소 자리를 두지 않는다 (GH-132 R-7)
+            if section == .nearby { return hasNearby && NearbyWishFinder.isEligible(wish) && !wish.isLetGo }
+            if section == .place, wish.isLetGo { return wish.category == .wantToGo && wish.place != nil }
             return isVisible(section, wish: wish)
         }
     }

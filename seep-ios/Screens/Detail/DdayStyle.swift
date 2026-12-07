@@ -7,6 +7,8 @@ enum DdayTone: Equatable {
     case urgent
     case soon
     case later
+    /// 보내준 싶 "{날짜}에 보냈어요" (GH-132 R-7)
+    case letGo
 }
 
 /// 마감일에서 D-day 종류·문구·색을 정한다. UIKit 을 모르는 순수 타입이라 ViewModel·테스트에서 바로 쓴다.
