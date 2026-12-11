@@ -370,7 +370,8 @@ final class WishFormViewModel {
     // MARK: 캡처 여러 장 (GH-183)
 
     private func presentCaptureBatchSheet(images: [Data]) {
-        guard !hasFinished else { return }
+        // 원본을 읽는 사이 제목을 적었거나 다른 시트를 열었으면 늦게 온 사진은 버린다
+        guard !hasFinished, isCaptureBatchEntryVisible, state.sheet == nil else { return }
         guard !images.isEmpty else {
             route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
             return

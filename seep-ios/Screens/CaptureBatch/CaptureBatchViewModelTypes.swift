@@ -12,6 +12,8 @@ struct CaptureBatchRow: Identifiable, Equatable {
     var hasRecognizedTitle = false
     /// 사용자가 이 줄 제목을 고쳤다. 늦게 온 인식 결과가 덮지 않는다
     var isTitleEdited = false
+    /// 사용자가 카테고리·금액 칩·체크를 바꿨다. 닫을 때 버릴지 묻는다 (R-6)
+    var isChanged = false
     var category: Category
     /// 사진에서 찾은 금액. 사용자가 칩을 누르면 nil (R-4)
     var amount: PhotoTextAmount?
@@ -49,8 +51,8 @@ extension CaptureBatchViewModel {
         var photoCount: Int { rows.count }
         var checkedCount: Int { rows.filter(\.isChecked).count }
         var isSaveEnabled: Bool { checkedCount > 0 && !isSaving }
-        /// 고친 제목이 있으면 끌어내려 닫지 못하게 하고 "다음에 할게요"에서 버릴지 묻는다 (R-6)
-        var hasEdits: Bool { rows.contains(where: \.isTitleEdited) }
+        /// 손댄 줄(제목·카테고리·금액·체크)이 있으면 끌어내려 닫지 못하게 하고 "다음에 할게요"에서 버릴지 묻는다 (R-6)
+        var hasEdits: Bool { rows.contains { $0.isTitleEdited || $0.isChanged } }
     }
 
     enum Route: Equatable {

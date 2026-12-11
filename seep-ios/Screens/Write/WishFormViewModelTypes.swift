@@ -65,6 +65,8 @@ enum WishFormSheet: Identifiable, Equatable {
     /// 캡처 여러 장으로 한 번에 담기 확인 시트 (GH-183 R-4)
     case captureBatch(CaptureBatchViewModel)
 
+    static let captureBatchId = "captureBatch"
+
     var id: String {
         switch self {
         case .emoji: return "emoji"
@@ -75,7 +77,7 @@ enum WishFormSheet: Identifiable, Equatable {
         case .hashtag: return "hashtag"
         case .letter: return "letter"
         case .companion: return "companion"
-        case .captureBatch: return "captureBatch"
+        case .captureBatch: return Self.captureBatchId
         }
     }
 }

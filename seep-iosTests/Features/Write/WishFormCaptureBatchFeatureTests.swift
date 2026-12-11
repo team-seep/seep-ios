@@ -108,6 +108,35 @@ final class WishFormCaptureBatchFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(form.route, .toast(WishPhotoStorageError.invalidImage.localizedDescription))
     }
 
+    func test_GH183_TC2_사진을읽는사이제목을적었으면_늦게온사진은버린다() {
+        // Given
+        let form = makeForm()
+        form.send(.tapCaptureBatch)
+        form.send(.routeHandled)
+        form.send(.inputTitle("캠"))
+
+        // When
+        form.send(.pickCaptureBatchPhotos(images))
+
+        // Then
+        XCTAssertNil(form.state.sheet)
+    }
+
+    func test_GH183_TC2_확인시트가떠있으면_늦게온사진이바꾸지않는다() throws {
+        // Given
+        let form = makeForm()
+        form.send(.pickCaptureBatchPhotos(images))
+        let first = try XCTUnwrap(captureBatchSheet(form))
+
+        // When
+        form.send(.pickCaptureBatchPhotos([Data([0x09])]))
+
+        // Then
+        let current = try XCTUnwrap(captureBatchSheet(form))
+        XCTAssertTrue(current === first)
+        XCTAssertEqual(current.state.rows.count, 3)
+    }
+
     // MARK: GH-183 TC7
 
     func test_GH183_TC7_시트를닫으면_문서로돌아오고아무것도저장하지않는다() throws {

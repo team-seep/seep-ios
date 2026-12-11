@@ -29,6 +29,8 @@ struct WishDocumentEditor: View {
     /// 캡처 여러 장 고르기 (GH-183 R-2)
     @State private var isCaptureBatchPickerPresented = false
     @State private var captureBatchItems: [PhotosPickerItem] = []
+    /// 마지막으로 띄운 시트가 캡처 확인 시트였다. 내려가는 동안에도 높이(large)를 그대로 둔다
+    @State private var wasCaptureBatchSheet = false
     /// 끝내기를 시작했다. 내려가길 기다리는 동안 또 와도 한 번만 알린다
     @State private var isFinishing = false
 
@@ -79,7 +81,7 @@ struct WishDocumentEditor: View {
         }
         .trackScreen(viewModel.screenName)
         // 캡처 확인 시트는 줄이 많아 처음부터 크게 띄운다 (GH-183 R-4)
-        .seepSheet(item: sheetBinding, detent: isCaptureBatchSheet ? .large : .mediumLarge) { sheet in
+        .seepSheet(item: sheetBinding, detent: captureBatchDetent ? .large : .mediumLarge) { sheet in
             sheetContent(sheet)
         }
         .alert(Strings.Detail.Step.AddAlert.title, isPresented: $isAddStepAlertPresented) {
@@ -116,6 +118,9 @@ struct WishDocumentEditor: View {
             matching: .images
         )
         .onChange(of: captureBatchItems) { _, items in loadCaptureBatchPhotos(items) }
+        .onChange(of: state.sheet?.id) { _, id in
+            if let id { wasCaptureBatchSheet = id == WishFormSheet.captureBatchId }
+        }
         .onChange(of: viewModel.route) { _, route in
             handle(route)
         }
@@ -406,7 +411,8 @@ struct WishDocumentEditor: View {
             isCaptureBatchPickerPresented = true
         case .finishCaptureBatch(let summary):
             showCaptureBatchToast(summary)
-            finish(with: summary.representative)
+            // 확인 시트가 막 내려가기 시작했다 — 다 내려간 뒤 닫는다 (GH-171)
+            finish(with: summary.representative, isModalDismissing: true)
         }
         viewModel.send(.routeHandled)
     }
@@ -414,10 +420,10 @@ struct WishDocumentEditor: View {
     /// 키보드·확인창·시트가 다 내려간 뒤에 띄운 쪽에 알린다.
     /// 내려가는 중에 편집기를 지우면 키보드 높이 여백이 남거나, 떠 있던 창이 닫힌 기록(presentedModalCount)이 빠진다 (GH-171).
     /// 확인창 버튼 동작은 확인창이 다 내려간 뒤에 불리므로 버리기는 다음 차례로만 미룬다
-    private func finish(with wish: Wish?) {
+    private func finish(with wish: Wish?, isModalDismissing: Bool = false) {
         guard !isFinishing else { return }
         isFinishing = true
-        let isKeyboardOrModalUp = focus != nil || state.sheet != nil || isDiscardDialogPresented
+        let isKeyboardOrModalUp = isModalDismissing || focus != nil || state.sheet != nil || isDiscardDialogPresented
             || isAddStepAlertPresented || isRewriteLetterAlertPresented || isPhotoPickerPresented || isCaptureBatchPickerPresented
         focus = nil
         isDiscardDialogPresented = false
@@ -455,9 +461,10 @@ extension WishDocumentEditor {
         }
     }
 
-    private var isCaptureBatchSheet: Bool {
+    /// 캡처 확인 시트는 줄이 많아 처음부터 크게. 닫히는 동안(state.sheet == nil)에도 높이가 바뀌지 않게 한다
+    private var captureBatchDetent: Bool {
         if case .captureBatch = state.sheet { return true }
-        return false
+        return state.sheet == nil && wasCaptureBatchSheet
     }
 
     /// 닫힌 뒤 홈에서도 보이도록 공용 토스트에 띄운다. 다른 카테고리에 들어간 게 있으면 오른쪽 버튼으로 그 카테고리에 간다 (GH-183 R-7)

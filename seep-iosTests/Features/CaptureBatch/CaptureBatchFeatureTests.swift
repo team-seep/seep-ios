@@ -322,6 +322,19 @@ final class CaptureBatchFeatureTests: ViewModelTestCase {
         XCTAssertTrue(photoStorage.savePhotoCalls.isEmpty)
     }
 
+    func test_GH183_TC7_카테고리만바꿔도_닫을때버릴지묻는다() {
+        // Given
+        let sheet = makeRecognizedSheet()
+        sheet.send(.selectCategory(rowId: 1, .wantToGo))
+
+        // When
+        sheet.send(.tapLater)
+
+        // Then
+        XCTAssertTrue(sheet.state.hasEdits)
+        XCTAssertEqual(sheet.route, .confirmDiscard)
+    }
+
     // MARK: GH-183 TC8
 
     func test_GH183_TC8_갖고둘가고하나를담으면_토스트에다른카테고리수를보인다() {
@@ -394,6 +407,21 @@ final class CaptureBatchFeatureTests: ViewModelTestCase {
         XCTAssertEqual(clicks.first?.extraParameters?[.photoCount] as? Int, 3)
         XCTAssertEqual(clicks.first?.extraParameters?[.wishCount] as? Int, 3)
         XCTAssertEqual(clicks.first?.extraParameters?[.titleCount] as? Int, 2)
+    }
+
+    func test_GH183_TC11_글자로채운제목을고치면_titleCount에서뺀다() {
+        // Given — 글자로 채운 2개 중 1개를 고쳐 씀
+        let sheet = makeRecognizedSheet()
+        sheet.send(.inputTitle(rowId: 0, "캠핑 의자"))
+
+        // When
+        sheet.send(.tapSave)
+
+        // Then
+        let clicks = logManager.sentEvents.compactMap { $0 as? ClickEvent }
+            .filter { ($0.extraParameters?[.objectId] as? LogObjectId) == .saveCaptureBatch }
+        XCTAssertEqual(clicks.first?.extraParameters?[.wishCount] as? Int, 2)
+        XCTAssertEqual(clicks.first?.extraParameters?[.titleCount] as? Int, 1)
     }
 
     func test_GH183_TC11_저장에실패하면_저장로그를보내지않는다() {

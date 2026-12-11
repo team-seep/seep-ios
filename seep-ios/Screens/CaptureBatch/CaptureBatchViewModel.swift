@@ -14,7 +14,7 @@ final class CaptureBatchViewModel {
     private(set) var state: State
     private(set) var route: Route?
     /// 저장을 마쳤을 때 띄운 쪽(적기 문서)에 저장한 위시를 넘긴다. 닫기면 빈 배열
-    var onFinish: (([Wish]) -> Void)?
+    @ObservationIgnored var onFinish: (([Wish]) -> Void)?
 
     private let config: Config
     private let dependency: Dependency
@@ -35,14 +35,22 @@ final class CaptureBatchViewModel {
         case .inputTitle(let rowId, let title):
             inputTitle(rowId: rowId, title: title)
         case .selectCategory(let rowId, let category):
-            updateRow(rowId) { $0.category = category }
+            updateRow(rowId) { row in
+                guard row.category != category else { return }
+                row.category = category
+                row.isChanged = true
+            }
         case .removeAmount(let rowId):
-            updateRow(rowId) { $0.amount = nil }
+            updateRow(rowId) { row in
+                row.amount = nil
+                row.isChanged = true
+            }
         case .toggleCheck(let rowId):
             // 제목이 빈 줄은 켤 수 없다 (R-4, TC-4)
             updateRow(rowId) { row in
                 guard row.isChecked || row.hasTitle else { return }
                 row.isChecked.toggle()
+                row.isChanged = true
             }
         case .tapSave:
             save()
@@ -182,7 +190,8 @@ final class CaptureBatchViewModel {
             extraParameters: [
                 .photoCount: state.photoCount,
                 .wishCount: saved.count,
-                .titleCount: drafts.filter { $0.row.hasRecognizedTitle }.count
+                // 글자로 채운 제목을 그대로 담은 수. 사용자가 고쳐 쓴 제목은 세지 않는다
+                .titleCount: drafts.filter { $0.row.hasRecognizedTitle && !$0.row.isTitleEdited }.count
             ]
         ))
     }
