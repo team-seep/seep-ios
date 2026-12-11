@@ -5,7 +5,7 @@ Firestore·Storage 보안 규칙·인덱스와 Cloud Functions (GH-93, 설계 `d
 
 | 파일 | 내용 |
 |---|---|
-| `firestore.rules` | `wishes`·`wishSteps`·`wishSavings`·`wishNotifications`·`wishJournals`·`wishTags`·`wishCompanions`(멤버만, `wishCompanions`는 `linkedUid`가 null 일 때만), `users/{uid}`(본인만), 문서 삭제 금지, 탈퇴 표시(`deletedUsers/{uid}`)가 있으면 쓰기 금지 |
+| `firestore.rules` | `wishes`·`wishSteps`·`wishSavings`·`wishNotifications`·`wishJournals`·`wishTags`·`wishCompanions`·`wishBudgetItems`(멤버만, `wishCompanions`는 `linkedUid`가 null 일 때만), `users/{uid}`(본인만), 문서 삭제 금지, 탈퇴 표시(`deletedUsers/{uid}`)가 있으면 쓰기 금지 |
 | `firestore.indexes.json` | 컬렉션마다 `memberUids`(array-contains) + `serverUpdatedAt` |
 | `storage.rules` | `wishPhotos/{uid}/…` 본인만, 이미지·5MB 이하 |
 | `.firebaserc` | `dev` = `seep-dev`, `prod` = `seep-ios` |

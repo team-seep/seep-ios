@@ -8,7 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 
-const COLLECTIONS = ['wishes', 'wishSteps', 'wishSavings', 'wishNotifications', 'wishJournals', 'wishTags', 'wishCompanions'];
+const COLLECTIONS = ['wishes', 'wishSteps', 'wishSavings', 'wishNotifications', 'wishJournals', 'wishTags', 'wishCompanions', 'wishBudgetItems'];
 
 let env;
 
@@ -218,5 +218,24 @@ describe('GH-122 TC-15 함께할 사람의 linkedUid 는 지금은 비어 있어
   test('test_GH122_TC15_다른컬렉션의_linkedUid는_보지않는다', async () => {
     const db = env.authenticatedContext('alice').firestore();
     await assertSucceeds(setDoc(doc(db, 'wishTags', 't1'), syncedDoc('alice', { linkedUid: 'bob' })));
+  });
+});
+
+describe('GH-181 TC-16 예산 항목(wishBudgetItems)은 다른 하위 문서와 같은 규칙이다', () => {
+  test('test_GH181_TC16_본인예산항목_생성읽기수정_성공_삭제는거부', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    const ref = doc(db, 'wishBudgetItems', 'b1');
+    await assertSucceeds(setDoc(ref, syncedDoc('alice', { wishId: 'w1', title: '항공권', amount: 320000, order: 0 })));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(updateDoc(ref, { amount: 300000, updatedAt: 1_762_000_100, serverUpdatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  test('test_GH181_TC16_남의예산항목_읽기수정_거부', async () => {
+    await seedOwnedBy('alice', 'wishBudgetItems', 'b1');
+    const db = env.authenticatedContext('bob').firestore();
+    const ref = doc(db, 'wishBudgetItems', 'b1');
+    await assertFails(getDoc(ref));
+    await assertFails(updateDoc(ref, { amount: 1 }));
   });
 });

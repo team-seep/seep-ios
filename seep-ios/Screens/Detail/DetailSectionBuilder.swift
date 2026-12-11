@@ -10,6 +10,8 @@ enum DetailSection: CaseIterable, Equatable {
     case steps
     /// 일지 — 단계와 모은 돈 사이 (GH-95 R-3)
     case journal
+    /// "예산 {합계}" — 가고·하고 싶은 것, 모은 돈 바로 위 (GH-181 R-4)
+    case budget
     case savings
     case link
     case place
@@ -67,8 +69,12 @@ enum DetailSectionBuilder {
             return wish.companions.isEmpty == false
         case .steps:
             return wish.steps.isEmpty == false
+        case .budget:
+            // 갖고 싶은 것은 항목을 숨기고 목표 금액만 모은 돈 섹션에 쓴다 (GH-181 R-6)
+            return wish.usesBudget && (wish.targetAmount > 0 || !wish.budgetItems.isEmpty)
         case .savings:
-            return wish.category == .wantToGet && wish.targetAmount > 0
+            // 세 카테고리 모두 목표 금액이 있으면 모은 돈을 기록한다 (GH-181 R-4)
+            return wish.targetAmount > 0
         case .link:
             return wish.category == .wantToGet && WishLinkInput(text: wish.link).link != nil
         case .place:

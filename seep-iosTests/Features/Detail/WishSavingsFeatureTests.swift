@@ -72,13 +72,7 @@ final class WishSavingsFeatureTests: ViewModelTestCase {
         XCTAssertNil(viewModel.state.progress)
     }
 
-    func test_GH16_TC4_갖고싶어요가아닌위시는_목표금액이있어도_모으기섹션이보이지않는다() {
-        // Given
-        let viewModel = makeViewModel(wish: makeWish(category: .wantToDo, targetAmount: 769_000))
-
-        // Then
-        XCTAssertFalse(viewModel.state.isVisible)
-    }
+    // 가고·하고 싶은 것도 목표 금액이 있으면 모은 돈 섹션이 보인다 — GH-181 R-4 가 바꿨다(WishBudgetDetailFeatureTests TC3)
 
     // MARK: GH-16 TC6
 

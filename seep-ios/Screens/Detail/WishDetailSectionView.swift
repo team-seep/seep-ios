@@ -52,6 +52,18 @@ struct WishDetailSectionView: View {
             if let journal = viewModel.journal {
                 DetailJournalSection(journal: journal)
             }
+        case .budget:
+            if let wish = viewModel.state.wish {
+                // "변경"은 수정 문서의 예산 블록으로 — 수정 버튼이 있는 상세에서만 (GH-181 R-4)
+                DocumentSection(
+                    title: Strings.Detail.Budget.title,
+                    count: AmountFormatter.money(wish.targetAmount, currency: wish.currency),
+                    actionTitle: viewModel.isEditVisible ? Strings.Detail.Budget.change : nil,
+                    action: { viewModel.send(.tapEditBudget) }
+                ) {
+                    DetailBudgetBody(items: wish.budgetItems, currency: wish.currency)
+                }
+            }
         case .savings:
             if let savings = viewModel.savings, savings.state.isVisible, let progress = savings.state.progress {
                 let isEditable = !viewModel.isLetGo
@@ -62,6 +74,7 @@ struct WishDetailSectionView: View {
                 ) {
                     DetailSavingsBody(
                         progress: progress,
+                        completedMessage: savings.state.completedMessage,
                         savings: savings.state.savings,
                         planRow: isEditable ? savings.state.planRow : nil,
                         onPlan: { savings.send(.tapPlan) },
