@@ -515,6 +515,8 @@ final class WishRepositoryImpl: WishRepository {
         let checkedAt = now()
         return write { db, now in
             let newCategoryTop = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
+            // 예산 항목을 위시보다 먼저 쓴다. 아웃박스가 항목을 먼저 올려, 올리기가 중간에 끊겨도 "목표 금액 0 + 살아 있는 항목"(구버전 덮어쓰기로 오인해 되살림)이 서버에 남지 않는다 (GH-181 R-11)
+            try WishRecordStore.replaceBudgetItems(wishId: wish.id, with: wish.budgetItems, now: now, in: db)
             try WishRecordStore.updateWish(id: wish.id, now: now, in: db) { record in
                 // 카테고리를 바꾸면 새 카테고리의 맨 위로 간다 (GH-73 R-8)
                 if record.category != wish.category.rawValue {
@@ -550,7 +552,6 @@ final class WishRepositoryImpl: WishRepository {
             try WishRecordStore.replaceSteps(wishId: wish.id, with: wish.steps, now: now, in: db)
             try WishRecordStore.replaceTags(wishId: wish.id, with: wish.tags, now: now, in: db)
             try WishRecordStore.replaceCompanions(wishId: wish.id, with: wish.companions, now: now, in: db)
-            try WishRecordStore.replaceBudgetItems(wishId: wish.id, with: wish.budgetItems, now: now, in: db)
             return try Self.fetchExisting(id: wish.id, in: db)
         }
     }

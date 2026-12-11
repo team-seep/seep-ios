@@ -228,4 +228,21 @@ final class WishBudgetRepositoryTests: XCTestCase {
         XCTAssertTrue(queued.contains(.wishBudgetItem))
         XCTAssertEqual(SyncCollection.wishBudgetItem.collectionName, "wishBudgetItems")
     }
+    func test_GH181_TC6_예산을지워저장하면_아웃박스가항목삭제를위시보다먼저올린다() throws {
+        // Given
+        var wish = try addJeju()
+        let store = SyncStore(database: database)
+        store.clearOutbox()
+
+        // When: 블록 지우기 — 목표 금액 0, 항목 없음
+        wish.targetAmount = 0
+        wish.budgetItems = []
+        try update(wish)
+
+        // Then: 올리기가 끊겨도 "목표 0 + 살아 있는 항목"이 서버에 먼저 남지 않게 항목이 앞선다
+        let order = store.pendingDocuments(limit: 100)?.documents.map(\.collection) ?? []
+        let firstWish = try XCTUnwrap(order.firstIndex(of: .wish))
+        let lastItem = try XCTUnwrap(order.lastIndex(of: .wishBudgetItem))
+        XCTAssertLessThan(lastItem, firstWish)
+    }
 }

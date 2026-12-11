@@ -334,4 +334,22 @@ final class WishBudgetFormFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(viewModel.state.budgetItems.first?.amount, 32_000)
         XCTAssertEqual(viewModel.state.targetAmount, 32_000)
     }
+    func test_GH181_TC9_갖고싶어요에서목표금액블록을지워도_숨긴항목은남고_돌아오면예산블록이보인다() throws {
+        // Given
+        let viewModel = makeBudgetWrite(category: .wantToGo)
+        viewModel.send(.tapAddBudgetItem)
+        let id = try XCTUnwrap(viewModel.state.budgetItems.first?.id)
+        viewModel.send(.inputBudgetItemTitle(id: id, "항공권"))
+        viewModel.send(.inputBudgetItemAmount(id: id, "320000"))
+        viewModel.send(.selectCategory(.wantToGet))
+
+        // When
+        viewModel.send(.removeBlock(.targetAmount))
+        viewModel.send(.selectCategory(.wantToGo))
+
+        // Then
+        XCTAssertEqual(viewModel.state.budgetItems.map(\.title), ["항공권"])
+        XCTAssertTrue(viewModel.visibleBlocks.contains(.budget))
+        XCTAssertEqual(viewModel.state.targetAmount, 320_000)
+    }
 }

@@ -469,7 +469,10 @@ final class WishFormViewModel {
             // 목표 금액·예산은 같은 값이다. 지우면 항목 전부와 목표 금액을 지운다 — 모은 돈 기록은 남는다 (GH-181 R-3)
             state.targetAmount = 0
             state.targetAmountText = ""
-            state.budgetItems = []
+            // 갖고 싶어요에서 목표 금액을 지울 때는 숨겨 둔 예산 항목을 남긴다 — 보이지 않는 것을 지우지 않는다 (R-6)
+            if block == .budget || state.category != .wantToGet {
+                state.budgetItems = []
+            }
             state.revealedBlocks.subtract([.targetAmount, .budget])
         case .place:
             state.place = nil
@@ -535,6 +538,8 @@ final class WishFormViewModel {
     /// 저장할 항목이 있으면 합계 칸(목표 금액)을 항목 합으로 맞춘다. 항목이 모두 빠지면 마지막 합계를 남겨 직접 고치게 한다 (R-2)
     private func syncBudgetTotal() {
         guard state.isBudgetTotalAuto else { return }
+        // 항목이 있으면 그 합계가 저장되므로 블록도 보인다 — 갖고 싶어요에서 목표 금액만 지우고 돌아온 경우 (R-6)
+        state.revealedBlocks.formUnion([.targetAmount, .budget])
         let total = WishBudgetItem.total(state.savableBudgetItems)
         state.targetAmount = total
         state.targetAmountText = AmountFormatter.inputText(from: total, currency: state.currency)
