@@ -242,7 +242,7 @@ final class SavingPlanFeatureTests: ViewModelTestCase {
 
     // MARK: GH-121 TC5
 
-    // 하고 싶은 것도 목표 금액이 있으면 계획 줄이 있다 — GH-181 R-8 (WishBudgetDetailFeatureTests TC8)
+    // 하고 싶은 것도 목표 금액이 있으면 계획 줄이 있다 — GH-181 R-4 (WishBudgetDetailFeatureTests TC8)
     func test_GH121_TC5_목표금액0_이룬위시는_적금계획줄이없다() {
         // Given / When
         let noTarget = makeViewModel(wish: makeWish(targetAmount: 0, plan: fridayPlan))
