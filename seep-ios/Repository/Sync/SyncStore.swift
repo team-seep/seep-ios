@@ -255,6 +255,10 @@ final class SyncStore {
                     resendLocal.append((document.collection, document.id))
                 }
             }
+            // 구버전 앱이 가고·하고 위시를 고치면 목표 금액이 0 으로 온다. 같은 배치의 예산 항목까지 다 적용한 뒤 합계로 맞추고 다시 올린다 (GH-181 R-11)
+            for wishId in result.changedWishIds.sorted() where (try? WishRecordStore.alignBudgetTarget(wishId: wishId, in: db)) == true {
+                resendLocal.append((.wish, wishId))
+            }
             try db.execute(sql: "DELETE FROM syncOutbox WHERE seq > ?", arguments: [startSeq])
             // 받은 위시의 사진은 다른 기기가 올린 것이다. 이 기기 업로드 큐에 남기지 않는다
             for fileName in try String.fetchAll(db, sql: "SELECT fileName FROM photoOutbox") where !photosBefore.contains(fileName) {

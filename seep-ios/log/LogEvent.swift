@@ -313,6 +313,10 @@ enum LogObjectId: String {
     case companionSave = "companion_save"
     /// 상세 "누구랑" 사람 칩 → 사람별 모아보기 (GH-122)
     case companionChip = "companion_chip"
+    /// 예산 블록 "＋ 항목 추가" (+category) (GH-181)
+    case addBudgetItem = "add_budget_item"
+    /// 상세 예산 섹션 "변경" (GH-181)
+    case editBudget = "edit_budget"
     /// 사람별 모아보기 "공유" (GH-122)
     case companionShare = "companion_share"
     /// 홈 새해 챌린지 카드 노출·탭 (GH-166)

@@ -52,7 +52,7 @@ final class WishDetailViewModel {
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
         self.dependency = dependency
-        if let wish = dependency.wishRepository.fetchWish(id: config.wishId) {
+        if let wish = fetchAlignedWish() {
             reloadChain()
             // "가는 김에" 섹션을 그릴지 알려면 섹션 ViewModel 이 먼저 있어야 한다 (GH-134)
             makeSectionViewModels(wish: wish)
@@ -70,7 +70,9 @@ final class WishDetailViewModel {
                 apply(wish: wish)
             }
         case .tapEdit:
-            pushEdit()
+            pushEdit(logId: .detailEdit)
+        case .tapEditBudget:
+            pushEdit(logId: .editBudget)
         case .tapMore:
             showMoreMenu()
         case .selectMoreItem(let item):
@@ -112,9 +114,10 @@ final class WishDetailViewModel {
 
     // MARK: 상단 바
 
-    private func pushEdit() {
+    /// 예산 "변경"도 같은 수정 문서를 연다 — 예산 블록이 펼쳐진 채로 열린다 (GH-181 R-4)
+    private func pushEdit(logId: LogObjectId) {
         guard isEditVisible, !state.isEditing, let wish = state.wish else { return }
-        sendClickLog(objectId: .detailEdit)
+        sendClickLog(objectId: logId)
         state.isEditing = true
         route = .edit(wish)
     }
@@ -289,8 +292,16 @@ final class WishDetailViewModel {
 
     // MARK: 위시 반영
 
+    /// 저장소에서 위시를 읽는다. 구버전 앱이 가고·하고 위시의 목표 금액을 0 으로 덮었으면 예산 합계로 맞춘 뒤 돌려준다 (GH-181 R-11)
+    private func fetchAlignedWish() -> Wish? {
+        guard let wish = dependency.wishRepository.fetchWish(id: config.wishId) else { return nil }
+        guard wish.needsBudgetTargetAlignment,
+              case .success(let aligned) = dependency.wishRepository.alignBudgetTarget(wishId: wish.id) else { return wish }
+        return aligned
+    }
+
     private func reload() {
-        guard let wish = dependency.wishRepository.fetchWish(id: config.wishId) else {
+        guard let wish = fetchAlignedWish() else {
             // 다른 곳(위젯 등)에서 지워졌다
             if state.wish != nil {
                 route = .close

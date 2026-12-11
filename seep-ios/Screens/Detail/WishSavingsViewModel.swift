@@ -35,13 +35,15 @@ extension WishSavingsViewModel {
     }
 
     struct State: Equatable {
-        /// 갖고 싶어요 + 목표 금액이 있을 때만 섹션을 보인다 (GH-16 R-1, R-3, R-7)
+        /// 목표 금액이 있을 때만 섹션을 보인다. 세 카테고리 모두 (GH-16 R-3, R-7, GH-181 R-4)
         var isVisible: Bool
         var progress: WishSavingProgress?
         /// 최신순
         var savings: [WishSaving]
         /// 적금 계획 줄. 섹션이 보이고 아직 이루지 않은 위시만 (GH-121 R-1). nil 이면 줄을 그리지 않는다
         var planRow: SavingPlanText.Row?
+        /// 다 모았을 때 문구. 갖고 "이제 겟할 시간" · 가고 "이제 떠날 시간" · 하고 "이제 해 볼 시간" (GH-181 R-5)
+        var completedMessage: String = Strings.Detail.Saving.completed
     }
 
     struct Dependency {
@@ -115,7 +117,8 @@ final class WishSavingsViewModel {
 
     private func presentSavingInput() {
         guard let progress = currentProgress else { return }
-        sendClickLog(objectId: .addSaving)
+        // 가고·하고 싶은 것의 기록을 갖고 싶은 것과 나눠 본다 (GH-181 트래킹)
+        sendClickLog(objectId: .addSaving, extraParameters: [.category: wish.category.rawValue])
         let viewModel = SavingInputViewModel(config: .init(
             targetAmount: progress.targetAmount,
             savedAmount: progress.savedAmount,
@@ -210,7 +213,8 @@ final class WishSavingsViewModel {
         wish.savings = savings
         state.savings = savings
         state.progress = currentProgress
-        state.isVisible = wish.category == .wantToGet && wish.targetAmount > 0
+        state.isVisible = wish.targetAmount > 0
+        state.completedMessage = Self.completedMessage(category: wish.category)
         state.planRow = makePlanRow()
     }
 
@@ -229,11 +233,20 @@ final class WishSavingsViewModel {
         )
     }
 
-    private func sendClickLog(objectId: LogObjectId) {
+    static func completedMessage(category: Category) -> String {
+        switch category {
+        case .wantToGet: return Strings.Detail.Saving.completed
+        case .wantToGo: return Strings.Detail.Saving.completedGo
+        case .wantToDo: return Strings.Detail.Saving.completedDo
+        }
+    }
+
+    private func sendClickLog(objectId: LogObjectId, extraParameters: [ParameterName: Any]? = nil) {
         dependency.logManager.sendEvent(event: ClickEvent(
             screen: screenName,
             objectType: .button,
-            objectId: objectId
+            objectId: objectId,
+            extraParameters: extraParameters
         ))
     }
 }

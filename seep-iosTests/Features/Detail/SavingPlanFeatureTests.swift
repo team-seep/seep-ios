@@ -242,14 +242,13 @@ final class SavingPlanFeatureTests: ViewModelTestCase {
 
     // MARK: GH-121 TC5
 
-    func test_GH121_TC5_하고싶어요위시_목표금액0_이룬위시는_적금계획줄이없다() {
+    // 하고 싶은 것도 목표 금액이 있으면 계획 줄이 있다 — GH-181 R-8 (WishBudgetDetailFeatureTests TC8)
+    func test_GH121_TC5_목표금액0_이룬위시는_적금계획줄이없다() {
         // Given / When
-        let wantToDo = makeViewModel(wish: makeWish(category: .wantToDo, plan: fridayPlan))
         let noTarget = makeViewModel(wish: makeWish(targetAmount: 0, plan: fridayPlan))
         let finished = makeViewModel(wish: makeWish(isSuccess: true, plan: fridayPlan))
 
         // Then
-        XCTAssertNil(wantToDo.state.planRow)
         XCTAssertNil(noTarget.state.planRow)
         XCTAssertNil(finished.state.planRow)
         XCTAssertTrue(finished.state.isVisible, "모은 돈 섹션은 그대로 보인다")

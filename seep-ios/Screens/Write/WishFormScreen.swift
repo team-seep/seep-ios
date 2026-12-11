@@ -24,6 +24,9 @@ enum WishFormField: Hashable {
     case link
     case memo
     case hashtag
+    /// 예산 항목 줄의 이름 칸 (GH-181). 값은 항목 id
+    case budgetItemTitle(String)
+    case budgetItemAmount(String)
 }
 
 /// 작성 화면 (GH-70 R-10). 빈 문서를 전체 화면으로 띄운다.
