@@ -66,6 +66,8 @@ actor SyncEngine: SyncEngineProtocol {
         let reloadWidgets: () -> Void
         let logManager: LogManagerProtocol
         let now: () -> Date
+        /// 받은 위시로 기념일 알림을 다시 맞춘다. 처음 로그인처럼 이룬 싶이 새로 들어오면 예약·취소 경로를 지나지 않는다 (GH-131 R-7)
+        var onThisDay: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared
     }
 
     private enum StateKey {
@@ -336,7 +338,8 @@ actor SyncEngine: SyncEngineProtocol {
             }
         }
         for id in changed {
-            guard let wish = dependency.wishRepository.fetchWish(id: id), !wish.isSuccess else { continue }
+            // 다른 기기에서 보낸 싶은 이룬 싶처럼 알림을 지운 채 둔다 (GH-132 R-2)
+            guard let wish = dependency.wishRepository.fetchWish(id: id), !wish.isSuccess, !wish.isLetGo else { continue }
             dependency.notificationManager.reserveNotifications(wish: wish)
         }
     }
@@ -345,6 +348,7 @@ actor SyncEngine: SyncEngineProtocol {
         store.setValue(String(dependency.now().timeIntervalSinceReferenceDate), for: SyncStore.StateKey.lastSyncedAt)
         if !report.changedWishIds.isEmpty {
             dependency.reloadWidgets()
+            dependency.onThisDay.requestRefresh()
         }
         logPush(report, trigger: trigger)
         dependency.logManager.sendEvent(event: CustomEvent(

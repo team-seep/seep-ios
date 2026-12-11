@@ -84,6 +84,7 @@ final class SyncTestDevice {
     let notifications = MockNotificationManager()
     let logManager = MockLogManager()
     let photoStorage = MockWishPhotoStorage()
+    let onThisDay = MockOnThisDayNotificationRefreshing()
     private(set) var widgetReloadCount = 0
     private(set) var photosDidDownloadCount = 0
     var clock: Date
@@ -113,7 +114,8 @@ final class SyncTestDevice {
             notificationManager: makeNotificationManager?(repository) ?? notifications,
             reloadWidgets: { reload?() },
             logManager: logManager,
-            now: { nowBox?() ?? Date() }
+            now: { nowBox?() ?? Date() },
+            onThisDay: onThisDay
         ))
         nowBox = { [unowned self] in self.clock }
         reload = { [unowned self] in self.widgetReloadCount += 1 }

@@ -39,8 +39,8 @@ struct EmojiPin: View {
     }
 }
 
-/// 원 아래 역삼각형 꼬리
-private struct PinTail: Shape {
+/// 원 아래 역삼각형 꼬리. 도장 핀(`StampPin`)도 같이 쓴다
+struct PinTail: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))

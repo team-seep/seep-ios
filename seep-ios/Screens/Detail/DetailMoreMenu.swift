@@ -3,6 +3,7 @@ import Foundation
 /// 상세 ⋯ 메뉴(액션 시트) 구성 (GH-59 R-9). "수정하기"는 없다 — 수정은 상단 바 "수정" 버튼으로만 (사용자 결정).
 /// 홈에서 연 상세: 캘린더에 추가(날짜 있을 때) · 공유하기 · 삭제하기 · 취소하기 — 사진·편지 지우기는 수정 문서에서 (GH-61 R-9)
 /// 완료 목록에서 연 상세: 완료 취소하기 · 이어서 적기(GH-84) · 사진 지우기(사진 있을 때) · 공유하기 · 취소하기 (GH-61 R-12)
+/// 홈에서 연 미완료 위시는 삭제 앞에 보내주기, 보내준 싶은 어디서 열든 다시 꺼내기 · 완전히 지우기만 (GH-132 R-3, R-7)
 enum DetailMoreMenu {
     enum Item: Equatable {
         /// 이미 추가했으면 "캘린더에 추가됨" — 누르면 기존(GH-28) 확인 알림 흐름
@@ -13,6 +14,12 @@ enum DetailMoreMenu {
         case chainNext
         case delete
         case cancelFinish
+        /// 지우지 않고 보내주기 시트 (GH-132 R-3)
+        case letGo
+        /// 보내준 싶 다시 꺼내기 (GH-132 R-7)
+        case restoreLetGo
+        /// 보내준 싶 완전히 지우기 — 확인 뒤 기존 삭제 (GH-132 R-7)
+        case deleteForever
 
         var title: String {
             switch self {
@@ -28,11 +35,17 @@ enum DetailMoreMenu {
                 return Strings.detailActionSheetDelete
             case .cancelFinish:
                 return Strings.detailActionSheetCancelFinish
+            case .letGo:
+                return Strings.LetGo.Menu.letGo
+            case .restoreLetGo:
+                return Strings.LetGo.Menu.restore
+            case .deleteForever:
+                return Strings.LetGo.Menu.deleteForever
             }
         }
 
         var isDestructive: Bool {
-            return self == .delete
+            return self == .delete || self == .deleteForever
         }
     }
 
@@ -42,10 +55,17 @@ enum DetailMoreMenu {
         let isCalendarVisible: Bool
         let isCalendarAdded: Bool
         let hasPhoto: Bool
+        /// 이룬 위시인지. 이룬 위시는 보내줄 수 없다 (GH-132 R-9)
+        var isFinished = false
+        /// 보내준 싶인지 (GH-132 R-7)
+        var isLetGo = false
     }
 
     /// 취소하기는 액션 시트의 cancel 항목이라 목록에 넣지 않는다
     static func items(context: Context) -> [Item] {
+        if context.isLetGo {
+            return [.restoreLetGo, .deleteForever]
+        }
         var items: [Item] = []
         switch context.mode {
         case .fromHome:
@@ -53,6 +73,9 @@ enum DetailMoreMenu {
                 items.append(.addCalendar(isAdded: context.isCalendarAdded))
             }
             items.append(.share)
+            if !context.isFinished {
+                items.append(.letGo)
+            }
             items.append(.delete)
         case .fromFinish:
             items.append(.cancelFinish)

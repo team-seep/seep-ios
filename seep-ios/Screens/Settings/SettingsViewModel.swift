@@ -9,6 +9,8 @@ extension SettingsViewModel {
         /// 잠금 시트가 닫혔을 때. 인증에 실패·취소했으면 스위치가 원래대로 돌아간다
         case appLockSheetDismissed
         case tapNotification
+        /// "그날의 싶 알림" 스위치 (GH-131 R-8)
+        case setOnThisDayNotification(Bool)
         case tapViewType
         case selectViewType(ViewType)
         /// 화면 모드 (GH-85 R-3)
@@ -36,6 +38,8 @@ extension SettingsViewModel {
         var groups: [SettingsGroup] = []
         var isAppLockEnabled = false
         var notificationStatus: NotificationAuthorization?
+        /// "그날의 싶 알림" (GH-131 R-8)
+        var isOnThisDayNotificationOn = true
         var viewType: ViewType = .list
         var appearance: AppAppearance = .system
         var startCategory: Category?
@@ -68,6 +72,8 @@ extension SettingsViewModel {
         let language: LanguageSwitching
         /// 지금 보여 주는 앱 언어. 처리방침 페이지 언어를 고른다 (GH-145 R-7)
         let appLanguageCode: () -> String
+        /// "그날의 싶 알림"을 바꾸면 기념일 알림을 다시 맞춘다 (GH-131 R-8)
+        let onThisDayNotification: OnThisDayNotificationRefreshing
 
         init(
             preference: Preference = .shared,
@@ -79,7 +85,8 @@ extension SettingsViewModel {
             contactEmail: String? = SettingsLinks.contactEmail,
             pasteboard: PasteboardWriting = SystemPasteboard(),
             language: LanguageSwitching = LanguageSwitcher(),
-            appLanguageCode: @escaping () -> String = { AppLanguage.shared.code }
+            appLanguageCode: @escaping () -> String = { AppLanguage.shared.code },
+            onThisDayNotification: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared
         ) {
             self.preference = preference
             self.authenticationManager = authenticationManager
@@ -91,6 +98,7 @@ extension SettingsViewModel {
             self.pasteboard = pasteboard
             self.language = language
             self.appLanguageCode = appLanguageCode
+            self.onThisDayNotification = onThisDayNotification
         }
     }
 }
@@ -128,6 +136,14 @@ final class SettingsViewModel {
             if let url = SettingsLinks.appSettingsURL {
                 route = .openURL(url)
             }
+
+        case .setOnThisDayNotification(let isOn):
+            guard isOn != dependency.preference.isOnThisDayNotificationOn else { return }
+            sendClickLog(objectId: .onThisDayNotificationSetting, extraParameters: [.isOn: isOn])
+            dependency.preference.isOnThisDayNotificationOn = isOn
+            // 끄면 예약해 둔 기념일 알림을 모두 지우고, 켜면 다가오는 기념일을 다시 넣는다
+            dependency.onThisDayNotification.requestRefresh()
+            reloadLocalState()
 
         case .tapViewType:
             sendClickLog(objectId: .viewTypeSetting)
@@ -213,6 +229,7 @@ final class SettingsViewModel {
 
     private func reloadLocalState() {
         state.isAppLockEnabled = dependency.preference.isAppLockEnabled
+        state.isOnThisDayNotificationOn = dependency.preference.isOnThisDayNotificationOn
         state.viewType = dependency.preference.viewType
         state.appearance = dependency.preference.appearance
         state.startCategory = dependency.preference.startCategory
@@ -237,6 +254,7 @@ final class SettingsViewModel {
             biometry: dependency.authenticationManager.biometry(),
             isAppLockEnabled: state.isAppLockEnabled,
             notificationStatus: state.notificationStatus,
+            isOnThisDayNotificationOn: state.isOnThisDayNotificationOn,
             viewType: state.viewType,
             appearance: state.appearance,
             startCategory: state.startCategory,

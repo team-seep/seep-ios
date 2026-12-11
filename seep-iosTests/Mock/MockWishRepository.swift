@@ -84,6 +84,8 @@ final class MockWishRepository: WishRepository {
 
     func deleteWish(id: String) {
         deleteWishCalledIds.append(id)
+        // 보내준 싶을 완전히 지우면 보내준 목록에서도 빠진다 (GH-132)
+        fetchLetGoWishesResult.removeAll { $0.id == id }
     }
 
     func toggleStep(wishId: String, stepId: String) -> Result<[WishStep], RepositoryError> {
@@ -144,6 +146,21 @@ final class MockWishRepository: WishRepository {
 
     func fetchAllFinishedWishes() -> [Wish] {
         return fetchAllFinishedWishesResult
+    }
+
+    var updatePlaceRegionsResult: Result<Void, RepositoryError> = .success(())
+    private(set) var updatePlaceRegionsCalls: [[PlaceRegionUpdate]] = []
+
+    /// 성공하면 `fetchAllFinishedWishesResult`의 같은 위시 지역도 바꾼다 (GH-170)
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError> {
+        updatePlaceRegionsCalls.append(updates)
+        guard case .success = updatePlaceRegionsResult else { return updatePlaceRegionsResult }
+        for index in fetchAllFinishedWishesResult.indices {
+            if let update = updates.first(where: { $0.wishId == fetchAllFinishedWishesResult[index].id }) {
+                fetchAllFinishedWishesResult[index].place?.region = update.region
+            }
+        }
+        return updatePlaceRegionsResult
     }
 
     /// 실제 구현처럼 [from, to) 안에 만든 위시만 먼저 담은 순으로 돌려준다. `addWish`가 성공하면 여기에도 더한다 (GH-166)
@@ -339,6 +356,52 @@ final class MockWishRepository: WishRepository {
             createdWishes.removeAll { ids.contains($0.id) }
         }
         return deleteWishesResult
+    }
+
+    // MARK: 보내주기 (GH-132)
+
+    /// nil 이면 `fetchWishResult`의 같은 위시(없으면 새 위시)에 보낸 기록을 넣어 돌려주고, 이후 `fetchWish`·`fetchLetGoWishes`에도 반영한다
+    var letGoWishResult: Result<Wish, RepositoryError>?
+    private(set) var letGoWishCalls: [(wishId: String, reason: LetGoReason?, note: String)] = []
+    var letGoNow = Date()
+    /// nil 이면 `fetchWishResult`의 같은 위시에서 보낸 기록을 비우고 점검 시각을 `letGoNow`로 바꿔 돌려준다
+    var restoreLetGoWishResult: Result<Wish, RepositoryError>?
+    private(set) var restoreLetGoWishCalledIds: [String] = []
+    var fetchLetGoWishesResult: [Wish] = []
+
+    func letGoWish(wishId: String, reason: LetGoReason?, note: String) -> Result<Wish, RepositoryError> {
+        letGoWishCalls.append((wishId, reason, note))
+        if let letGoWishResult { return letGoWishResult }
+        var wish = fetchWishResult.first { $0.id == wishId } ?? Wish(id: wishId)
+        wish.letGo = WishLetGo(at: letGoNow, reason: reason, note: note)
+        wish.pinnedAt = nil
+        replaceStored(wish)
+        fetchLetGoWishesResult.removeAll { $0.id == wishId }
+        fetchLetGoWishesResult.insert(wish, at: 0)
+        return .success(wish)
+    }
+
+    func restoreLetGoWish(wishId: String) -> Result<Wish, RepositoryError> {
+        restoreLetGoWishCalledIds.append(wishId)
+        if let restoreLetGoWishResult { return restoreLetGoWishResult }
+        var wish = fetchWishResult.first { $0.id == wishId } ?? Wish(id: wishId)
+        wish.letGo = nil
+        wish.lastCheckedAt = letGoNow
+        replaceStored(wish)
+        fetchLetGoWishesResult.removeAll { $0.id == wishId }
+        return .success(wish)
+    }
+
+    func fetchLetGoWishes() -> [Wish] {
+        fetchLetGoWishesResult
+    }
+
+    private func replaceStored(_ wish: Wish) {
+        if let index = fetchWishResult.firstIndex(where: { $0.id == wish.id }) {
+            fetchWishResult[index] = wish
+        } else {
+            fetchWishResult.append(wish)
+        }
     }
 
     // MARK: eraseAllLocalWishes (GH-93)

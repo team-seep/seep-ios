@@ -1,8 +1,9 @@
+// swiftlint:disable file_length - 위시 저장소 프로토콜과 GRDB 구현(R3 DB 접근 지점)을 한 파일에 둔다. 조회·쓰기 메서드가 기능마다 하나씩 늘어난다
 import Foundation
 
 import GRDB
 
-protocol WishRepository {
+protocol WishRepository: WishLetGoRepository {
     func fetchWishes(category: Category, sort: HomeSortOrder, isOnlyFinished: Bool) -> [Wish]
     
     func fetchNotFinishCount(category: Category) -> Int
@@ -80,6 +81,9 @@ protocol WishRepository {
     
     /// 장소를 저장(nil 이면 지우기)하고, 장소가 반영된 위시를 돌려준다 (GH-31 R-4).
     func updatePlace(wishId: String, place: WishPlace?) -> Result<Wish, RepositoryError>
+
+    /// 역지오코딩으로 알아낸 지역 이름을 저장한다 (GH-170 R-6). 그사이 지워졌거나 장소가 빠지거나 바뀐 위시는 건너뛴다
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError>
 
     /// 기한을 바꾸고 반영된 위시를 돌려준다. 상세의 "다음 기간으로 미루기"·"기한 없애기" (GH-118 R-6, R-7).
     /// 기한을 없애면(`endDate` nil) 알림도 같이 지운다 — 알림은 날짜가 있어야 한다(작성 문서와 같은 규칙)
@@ -162,7 +166,7 @@ final class WishRepositoryImpl: WishRepository {
     }
 
     func fetchWishes(category: Category, sort: HomeSortOrder, isOnlyFinished: Bool) -> [Wish] {
-        var request = WishRecordStore.aliveWishes().filter(WishRecord.Columns.category == category.rawValue)
+        var request = WishRecordStore.activeWishes().filter(WishRecord.Columns.category == category.rawValue)
         if isOnlyFinished {
             request = request.filter(WishRecord.Columns.isSuccess == true)
         }
@@ -170,7 +174,7 @@ final class WishRepositoryImpl: WishRepository {
     }
 
     func fetchNotFinishCount(category: Category) -> Int {
-        let request = WishRecordStore.aliveWishes()
+        let request = WishRecordStore.activeWishes()
             .filter(WishRecord.Columns.category == category.rawValue && WishRecord.Columns.isSuccess == false)
         return read { try request.fetchCount($0) } ?? 0
     }
@@ -290,7 +294,7 @@ final class WishRepositoryImpl: WishRepository {
     func searchWishes(keyword: String) -> [Wish] {
         guard let keyword = WishSearchMatcher.normalize(keyword) else { return [] }
         // 해시태그 표시 이름(예: trip → 여행)까지 봐야 해서 SQL 대신 도메인 모델에서 거른다
-        return (read { try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) } ?? [])
+        return (read { try WishRecordStore.fetchWishes(WishRecordStore.activeWishes(), in: $0) } ?? [])
             .filter { WishSearchMatcher.matches(wish: $0, keyword: keyword) }
     }
 
@@ -306,7 +310,7 @@ final class WishRepositoryImpl: WishRepository {
     func fetchCompanionWishes(personId: String, name: String?) -> [Wish] {
         read { db in
             let ids = try WishRecordStore.wishIds(personId: personId, name: name, in: db)
-            return try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes().filter(ids.contains(WishRecord.Columns.id)), in: db)
+            return try WishRecordStore.fetchWishes(WishRecordStore.activeWishes().filter(ids.contains(WishRecord.Columns.id)), in: db)
         } ?? []
     }
 
@@ -318,14 +322,14 @@ final class WishRepositoryImpl: WishRepository {
     }
 
     func fetchWishesCreated(from: Date, to: Date) -> [Wish] {
-        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) } ?? []
+        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.activeWishes(), in: $0) } ?? []
         return wishes
             .filter { $0.createdAt >= from && $0.createdAt < to }
             .sorted { $0.createdAt < $1.createdAt }
     }
 
     func fetchChallengeWishes(challengeId: String, from: Date, to: Date) -> [Wish] {
-        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: $0) } ?? []
+        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.activeWishes(), in: $0) } ?? []
         return wishes
             .compactMap { wish in wish.challengeJoinedAt(challengeId: challengeId, from: from, to: to).map { (wish, $0) } }
             // 같은 때 가져온 위시끼리는 만든 순으로 가른다(정렬이 안정적이지 않아 순서가 흔들리지 않게)
@@ -347,7 +351,7 @@ final class WishRepositoryImpl: WishRepository {
     }
 
     func fetchAllFinishedWishes() -> [Wish] {
-        let request = WishRecordStore.aliveWishes().filter(WishRecord.Columns.isSuccess == true)
+        let request = WishRecordStore.activeWishes().filter(WishRecord.Columns.isSuccess == true)
         return read { try WishRecordStore.fetchWishes(request, in: $0) } ?? []
     }
 
@@ -389,8 +393,23 @@ final class WishRepositoryImpl: WishRepository {
             record.placeAddress = place?.address ?? ""
             record.latitude = place?.latitude ?? 0
             record.longitude = place?.longitude ?? 0
+            // 장소를 바꾸면 새 장소의 지역, 지우면 빈 값 (GH-170 R-2)
+            record.placeRegion = place?.region ?? ""
             // 장소를 지우면 근처 알림도 끈다 (GH-126 R-7)
             if place == nil { record.nearbyAlertOn = false }
+        }
+    }
+
+    func updatePlaceRegions(_ updates: [PlaceRegionUpdate]) -> Result<Void, RepositoryError> {
+        return write { db, now in
+            for update in updates {
+                // 역지오코딩을 기다리는 사이 지워졌거나, 장소가 빠지거나 다른 곳으로 바뀌었거나, 지역이 생겼으면(새 장소·다른 기기) 건너뛴다
+                guard let record = try WishRecordStore.aliveWishes().filter(WishRecord.Columns.id == update.wishId).fetchOne(db),
+                      !record.placeName.isEmpty, record.placeRegion.isEmpty,
+                      record.latitude == update.latitude, record.longitude == update.longitude else { continue }
+                // updatedAt 이 바뀌어 wish 아웃박스 트리거가 로그인 사용자의 Firestore 위시 문서에도 올린다 (TC-11)
+                try WishRecordStore.updateWish(id: update.wishId, now: now, in: db) { $0.placeRegion = update.region }
+            }
         }
     }
 
@@ -416,7 +435,7 @@ final class WishRepositoryImpl: WishRepository {
     }
 
     func fetchNearbyAlertWishes() -> [Wish] {
-        let request = WishRecordStore.aliveWishes()
+        let request = WishRecordStore.activeWishes()
             .filter(WishRecord.Columns.nearbyAlertOn == true && WishRecord.Columns.isSuccess == false)
         return read { try WishRecordStore.fetchWishes(request, in: $0) } ?? []
     }
@@ -451,6 +470,7 @@ final class WishRepositoryImpl: WishRepository {
             record.nearbyAlertOn = false
             // 이룬 날 사진도 그 완료의 기록이라 같이 지운다 (GH-153 R-9)
             record.finishPhotoFileName = ""
+            record.clearLetGo() // 동기화로 겹쳐 남은 보낸 기록. 안 비우면 홈 대신 보내준 싶으로 간다 (GH-132 R-9)
         }
     }
 
@@ -481,7 +501,7 @@ final class WishRepositoryImpl: WishRepository {
         return write { db, now in
             var wish = wish
             // 새 위시는 정렬과 상관없이 그 카테고리의 맨 위 순서 값을 받는다 (GH-73 R-8)
-            wish.manualOrder = try Self.topManualOrder(category: wish.category.rawValue, in: db)
+            wish.manualOrder = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
             try WishRecordStore.insert(wish, now: now, in: db)
             return try Self.fetchExisting(id: wish.id, in: db)
         }
@@ -490,7 +510,7 @@ final class WishRepositoryImpl: WishRepository {
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
         let checkedAt = now()
         return write { db, now in
-            let newCategoryTop = try Self.topManualOrder(category: wish.category.rawValue, in: db)
+            let newCategoryTop = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
             try WishRecordStore.updateWish(id: wish.id, now: now, in: db) { record in
                 // 카테고리를 바꾸면 새 카테고리의 맨 위로 간다 (GH-73 R-8)
                 if record.category != wish.category.rawValue {
@@ -530,12 +550,13 @@ final class WishRepositoryImpl: WishRepository {
 
     // MARK: - Private
 
-    private func read<T>(_ block: (Database) throws -> T) -> T? {
+    // 읽기·쓰기 틀은 보내주기 확장(`WishRepositoryImpl+LetGo.swift`, GH-132)도 같이 쓴다
+    func read<T>(_ block: (Database) throws -> T) -> T? {
         guard let database else { return nil }
         return try? database.writer.read(block)
     }
 
-    private func write<T>(_ block: (Database, Date) throws -> T) -> Result<T, RepositoryError> {
+    func write<T>(_ block: (Database, Date) throws -> T) -> Result<T, RepositoryError> {
         guard let database else { return .failure(.noDatabase) }
         let now = now()
         do {
@@ -552,20 +573,11 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
-    private static func fetchExisting(id: String, in db: Database) throws -> Wish {
+    static func fetchExisting(id: String, in db: Database) throws -> Wish {
         guard let wish = try WishRecordStore.fetchWish(id: id, in: db) else {
             throw WishRecordStore.StoreError.targetNotFound
         }
         return wish
-    }
-
-    /// 카테고리에서 가장 위(가장 작은 값)보다 1 작은 값
-    private static func topManualOrder(category: String, in db: Database) throws -> Double {
-        let minimum = try WishRecordStore.aliveWishes()
-            .filter(WishRecord.Columns.category == category)
-            .select(min(WishRecord.Columns.manualOrder), as: Double?.self)
-            .fetchOne(db) ?? nil
-        return (minimum ?? 1) - 1
     }
 
     /// 앞뒤 값 사이의 새 값. 사이가 너무 좁거나 순서가 꼬였으면 nil (다시 매겨야 한다)

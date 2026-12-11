@@ -80,7 +80,7 @@ final class PlaceMapFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertEqual(sut.state.selectedWish?.id, "2")
-        XCTAssertEqual(sut.route, .wishDetail(id: "2"))
+        XCTAssertEqual(sut.route, .wishDetail(id: "2", isFinished: false))
     }
 
     func test_GH31_TC5_빈곳을눌러선택이풀리면_카드가사라진다() {
@@ -186,7 +186,7 @@ final class PlaceMapFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertEqual(sut.state.selectedWishId, "c")
-        XCTAssertEqual(sut.route, .wishDetail(id: "c"))
+        XCTAssertEqual(sut.route, .wishDetail(id: "c", isFinished: false))
         XCTAssertEqual(clickEvents(objectId: .placeMapWish).count, 1)
     }
 

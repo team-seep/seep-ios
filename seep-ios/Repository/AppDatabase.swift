@@ -373,6 +373,26 @@ final class AppDatabase {
             }
         }
 
+        // 지우지 않고 보내준 싶 (GH-132 R-1). 기존 위시는 모두 보내지 않은 상태다(TC-9).
+        // 기본값 있는 컬럼이라 구버전 기기가 위시 문서를 고쳐 올려도 이 필드는 남는다 (설계 §6.4)
+        migrator.registerMigration("v20") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "letGoAt", .double)
+                table.add(column: "letGoReason", .text).notNull().defaults(to: "")
+                table.add(column: "letGoNote", .text).notNull().defaults(to: "")
+            }
+        }
+
+        // GH-170: 도장첩 지역 이름. 기존 위시는 모두 빈 값('') — 도장첩을 열 때 좌표로 역지오코딩해 채운다(R-6).
+        // 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거(v7)가
+        // 새 컬럼도 Firestore 위시 문서(`wishes/{id}.placeRegion`)에 그대로 실어 나른다. firestore.rules 는 필드를 검사하지 않아 바꿀 것이 없다
+        // v20 은 GH-132(보내주기)가 쓴다 — 개발 빌드·develop 머지 순서가 #187 → #188 이라 이 마이그레이션은 v21
+        migrator.registerMigration("v21") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "placeRegion", .text).notNull().defaults(to: "")
+            }
+        }
+
         return migrator
     }
 

@@ -18,7 +18,7 @@ AI가 코드를 많이 쓰는 환경에서 사람은 diff 전체가 아니라 **
 
 | # | 규칙 | 강제 수단 | 베이스라인 |
 |---|---|---|---|
-| R1 | 화면은 SwiftUI View + `@Observable` ViewModel. UIKit·UIKit 래퍼 금지(`AppDelegate`·`SystemPasteboard` 제외) | 린트 `no_uikit` | 0건 |
+| R1 | 화면은 SwiftUI View + `@Observable` ViewModel. UIKit·UIKit 래퍼 금지(`AppDelegate`·`SystemPasteboard`·공유 확장 진입점 `ShareViewController` 제외) | 린트 `no_uikit` | 0건 |
 | R2 | ViewModel은 UI를 모르고(UIKit·SwiftUI import 금지), 의존은 주입받는다 | 린트 `viewmodel_no_uikit_import`, `viewmodel_no_swiftui_import`, `viewmodel_no_uiapplication` | 0건 |
 | R3 | DB 읽기/쓰기는 Repository에서만 | 린트 `db_only_in_repository` | 0건 |
 | R4 | 레코드를 바꾸면 마이그레이션을 추가하고 동기화 대비 규칙(UUID PK·`updatedAt`·`deletedAt`·UNIQUE 금지)을 지킨다 | 스크립트 `check-db-schema.sh` + 라벨 `schema-change` | 0건 |
@@ -30,7 +30,7 @@ AI가 코드를 많이 쓰는 환경에서 사람은 diff 전체가 아니라 **
 | R10 | 프로젝트 구성(파일·타깃·설정·스킴)은 `project.yml`로만 바꾼다. `project.pbxproj`를 직접 고치지 않는다 | 스크립트 `xcodegen.sh --check`(CI 드리프트) | — |
 | R11 | Firebase 서버 접근(Firestore·Auth·Storage)은 `Repository/Sync/`·`Services/Account/`에서만 | 린트 `firebase_only_in_sync` | 0건 |
 
-린트 대상은 `seep-ios/`, `seep-iosTests/`, `widget/`(R1·R7·R8·`snapkit`·`then`만). `seep-ios/Generated/`(SwiftGen 산출물)는 제외.
+린트 대상은 `seep-ios/`, `seep-iosTests/`, `share-extension/`, `widget/`(R1·R7·R8·`snapkit`·`then`만). `seep-ios/Generated/`(SwiftGen 산출물)는 제외.
 
 ---
 
@@ -67,7 +67,7 @@ import ReactorKit                                   // ❌
 
 **강제 수단** — SwiftLint `no_uikit`.
 
-**예외** — `AppDelegate.swift`는 `@UIApplicationDelegateAdaptor`로 Firebase·DB·알림 델리게이트를 맡는 UI 아닌 코드라 제외. `AppShell/SystemPasteboard.swift`는 iOS SwiftUI에 클립보드 쓰기 API가 없어 `UIPasteboard`를 `PasteboardWriting` 프로토콜 뒤에 감싼 파일이라 제외(GH-77). ViewModel은 프로토콜만 `Dependency`로 받는다. 테스트 타깃(`seep-iosTests/`)은 색 값 비교 등에 UIKit을 쓸 수 있다.
+**예외** — `AppDelegate.swift`는 `@UIApplicationDelegateAdaptor`로 Firebase·DB·알림 델리게이트를 맡는 UI 아닌 코드라 제외. `AppShell/SystemPasteboard.swift`는 iOS SwiftUI에 클립보드 쓰기 API가 없어 `UIPasteboard`를 `PasteboardWriting` 프로토콜 뒤에 감싼 파일이라 제외(GH-77). `share-extension/ShareViewController.swift`는 시스템이 공유 확장의 첫 화면으로 `UIViewController`를 요구해 `UIHostingController`로 `ShareWishView`를 띄우는 진입 파일 하나라 제외(GH-130 R-9). 화면 로직은 `ShareWishViewModel`에 둔다. ViewModel은 프로토콜만 `Dependency`로 받는다. 테스트 타깃(`seep-iosTests/`)은 색 값 비교 등에 UIKit을 쓸 수 있다.
 
 ---
 

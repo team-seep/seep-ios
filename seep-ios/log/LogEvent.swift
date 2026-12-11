@@ -155,6 +155,12 @@ enum LogObjectId: String {
     case sleepingWishCard = "sleeping_wish_card"
     case keepSleepingWish = "keep_sleeping_wish"
     case releaseSleepingWish = "release_sleeping_wish"
+    /// 보내주기 시트 "보내주기" (+reason: 칩 키 또는 none, has_note) (GH-132)
+    case letGoWish = "let_go_wish"
+    /// 보내준 싶 다시 꺼내기 — 메뉴·길게 누르기·토스트 "되돌리기" (GH-132)
+    case restoreLetGoWish = "restore_let_go_wish"
+    /// 이룬 싶 탭 [이룬 싶 | 보내준 싶] 전환에서 "보내준 싶" (GH-132)
+    case letGoList = "let_go_list"
     case addPlace = "add_place"
     /// 상세 장소 섹션 "근처에 가면 알려줘요" 토글 (+enabled: 켜려는 값) (GH-126)
     case nearbyAlert = "nearby_alert"
@@ -199,6 +205,13 @@ enum LogObjectId: String {
     /// 이룬 싶 탭 "기대보다 좋았어요" 요약 카드 노출 · "모아 보기" (GH-139)
     case expectationSummary = "expectation_summary"
     case expectationBetterFilter = "expectation_better_filter"
+    /// 이룬 싶 탭 "1년 전 오늘 이룬 싶" 카드 노출(+count) · 줄(+years_ago) (GH-131)
+    case onThisDayCard = "on_this_day_card"
+    case onThisDayWish = "on_this_day_wish"
+    /// 설정 "그날의 싶 알림" 스위치 (+is_on) (GH-131 R-8)
+    case onThisDayNotificationSetting = "on_this_day_notification_setting"
+    /// "n년 전 오늘" 알림을 눌러 상세가 열림 (GH-131)
+    case onThisDayNotification = "on_this_day_notification"
     case notificationSetting = "notification_setting"
     case viewTypeSetting = "view_type_setting"
     /// 설정 "화면 모드"에서 고름 (+type) (GH-85)
@@ -332,8 +345,22 @@ enum LogObjectId: String {
     case removeChallengeWishes = "remove_challenge_wishes"
     /// 편집 모드 "삭제" 확인 (+count) (GH-178 R-14)
     case deleteChallengeWishes = "delete_challenge_wishes"
+    /// 이룬 싶 탭 '다녀온 곳' 카드 → 도장첩 (GH-170)
+    case visitedStamps = "visited_stamps"
+    /// 도장첩 도장 → 위시 상세 (GH-170)
+    case visitedStamp = "visited_stamp"
+    /// 도장첩 '지도로 보기' (GH-170)
+    case visitedMap = "visited_map"
+    /// 장소 지도 필터 '가고 싶은 곳'·'다녀온 곳' (+type=want/visited) (GH-170 R-8)
+    case placeMapFilter = "place_map_filter"
     /// "기존 위시에서 가져오기" (GH-178 R-15)
     case importChallengeWishes = "import_challenge_wishes"
     /// 가져오기 화면 "담기" (+count) (GH-178 R-15)
     case confirmImportChallengeWishes = "confirm_import_challenge_wishes"
+    /// 공유 확장 시트가 뜸 (+content_type) (GH-130)
+    case shareSheet = "share_sheet"
+    /// 공유 확장 "담기" 저장 성공 (+category) (GH-130)
+    case shareSave = "share_save"
+    /// 공유 확장 "취소" (GH-130)
+    case shareCancel = "share_cancel"
 }

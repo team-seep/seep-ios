@@ -16,6 +16,17 @@ enum WishRecordStore {
         WishRecord.filter(WishRecord.Columns.deletedAt == nil)
     }
 
+    /// 살아 있고 보내지 않은 위시 — 싶 탭·검색·위젯·알림이 보는 위시 (GH-132 R-2).
+    /// 완료와 보내주기가 겹치면 완료가 이기므로(`Wish.isLetGo`) 이룬 위시는 남긴다
+    static func activeWishes() -> QueryInterfaceRequest<WishRecord> {
+        aliveWishes().filter(WishRecord.Columns.letGoAt == nil || WishRecord.Columns.isSuccess == true)
+    }
+
+    /// 살아 있는 보내준 위시 (`Wish.isLetGo`와 같은 조건)
+    static func letGoWishes() -> QueryInterfaceRequest<WishRecord> {
+        aliveWishes().filter(WishRecord.Columns.letGoAt != nil && WishRecord.Columns.isSuccess == false)
+    }
+
     static func fetchWishes(_ request: QueryInterfaceRequest<WishRecord>, in db: Database) throws -> [Wish] {
         let records = try request.fetchAll(db)
         guard !records.isEmpty else { return [] }
@@ -97,6 +108,16 @@ enum WishRecordStore {
         for (order, companion) in try resolvedCompanions(wish.companions, in: db).enumerated() {
             try WishCompanionRecord(companion: companion, wishId: wish.id, order: order, now: now).insert(db)
         }
+    }
+
+    /// 카테고리에서 가장 위(가장 작은 값)보다 1 작은 "내가 정한 순서" 값. 새 위시는 이 값을 받는다 (GH-73 R-8).
+    /// 앱 작성과 공유 확장(GH-130)이 같은 규칙을 쓰도록 여기 둔다
+    static func topManualOrder(category: String, in db: Database) throws -> Double {
+        let minimum = try aliveWishes()
+            .filter(WishRecord.Columns.category == category)
+            .select(min(WishRecord.Columns.manualOrder), as: Double?.self)
+            .fetchOne(db) ?? nil
+        return (minimum ?? 1) - 1
     }
 
     /// 살아 있는 위시 한 줄을 바꾸고 `updatedAt`을 갱신한다. 없으면(지웠으면) `targetNotFound`

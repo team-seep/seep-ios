@@ -185,6 +185,8 @@ struct LegacyRealmImporter {
                 placeAddress: dto.placeAddress,
                 latitude: dto.latitude,
                 longitude: dto.longitude,
+                // Realm 시절에는 지역 이름이 없었다. 도장첩을 열 때 채운다 (GH-170 R-6)
+                placeRegion: "",
                 photoFileName: dto.photoFileName,
                 // Realm 시절에는 편지가 없었다 (GH-61)
                 futureLetter: "",
@@ -208,6 +210,10 @@ struct LegacyRealmImporter {
                 challengeId: "",
                 challengeState: "",
                 challengeChangedAt: nil,
+                // Realm 시절에는 보내주기가 없었다 (GH-132)
+                letGoAt: nil,
+                letGoReason: "",
+                letGoNote: "",
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

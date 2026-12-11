@@ -83,4 +83,6 @@ struct SleepingWishCard: Equatable {
 struct HomeToast: Equatable {
     let id: Int
     let message: String
+    /// 있으면 "되돌리기" 버튼을 붙이고, 누르면 이 위시를 다시 꺼낸다 (GH-132 R-8)
+    var undoLetGoWishId: String?
 }

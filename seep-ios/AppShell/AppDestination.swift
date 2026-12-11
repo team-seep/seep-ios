@@ -16,8 +16,11 @@ enum AppDestination: Hashable {
     case search(finishedOnly: Bool)
     case badgeCollection
     case yearReviewList(year: Int)
-    /// 가고 싶은 곳 지도. `focusWishId`가 있으면 그 핀을 골라 카메라를 옮긴 채 연다 (GH-134 R-6)
-    case placeMap(focusWishId: String? = nil)
+    /// 장소 지도. `focusWishId`가 있으면 그 핀을 골라 카메라를 옮긴 채 연다 (GH-134 R-6).
+    /// `filter`는 처음 고를 필터 — 도장첩 '지도로 보기'만 `.visited`로 연다 (GH-170 R-10, R-12)
+    case placeMap(focusWishId: String? = nil, filter: PlaceMapFilter = .want)
+    /// 다녀온 곳 도장첩 (GH-170 R-4)
+    case visitedStamps
     case widgetGuide
     case controlGuide
     case license

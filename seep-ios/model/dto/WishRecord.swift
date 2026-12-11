@@ -37,6 +37,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var placeAddress: String
     var latitude: Double
     var longitude: Double
+    /// 도장첩에서 묶는 지역 이름(시·도 짧은 이름 또는 나라 이름). 비어 있으면 아직 모름 (GH-170 R-2, 마이그레이션 v21)
+    var placeRegion: String
     /// 붙인 사진 파일 이름(`Application Support/WishPhotos/` 안). 비어 있으면 사진 없음 (GH-36)
     var photoFileName: String
     /// "미래의 나에게" 편지. 비어 있으면 편지 없음 (GH-61, 마이그레이션 v2)
@@ -66,6 +68,12 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var challengeState: String
     /// 넣거나 뺀 시각
     var challengeChangedAt: Date?
+    /// 지우지 않고 보내준 시각. nil 이면 보내지 않음. 완료(`isSuccess`)와 겹치면 완료가 이긴다 (GH-132 R-1, 마이그레이션 v20)
+    var letGoAt: Date?
+    /// 보낸 이유 칩 `LetGoReason` rawValue. 비어 있으면 칩 없음 — 문구는 화면이 앱 언어로 바꾼다 (R-5)
+    var letGoReason: String
+    /// 보낼 때 남긴 한 줄(최대 50자). 비어 있으면 없음
+    var letGoNote: String
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -78,6 +86,7 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
         static let manualOrder = Column(CodingKeys.manualOrder)
         static let previousWishId = Column(CodingKeys.previousWishId)
         static let nearbyAlertOn = Column(CodingKeys.nearbyAlertOn)
+        static let letGoAt = Column(CodingKeys.letGoAt)
         static let deletedAt = Column(CodingKeys.deletedAt)
     }
 }
@@ -218,6 +227,13 @@ struct WishNotificationRecord: Codable, Equatable, FetchableRecord, PersistableR
 }
 
 extension WishRecord {
+    /// 보낸 기록(시각·이유·한 줄)을 비운다. 다시 꺼내기·완료 취소가 쓴다 (GH-132)
+    mutating func clearLetGo() {
+        letGoAt = nil
+        letGoReason = ""
+        letGoNote = ""
+    }
+
     init(wish: Wish, updatedAt: Date) {
         self.id = wish.id
         self.category = wish.category.rawValue
@@ -239,6 +255,7 @@ extension WishRecord {
         self.placeAddress = wish.place?.address ?? ""
         self.latitude = wish.place?.latitude ?? 0
         self.longitude = wish.place?.longitude ?? 0
+        self.placeRegion = wish.place?.region ?? ""
         self.photoFileName = wish.photoFileName
         self.futureLetter = wish.futureLetter
         self.futureLetterSealedAt = wish.futureLetterSealedAt
@@ -254,6 +271,9 @@ extension WishRecord {
         self.challengeId = wish.challengeMembership?.challengeId ?? ""
         self.challengeState = wish.challengeMembership?.state.rawValue ?? ""
         self.challengeChangedAt = wish.challengeMembership?.changedAt
+        self.letGoAt = wish.letGo?.at
+        self.letGoReason = wish.letGo?.reason?.rawValue ?? ""
+        self.letGoNote = wish.letGo?.note ?? ""
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -427,7 +447,8 @@ extension Wish {
                 name: record.placeName,
                 address: record.placeAddress,
                 latitude: record.latitude,
-                longitude: record.longitude
+                longitude: record.longitude,
+                region: record.placeRegion
             ),
             photoFileName: record.photoFileName,
             futureLetter: record.futureLetter,
@@ -443,6 +464,7 @@ extension Wish {
                 storedState: record.challengeState,
                 changedAt: record.challengeChangedAt
             ),
+            letGo: WishLetGo(at: record.letGoAt, storedReason: record.letGoReason, note: record.letGoNote),
             createdAt: record.createdAt
         )
     }

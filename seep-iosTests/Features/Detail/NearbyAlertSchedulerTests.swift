@@ -162,7 +162,7 @@ final class NearbyAlertSchedulerTests: ViewModelTestCase {
     func test_GH126_TC6_위시알림을취소하면_근처알림예약도지운다() {
         // Given: 앱의 D-day 알림 관리자. 완료·삭제는 모든 경로가 이 메서드를 부른다
         let scheduler = MockNearbyAlertScheduler()
-        let notificationManager = NotificationManager(nearbyAlertScheduler: scheduler)
+        let notificationManager = NotificationManager(nearbyAlertScheduler: scheduler, onThisDay: MockOnThisDayNotificationRefreshing())
 
         // When
         notificationManager.cancelNotifications(wish: onWish("wish-1"))
@@ -201,7 +201,7 @@ final class NearbyAlertSchedulerTests: ViewModelTestCase {
         // Given
         let scheduler = MockNearbyAlertScheduler()
         scheduler.cancelCountResult = 7
-        let notificationManager = NotificationManager(nearbyAlertScheduler: scheduler)
+        let notificationManager = NotificationManager(nearbyAlertScheduler: scheduler, onThisDay: MockOnThisDayNotificationRefreshing())
 
         // When
         notificationManager.reserveNotifications(wish: onWish("wish-1"))
@@ -228,7 +228,7 @@ final class NearbyAlertSchedulerTests: ViewModelTestCase {
     func test_GH126_TC6_켜지않은위시를예약하면_근처알림은걸지않는다() {
         // Given
         let scheduler = MockNearbyAlertScheduler()
-        let notificationManager = NotificationManager(nearbyAlertScheduler: scheduler)
+        let notificationManager = NotificationManager(nearbyAlertScheduler: scheduler, onThisDay: MockOnThisDayNotificationRefreshing())
         var wish = onWish("wish-1")
         wish.nearbyAlertOn = false
 
