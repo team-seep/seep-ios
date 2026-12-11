@@ -63,7 +63,14 @@ final class CaptureBatchViewModel {
             guard !state.isSaving else { return }
             route = .close
         case .routeHandled:
+            // 닫기·저장은 띄운 쪽(적기 문서)에 알린다. View는 send만 한다 (R9)
+            let handled = route
             route = nil
+            switch handled {
+            case .close: onFinish?([])
+            case .saved(let wishes): onFinish?(wishes)
+            default: break
+            }
         }
     }
 
@@ -86,8 +93,11 @@ final class CaptureBatchViewModel {
             .lazy
             .map { String($0.prefix(Self.titleMaxLength)).trimmingCharacters(in: .whitespaces) }
             .first { !$0.isEmpty }
+        let isSaving = state.isSaving
         updateRow(rowId) { row in
             row.isRecognizing = false
+            // 저장을 시작했으면 줄은 그때 모습으로 담는다 — 늦게 온 결과로 켜지거나 바뀌지 않게
+            guard !isSaving else { return }
             row.amount = suggestion.amount
             row.hasRecognizedTitle = title != nil
             // 그사이 사용자가 고친 제목은 덮지 않는다

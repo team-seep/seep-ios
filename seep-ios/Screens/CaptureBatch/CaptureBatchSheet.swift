@@ -129,10 +129,8 @@ struct CaptureBatchSheet: View {
             toastCenter?.show(message)
         case .confirmDiscard:
             isDiscardDialogPresented = true
-        case .close:
-            viewModel.onFinish?([])
-        case .saved(let wishes):
-            viewModel.onFinish?(wishes)
+        case .close, .saved:
+            break // routeHandled에서 적기 문서에 알린다
         }
         viewModel.send(.routeHandled)
     }

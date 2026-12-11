@@ -63,6 +63,18 @@ final class WishFormCaptureBatchFeatureTests: WishFormFeatureTestCase {
         XCTAssertFalse(makeForm(companions: [WishCompanion(personId: "p", name: "민지")]).isCaptureBatchEntryVisible)
     }
 
+    func test_GH183_TC1_제목에공백만있으면_진입줄이그대로있다() {
+        let form = makeForm()
+        form.send(.inputTitle(" "))
+        XCTAssertTrue(form.isCaptureBatchEntryVisible)
+    }
+
+    func test_GH183_TC1_이모지를골랐으면_진입줄을숨긴다() {
+        let form = makeForm()
+        form.send(.selectEmoji("🎸"))
+        XCTAssertFalse(form.isCaptureBatchEntryVisible)
+    }
+
     func test_GH183_TC1_제목이비어도메모를적었으면_진입줄을숨긴다() {
         // Given
         let form = makeForm()
@@ -160,8 +172,9 @@ final class WishFormCaptureBatchFeatureTests: WishFormFeatureTestCase {
         form.send(.pickCaptureBatchPhotos(images))
         let sheet = try XCTUnwrap(captureBatchSheet(form))
 
-        // When — 시트가 닫기 route 를 처리했다
-        sheet.onFinish?([])
+        // When — 다음에 할게요 → 시트가 닫기 route 를 처리했다
+        sheet.send(.tapLater)
+        sheet.send(.routeHandled)
 
         // Then
         XCTAssertNil(form.state.sheet)
@@ -184,8 +197,8 @@ final class WishFormCaptureBatchFeatureTests: WishFormFeatureTestCase {
 
         // When
         sheet.send(.tapSave)
-        guard case .saved(let saved) = sheet.route else { return XCTFail("저장하지 않았다") }
-        sheet.onFinish?(saved)
+        guard case .saved = sheet.route else { return XCTFail("저장하지 않았다") }
+        sheet.send(.routeHandled)
 
         // Then
         XCTAssertNil(form.state.sheet)

@@ -299,6 +299,23 @@ final class CaptureBatchFeatureTests: ViewModelTestCase {
         XCTAssertEqual(sheet.state.rows[1].category, .wantToGet)
     }
 
+    func test_GH183_TC6_저장하는사이늦게온인식결과는_줄을켜지않는다() {
+        // Given — 셋째 줄은 아직 읽는 중
+        photoStorage.defersSavePhoto = true
+        let sheet = makeSheet()
+        photoTextRecognizer.complete(at: 0, with: chairLines)
+        photoTextRecognizer.complete(at: 1, with: tableLines)
+        sheet.send(.tapSave)
+
+        // When
+        photoTextRecognizer.complete(at: 2, with: tableLines)
+
+        // Then
+        XCTAssertFalse(sheet.state.rows[2].isChecked)
+        XCTAssertEqual(sheet.state.rows[2].title, "")
+        XCTAssertEqual(sheet.state.checkedCount, 2)
+    }
+
     func test_GH183_TC6_두번째사진을못쓰면_위시를저장하지않고첫사진도지운다() {
         // Given
         let sheet = makeRecognizedSheet()
