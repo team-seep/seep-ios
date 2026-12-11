@@ -26,9 +26,9 @@ struct WishBudgetItem: Equatable, Hashable, Identifiable {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && amount > 0
     }
 
-    /// 항목 금액 합계 (R-2)
+    /// 항목 금액 합계 (R-2). 항목마다 상한이 있어도 10개를 더하면 넘을 수 있어, 목표 금액 상한(`WishSaving.maxAmount`)으로 자른다
     static func total(_ items: [WishBudgetItem]) -> Int {
-        items.reduce(0) { $0 + $1.amount }
+        min(items.reduce(0) { $0 + $1.amount }, WishSaving.maxAmount)
     }
 }
 
@@ -43,8 +43,9 @@ extension Wish {
         category != .wantToGet
     }
 
-    /// 목표 금액을 항목 합계로 다시 맞춰야 하는지. 구버전 앱이 가고·하고 위시를 고치며 목표 금액을 0으로 덮을 수 있다 (R-11, 설계 §6.4)
+    /// 목표 금액을 항목 합계로 다시 맞춰야 하는지. 구버전 앱이 가고·하고 위시를 고치며 목표 금액을 0으로 덮는 경우만 고친다 (R-11, 설계 §6.4).
+    /// 0 이 아닌 어긋남은 위시와 항목이 다른 배치로 도착한 사이일 수 있어, 옛 항목 쪽으로 되돌리지 않는다
     var needsBudgetTargetAlignment: Bool {
-        usesBudget && !budgetItems.isEmpty && targetAmount != budgetTotal
+        usesBudget && targetAmount == 0 && budgetTotal > 0
     }
 }

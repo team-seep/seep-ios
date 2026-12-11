@@ -133,7 +133,7 @@ final class WishBudgetSyncTests: XCTestCase {
         // Then
         XCTAssertTrue(deviceB.outboxTables().isEmpty)
     }
-    func test_GH181_TC13_항목만받으면_로컬위시만맞추고_위시는다시올리지않는다() async throws {
+    func test_GH181_TC13_항목만먼저받으면_옛항목쪽으로맞추지도_위시를다시올리지도않는다() async throws {
         // Given: 두 기기가 같은 위시를 가졌다
         await signInBoth()
         _ = try deviceA.repository.addWish(jeju).get()
@@ -141,15 +141,15 @@ final class WishBudgetSyncTests: XCTestCase {
         await deviceB.engine.sync(trigger: .manual)
         let wishOnServer = try XCTUnwrap(server.documents[.wish]?["w1"]?.fields)
 
-        // When: 위시 문서 없이 항목 문서만 새로 받는다(다른 기기가 올린 더 새 위시 문서는 아직 못 받은 상태)
+        // When: 위시 문서 없이 항목 문서만 새로 받는다(위시 문서는 다음 배치로 온다)
         var item = try XCTUnwrap(server.documents[.wishBudgetItem]?["b2"]?.fields)
         item["amount"] = .integer(700_000)
         item["updatedAt"] = .double(900_000_000)
         server.put(.wishBudgetItem, id: "b2", fields: item)
         await deviceB.engine.sync(trigger: .manual)
 
-        // Then: 로컬 목표 금액은 새 합계로 맞추지만, 옛 위시로 서버 위시를 덮지 않는다
-        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.targetAmount, 1_470_000)
+        // Then: 목표 금액이 0 이 아니라 구버전 덮어쓰기가 아니다. 그대로 두고, 옛 위시로 서버 위시를 덮지 않는다
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.targetAmount, 1_670_000)
         XCTAssertEqual(server.documents[.wish]?["w1"]?.fields, wishOnServer)
         XCTAssertFalse(deviceB.outboxTables().contains("wish"))
     }

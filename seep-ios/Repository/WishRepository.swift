@@ -557,7 +557,12 @@ final class WishRepositoryImpl: WishRepository {
 
     func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError> {
         return write { db, _ in
-            try WishRecordStore.alignBudgetTarget(wishId: wishId, in: db)
+            let startSeq = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(seq), 0) FROM syncOutbox") ?? 0
+            if try WishRecordStore.alignBudgetTarget(wishId: wishId, in: db) {
+                // 이 기기에서만 맞춘다. 로컬 위시가 서버보다 오래됐을 수 있어, 트리거가 쌓은 줄을 올리면 더 새 위시를 옛 값으로 덮는다.
+                // 서버 값은 위시 문서를 받은 기기가 맞춰 올린다(`SyncStore.apply`)
+                try db.execute(sql: "DELETE FROM syncOutbox WHERE seq > ?", arguments: [startSeq])
+            }
             return try Self.fetchExisting(id: wishId, in: db)
         }
     }

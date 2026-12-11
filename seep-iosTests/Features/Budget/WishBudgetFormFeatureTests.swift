@@ -166,6 +166,14 @@ final class WishBudgetFormFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(saved?.targetAmount, 320_000)
     }
 
+    func test_GH181_TC7_항목합계는_목표금액상한을넘지않는다() {
+        // Given
+        let items = (0..<2).map { WishBudgetItem(title: "항목\($0)", amount: WishSaving.maxAmount, order: $0) }
+
+        // When / Then
+        XCTAssertEqual(WishBudgetItem.total(items), WishSaving.maxAmount)
+    }
+
     func test_GH181_TC7_항목이름은20자까지_항목은10개까지다() {
         // Given
         let viewModel = makeBudgetWrite()

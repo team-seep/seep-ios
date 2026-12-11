@@ -159,6 +159,36 @@ final class WishBudgetRepositoryTests: XCTestCase {
         XCTAssertEqual(try database.snapshot().wishes.first?.updatedAt, updatedAt)
     }
 
+    func test_GH181_TC13_상세에서맞춘목표금액은_이기기에서만바꾸고_서버로올리지않는다() throws {
+        // Given: 구버전 앱이 고친 위시를 받아 두었다(아웃박스는 비었다)
+        var wish = try addJeju()
+        wish.targetAmount = 0
+        try update(wish)
+        let store = SyncStore(database: database)
+        store.clearOutbox()
+
+        // When
+        _ = try sut.alignBudgetTarget(wishId: "w1").get()
+
+        // Then
+        XCTAssertEqual(sut.fetchWish(id: "w1")?.targetAmount, 1_670_000)
+        XCTAssertEqual(store.pendingDocuments(limit: 100)?.documents.map(\.collection) ?? [], [])
+    }
+
+    func test_GH181_TC13_목표금액이0이아니면_합계와달라도_맞추지않는다() throws {
+        // Given: 위시와 항목이 다른 배치로 도착한 사이처럼 목표 금액이 합계와 다르다
+        var wish = try addJeju()
+        wish.targetAmount = 2_000_000
+        try update(wish)
+
+        // When
+        let result = try sut.alignBudgetTarget(wishId: "w1").get()
+
+        // Then
+        XCTAssertEqual(result.targetAmount, 2_000_000)
+        XCTAssertFalse(wish.needsBudgetTargetAlignment)
+    }
+
     func test_GH181_TC13_갖고싶어요는_숨긴항목이있어도_목표금액을맞추지않는다() throws {
         // Given
         var wish = try addJeju(category: .wantToGet)
