@@ -391,6 +391,52 @@ internal enum Strings {
       internal static var onTime: String { Strings.tr("Localization", "badge.name.on_time", fallback: "약속 지킴이") }
     }
   }
+  internal enum CaptureBatch {
+    /// 목표 %@
+    internal static func amountFormat(_ p1: Any) -> String {
+      return Strings.tr("Localization", "capture_batch.amount_format", String(describing: p1), fallback: "목표 %@")
+    }
+    /// 누르면 목표 금액을 빼요
+    internal static var amountRemoveHint: String { Strings.tr("Localization", "capture_batch.amount_remove_hint", fallback: "누르면 목표 금액을 빼요") }
+    /// 담기
+    internal static var checkAccessibility: String { Strings.tr("Localization", "capture_batch.check_accessibility", fallback: "담기") }
+    /// 캡처 %d장으로
+    internal static func headlineFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "capture_batch.headline_format", p1, fallback: "캡처 %d장으로")
+    }
+    /// 다음에 할게요
+    internal static var later: String { Strings.tr("Localization", "capture_batch.later", fallback: "다음에 할게요") }
+    /// 사진에서 글자를 못 찾았어요
+    internal static var noText: String { Strings.tr("Localization", "capture_batch.no_text", fallback: "사진에서 글자를 못 찾았어요") }
+    /// 글자를 읽고 있어요…
+    internal static var recognizing: String { Strings.tr("Localization", "capture_batch.recognizing", fallback: "글자를 읽고 있어요…") }
+    /// 📝 %d개 담기
+    internal static func saveFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "capture_batch.save_format", p1, fallback: "📝 %d개 담기")
+    }
+    /// 사진 속 글자로 제목을 채웠어요. 눌러서 고칠 수 있어요
+    internal static var subtitle: String { Strings.tr("Localization", "capture_batch.subtitle", fallback: "사진 속 글자로 제목을 채웠어요. 눌러서 고칠 수 있어요") }
+    /// 싶 %d개를 만들었어요
+    internal static func titleFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "capture_batch.title_format", p1, fallback: "싶 %d개를 만들었어요")
+    }
+    /// 제목을 적어 주세요
+    internal static var titlePlaceholder: String { Strings.tr("Localization", "capture_batch.title_placeholder", fallback: "제목을 적어 주세요") }
+    internal enum Toast {
+      /// %d개는 다른 카테고리에
+      internal static func otherCategoriesFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "capture_batch.toast.other_categories_format", p1, fallback: "%d개는 다른 카테고리에")
+      }
+      /// %1$d개는 %2$@에
+      internal static func otherCategoryFormat(_ p1: Int, _ p2: Any) -> String {
+        return Strings.tr("Localization", "capture_batch.toast.other_category_format", p1, String(describing: p2), fallback: "%1$d개는 %2$@에")
+      }
+      /// 👏 싶 %d개를 담았어요
+      internal static func savedFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "capture_batch.toast.saved_format", p1, fallback: "👏 싶 %d개를 담았어요")
+      }
+    }
+  }
   internal enum Challenge {
     internal enum Newyear {
       /// 담기
@@ -2367,6 +2413,12 @@ internal enum Strings {
     internal static var save: String { Strings.tr("Localization", "wish_document.save", fallback: "저장") }
     /// ＋ 추가
     internal static var stepAdd: String { Strings.tr("Localization", "wish_document.step_add", fallback: "＋ 추가") }
+    internal enum CaptureBatch {
+      /// 사진첩에 찍어 둔 캡처를 골라 싶 여러 개로
+      internal static var entryCaption: String { Strings.tr("Localization", "wish_document.capture_batch.entry_caption", fallback: "사진첩에 찍어 둔 캡처를 골라 싶 여러 개로") }
+      /// 캡처 여러 장으로 한 번에 담기
+      internal static var entryTitle: String { Strings.tr("Localization", "wish_document.capture_batch.entry_title", fallback: "캡처 여러 장으로 한 번에 담기") }
+    }
     internal enum Chip {
       /// 날짜
       internal static var date: String { Strings.tr("Localization", "wish_document.chip.date", fallback: "날짜") }

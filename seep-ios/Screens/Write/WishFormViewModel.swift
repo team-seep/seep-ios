@@ -115,6 +115,11 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1)
+    var isCaptureBatchEntryVisible: Bool {
+        !isEditMode && state.title.isEmpty && config.previousWishId == nil && config.companions.isEmpty
+    }
+
     // MARK: 문서 블록 (GH-70)
 
     /// 지금 카테고리·날짜에서 쓸 수 있는 칸인지 (R-6, R-8)
@@ -351,7 +356,49 @@ final class WishFormViewModel {
             state.companions = companions
         case .tapPhotoTextAmount:
             fillAmountFromPhotoText()
+        case .tapCaptureBatch:
+            guard isCaptureBatchEntryVisible, !hasFinished else { return }
+            sendClickLog(objectType: .button, objectId: .captureBatchEntry)
+            route = .captureBatchPicker
+        case .pickCaptureBatchPhotos(let images):
+            presentCaptureBatchSheet(images: images)
+        case .finishCaptureBatch(let saved):
+            finishCaptureBatch(saved: saved)
         }
+    }
+
+    // MARK: 캡처 여러 장 (GH-183)
+
+    private func presentCaptureBatchSheet(images: [Data]) {
+        guard !hasFinished else { return }
+        guard !images.isEmpty else {
+            route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
+            return
+        }
+        let sheet = CaptureBatchViewModel(
+            config: .init(images: images, category: state.category, currency: state.currency),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                photoTextRecognizer: dependency.photoTextRecognizer,
+                logManager: dependency.logManager,
+                randomEmoji: dependency.randomEmoji,
+                now: dependency.now
+            )
+        )
+        sheet.onFinish = { [weak self] saved in
+            self?.send(.finishCaptureBatch(saved))
+        }
+        state.sheet = .captureBatch(sheet)
+    }
+
+    /// 닫았으면 문서로 돌아오고, 담았으면 적던 문서는 두고 화면을 닫는다 (R-6, R-7)
+    private func finishCaptureBatch(saved: [Wish]) {
+        state.sheet = nil
+        guard !hasFinished, let summary = CaptureBatchSummary(saved: saved, writeCategory: state.category) else { return }
+        hasFinished = true
+        linkPreviewTask?.cancel()
+        route = .finishCaptureBatch(summary)
     }
 
     // MARK: 블록 (GH-70)

@@ -174,6 +174,10 @@ enum LogObjectId: String {
     case photoTextSuggestion = "photo_text_suggestion"
     /// 사진에서 찾은 제목·금액 칩 탭 (+kind: title·amount) (GH-144)
     case fillFromPhotoText = "fill_from_photo_text"
+    /// 적기 문서 "캡처 여러 장으로 한 번에 담기" (GH-183)
+    case captureBatchEntry = "capture_batch_entry"
+    /// 캡처 확인 시트 "n개 담기" (GH-183)
+    case saveCaptureBatch = "save_capture_batch"
     case changePhoto = "change_photo"
     case deletePhoto = "delete_photo"
     case controlWrite = "control_write"
