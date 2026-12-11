@@ -104,10 +104,18 @@ struct CaptureBatchSheet: View {
                 focusedRowId = nil
                 viewModel.send(.tapSave)
             }
-            TextActionButton(title: Strings.CaptureBatch.later) {
+            // 디자인: 닫기는 회색 글자(gray4)
+            Button {
                 focusedRowId = nil
                 viewModel.send(.tapLater)
+            } label: {
+                Text(Strings.CaptureBatch.later)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray4)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .disabled(state.isSaving)
         }
     }
