@@ -462,10 +462,13 @@ final class HomeFeatureTests: HomeFeatureTestCase {
 
     // MARK: GH-33 TC9
 
+    /// 날짜 없는 싶은 홈 경과 뱃지 노출(GH-133 TC-9)을 보낸다. 클릭 로그만 세려고 날짜를 둔다
+    private var datedEndDate: Date { Date().addingTimeInterval(60 * 60 * 24 * 10) }
+
     func test_GH33_TC9_고정하면_pin_wish클릭로그가_카테고리와고정후개수와함께1건전송된다() {
         // Given
-        let alreadyPinned = Wish(id: "pinned", title: "이미 고정", pinnedAt: Date())
-        let target = Wish(id: "target", title: "새로 고정")
+        let alreadyPinned = Wish(id: "pinned", title: "이미 고정", endDate: datedEndDate, pinnedAt: Date())
+        let target = Wish(id: "target", title: "새로 고정", endDate: datedEndDate)
         let sut = makeSut()
         load(sut, wishes: [alreadyPinned, target])
 
@@ -485,7 +488,7 @@ final class HomeFeatureTests: HomeFeatureTestCase {
 
     func test_GH33_TC9_고정해제하면_unpin_wish클릭로그가1건전송된다() {
         // Given
-        let pinned = Wish(id: "pinned", title: "고정된 위시", pinnedAt: Date())
+        let pinned = Wish(id: "pinned", title: "고정된 위시", endDate: datedEndDate, pinnedAt: Date())
         let sut = makeSut()
         load(sut, wishes: [pinned])
 
@@ -502,8 +505,8 @@ final class HomeFeatureTests: HomeFeatureTestCase {
 
     func test_GH33_TC9_3개초과로토스트가뜨면_pin_limit_toast노출로그가1건전송된다() {
         // Given
-        let pinnedWishes = (1...3).map { Wish(id: "pinned-\($0)", title: "고정 \($0)", pinnedAt: Date()) }
-        let target = Wish(id: "target", title: "네 번째")
+        let pinnedWishes = (1...3).map { Wish(id: "pinned-\($0)", title: "고정 \($0)", endDate: datedEndDate, pinnedAt: Date()) }
+        let target = Wish(id: "target", title: "네 번째", endDate: datedEndDate)
         let sut = makeSut()
         load(sut, wishes: pinnedWishes + [target])
 

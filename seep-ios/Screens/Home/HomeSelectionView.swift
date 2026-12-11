@@ -113,7 +113,7 @@ private struct HomeSelectionRow: View {
                     }
                 }
                 HStack(spacing: 7) {
-                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
+                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
                     if let tag = item.tagText {
                         TagBadges(text: tag, extraCount: item.extraTagCount)
                     }

@@ -49,10 +49,11 @@ struct HomeWishRow: View {
             if item.nextStep != nil {
                 // 다음 단계 칩이 있으면 태그 뱃지를 빼고 칩 제목이 남은 폭에서 말줄임된다 (GH-142 R-7)
                 badgeRow(showsTag: false, showsProgress: true)
-            } else if item.inProgressDays == nil {
+            } else if item.inProgressDays == nil, item.waitingSince == nil {
                 badgeRow(showsTag: true, showsProgress: true)
             } else {
-                // 하는 중 싶은 "n일째"가 붙어 폭이 모자랄 수 있다. 태그 뱃지가 먼저 빠진다 (GH-143 R-5)
+                // 하는 중 싶은 "n일째"가, 날짜 없는 싶은 "담은 지 n개월"이 붙어 폭이 모자랄 수 있다.
+                // 태그 뱃지가 먼저 빠진다 (GH-143 R-5, GH-133 R-1)
                 ViewThatFits(in: .horizontal) {
                     badgeRow(showsTag: true, showsProgress: true).fixedSize(horizontal: true, vertical: false)
                     badgeRow(showsTag: false, showsProgress: true).fixedSize(horizontal: true, vertical: false)
@@ -64,7 +65,7 @@ struct HomeWishRow: View {
 
     private func badgeRow(showsTag: Bool, showsProgress: Bool) -> some View {
         HStack(spacing: 7) {
-            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
             if let days = item.inProgressDays {
                 HomeInProgressDays(days: days)
             }
@@ -180,7 +181,7 @@ struct HomeWishTile: View {
         } else if item.inProgressDays == nil {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 9) {
-                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
+                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
                     if let progress = item.stepProgress {
                         HomeStepProgress(progress: progress)
                     }
@@ -237,7 +238,7 @@ struct HomeWishTile: View {
 
     private var ddayAndDays: some View {
         HStack(spacing: 9) {
-            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
             if let days = item.inProgressDays {
                 HomeInProgressDays(days: days)
             }
@@ -317,18 +318,22 @@ struct HomePinIcon: View {
     }
 }
 
-/// D-day 뱃지(앱 문구). 기간 기한이면 기간 이름 (GH-118 R-4).
+/// D-day 뱃지(앱 문구). 기간 기한이면 기간 이름 (GH-118 R-4), 날짜 없는 진행 중 싶이면 "담은 지 2년" (GH-133 R-1).
 /// `Wish`를 통째로 받지 않는다 — `Wish ==`는 id 만 비교해 기한을 바꿔도 SwiftUI 가 뱃지를 다시 그리지 않는다
 struct HomeDdayBadge: View {
     let endDate: Date?
     let deadlineKind: DeadlineKind
+    var waitingSince: WaitingSince?
 
     var body: some View {
         DdayBadge(
             style: DdayBadgeStyle(endDate: endDate, deadlineKind: deadlineKind),
             farFutureText: Strings.homeInFarFurture,
-            noDateText: Strings.homeNoDeanline
+            noDateText: waitingSince?.badgeText ?? Strings.homeNoDeanline
         )
+        // "Added 11 months ago"처럼 긴 번역이 좁은 그리드 칸에서 두 줄로 꺾이지 않게 한 줄로 줄인다 (GH-133 R-5)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 

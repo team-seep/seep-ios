@@ -17,6 +17,8 @@ struct HomeWishItem: Equatable, Identifiable {
     let photoFileName: String?
     /// 하는 중 싶의 "n일째". 시작 전·이룬 싶은 nil (GH-143 R-5)
     let inProgressDays: Int?
+    /// 날짜 없는 진행 중 싶이 담긴 지 얼마나 됐는지 — D-day 뱃지가 '일정없음' 대신 "담은 지 2년"을 쓴다 (GH-133 R-1)
+    let waitingSince: WaitingSince?
 
     var id: String { wish.id }
 
@@ -29,6 +31,7 @@ struct HomeWishItem: Equatable, Identifiable {
         self.canShowPinMenu = !wish.isSuccess
         self.photoFileName = photoStorage.photoURL(fileName: wish.photoFileName) != nil ? wish.photoFileName : nil
         self.inProgressDays = WishStartStatus.inProgressDays(of: wish, now: now, calendar: calendar)
+        self.waitingSince = WaitingSince(wish: wish, now: now, calendar: calendar)
     }
 
     /// 첫 태그 뱃지 문구. 기본 해시태그면 설명 문구, 직접 입력이면 그대로

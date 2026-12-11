@@ -307,6 +307,8 @@ final class HomeViewModel {
     private var newYearChallengeProgress: NewYearChallengeProgress?
     /// 이번 화면 진입에서 합계 카드 노출을 보냈는지. 화면이 나타날 때마다 다시 보낸다 (GH-148 TC-14)
     private var didSendWishTotalImpression = false
+    /// 이번 화면 진입에서 경과 뱃지 노출을 보냈는지. 화면이 실제로 나타날 때만 다시 보낸다 (GH-133 TC-9)
+    private var didSendWaitingSinceImpression = false
     /// 이번 실행에서 카테고리별로 카드에 올리기로 고른 위시 id — 실행당 카테고리별 1번만 고른다
     private var sleepingWishIds: [Category: String] = [:]
     /// 이번 실행에서 카드를 처리한 카테고리 — 다음 잠든 위시를 이어서 띄우지 않는다
@@ -336,7 +338,10 @@ final class HomeViewModel {
             }
             didSendWishTotalImpression = false
             // 챌린지 카드 노출은 화면이 실제로 나타날 때만 다시 센다 (GH-166 TC-21)
-            if action == .onAppear { didSendNewYearChallengeImpression = false }
+            if action == .onAppear {
+                didSendNewYearChallengeImpression = false
+                didSendWaitingSinceImpression = false
+            }
             fetchWishes()
 
         case .selectCategory(let category):
@@ -420,6 +425,7 @@ final class HomeViewModel {
                 return
             }
             // 잠든 위시 카드는 상세로 가지 않는다(카드에는 버튼만 있다)
+            sendWaitingSinceClickIfNeeded(wishId: wish.id)
             dependency.router?.push(.wishDetail(id: wish.id, isFinished: wish.isSuccess))
 
         case .tapFinish(let wish):
@@ -563,6 +569,7 @@ final class HomeViewModel {
             state.selectedIds.formIntersection(state.selectableItems.map(\.id))
         }
         refreshWishTotal(visibleWishes: visibleWishes)
+        sendWaitingSinceImpressionIfNeeded()
         if let banner = state.yearReviewBanner {
             sendYearReviewImpressionIfNeeded(banner: banner)
         }
@@ -1196,6 +1203,33 @@ extension HomeViewModel {
         sendClickLog(objectId: .wishTotalItem)
         // 합계에는 미완료 싶만 들어간다
         dependency.router?.push(.wishDetail(id: id, isFinished: false))
+    }
+}
+
+// MARK: 담은 지 얼마나 됐는지 뱃지 (GH-133)
+extension HomeViewModel {
+    /// 경과 뱃지가 1개 이상 보이면 화면 진입당 한 번. 처음 본 카테고리에 없어도 옮긴 카테고리에 있으면 그때 보낸다 (TC-9, TC-10)
+    private func sendWaitingSinceImpressionIfNeeded() {
+        guard !didSendWaitingSinceImpression else { return }
+        let count = state.items.filter { $0.waitingSince != nil }.count
+        guard count > 0 else { return }
+        didSendWaitingSinceImpression = true
+        dependency.logManager.sendEvent(event: ImpressionEvent(
+            screen: screenName,
+            objectType: .card,
+            objectId: .waitingSinceBadge,
+            extraParameters: [.count: count]
+        ))
+    }
+
+    /// 경과 뱃지가 달린 싶을 눌러 상세로 갈 때 (TC-11)
+    private func sendWaitingSinceClickIfNeeded(wishId: String) {
+        guard state.items.first(where: { $0.id == wishId })?.waitingSince != nil else { return }
+        dependency.logManager.sendEvent(event: ClickEvent(
+            screen: screenName,
+            objectType: .card,
+            objectId: .waitingSinceWish
+        ))
     }
 }
 

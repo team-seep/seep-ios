@@ -9,7 +9,8 @@ struct WishDetailSummary: Equatable {
         let tone: DdayTone
         /// 단어(일정없음·먼훗날)면 작게 쓴다
         let isWord: Bool
-        /// "12월 20일 (일)까지" · "오늘까지" · "10월 15일 (목)이었어요". 날짜 없음이면 nil
+        /// "12월 20일 (일)까지" · "오늘까지" · "10월 15일 (목)이었어요".
+        /// 날짜 없는 진행 중 싶은 "2024년 11월에 담았어요 · 2년째" (GH-133 R-3). 그 밖에 날짜 없음이면 nil
         let dateText: String?
     }
 
@@ -37,6 +38,15 @@ struct WishDetailSummary: Equatable {
                 tone: .letGo,
                 isWord: true,
                 dateText: nil
+            )
+        } else if let waitingSince = WaitingSince(wish: wish, now: now, calendar: calendar) {
+            // 날짜 없는 진행 중 싶은 "일정없음" 옆에 담은 지 얼마나 됐는지 (GH-133 R-3)
+            let line = Self.ddayLine(endDate: nil, now: now, calendar: calendar, locale: locale)
+            self.ddayLine = DdayLine(
+                text: line.text,
+                tone: line.tone,
+                isWord: line.isWord,
+                dateText: waitingSince.detailText(locale: locale, calendar: calendar)
             )
         } else {
             self.ddayLine = Self.ddayLine(endDate: wish.endDate, kind: wish.deadlineKind, now: now, calendar: calendar, locale: locale)
