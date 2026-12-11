@@ -105,18 +105,15 @@ private struct HomeReorderRow: View {
                         .font(.appleMedium(size: 12))
                         .foregroundStyle(Color.gray4)
                 } else {
-                    HStack(spacing: 7) {
-                        HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
-                        if let tag = item.tagText {
-                            TagBadges(text: tag, extraCount: item.extraTagCount)
-                        }
-                        if let progress = item.stepProgress {
-                            HomeStepProgress(progress: progress)
-                                .padding(.leading, 2)
-                        }
+                    // 경과 뱃지("Added 11 months ago")가 길면 태그, 그다음 진행도가 빠진다 (GH-133 R-1)
+                    ViewThatFits(in: .horizontal) {
+                        badgeRow(showsTag: true, showsProgress: true).fixedSize(horizontal: true, vertical: false)
+                        badgeRow(showsTag: false, showsProgress: true).fixedSize(horizontal: true, vertical: false)
+                        badgeRow(showsTag: false, showsProgress: false)
                     }
                 }
             }
+            .layoutPriority(1)
             Spacer(minLength: 0)
             if isPinned {
                 HomePinIcon()
@@ -125,6 +122,19 @@ private struct HomeReorderRow: View {
         .opacity(isPinned ? 0.4 : 1)
         .padding(.horizontal, 14)
         .frame(height: HomeLayout.listRowHeight)
+    }
+
+    private func badgeRow(showsTag: Bool, showsProgress: Bool) -> some View {
+        HStack(spacing: 7) {
+            HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
+            if showsTag, let tag = item.tagText {
+                TagBadges(text: tag, extraCount: item.extraTagCount)
+            }
+            if showsProgress, let progress = item.stepProgress {
+                HomeStepProgress(progress: progress)
+                    .padding(.leading, 2)
+            }
+        }
     }
 }
 

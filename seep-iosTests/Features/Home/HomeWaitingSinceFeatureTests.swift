@@ -194,6 +194,27 @@ final class HomeWaitingSinceFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(impressionEvents(objectId: .waitingSinceBadge).count, 2)
     }
 
+    func test_GH133_TC9_홈이숨은채다시읽어처음경과뱃지가생겨도_보내지않고_나타날때1건() {
+        // Given
+        let dated = Wish(id: "c", title: "D-23", endDate: date(2027, 1, 4))
+        let sut = loadedSut([dated])
+
+        // When: 상세에서 날짜를 지워 홈이 숨은 채 다시 읽는다
+        var undated = dated
+        undated.endDate = nil
+        repository.fetchWishesResult = [undated]
+        sut.send(.wishesChanged)
+
+        // Then
+        XCTAssertTrue(impressionEvents(objectId: .waitingSinceBadge).isEmpty)
+
+        // When: 홈으로 돌아온다
+        sut.send(.onAppear)
+
+        // Then
+        XCTAssertEqual(impressionEvents(objectId: .waitingSinceBadge).count, 1)
+    }
+
     func test_GH133_TC10_경과뱃지가없는홈은_노출을보내지않는다() {
         // When
         _ = loadedSut([
