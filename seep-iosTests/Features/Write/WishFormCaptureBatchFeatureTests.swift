@@ -63,6 +63,21 @@ final class WishFormCaptureBatchFeatureTests: WishFormFeatureTestCase {
         XCTAssertFalse(makeForm(companions: [WishCompanion(personId: "p", name: "민지")]).isCaptureBatchEntryVisible)
     }
 
+    func test_GH183_TC1_제목이비어도메모를적었으면_진입줄을숨긴다() {
+        // Given
+        let form = makeForm()
+        form.send(.selectCategory(.wantToGo))
+
+        // Then — 카테고리만 바꾼 건 적은 게 아니다
+        XCTAssertTrue(form.isCaptureBatchEntryVisible)
+
+        // When
+        form.send(.inputMemo("주말에"))
+
+        // Then
+        XCTAssertFalse(form.isCaptureBatchEntryVisible)
+    }
+
     // MARK: GH-183 TC11
 
     func test_GH183_TC11_진입줄을누르면_사진고르기를띄우고클릭로그가1건간다() {

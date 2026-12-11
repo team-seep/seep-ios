@@ -146,10 +146,12 @@ private struct CaptureBatchRowView: View {
     let onSelectCategory: (Category) -> Void
     let onRemoveAmount: () -> Void
     let onToggleCheck: () -> Void
+    /// 글자를 찾아 저절로 켜질 때는 울리지 않게, 직접 누른 횟수로만 햅틱을 낸다
+    @State private var checkTapCount = 0
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            CaptureBatchThumbnail(imageData: row.imageData)
+            CaptureBatchThumbnail(rowId: row.id, imageData: row.imageData)
             VStack(alignment: .leading, spacing: 8) {
                 titleField
                 if row.isRecognizing {
@@ -256,7 +258,10 @@ private struct CaptureBatchRowView: View {
     }
 
     private var checkButton: some View {
-        Button(action: onToggleCheck) {
+        Button {
+            checkTapCount += 1
+            onToggleCheck()
+        } label: {
             ZStack {
                 if row.isChecked {
                     Circle().fill(Color.tennisGreen)
@@ -276,12 +281,13 @@ private struct CaptureBatchRowView: View {
         .accessibilityLabel(Text(Strings.CaptureBatch.checkAccessibility))
         .accessibilityValue(Text(verbatim: row.title))
         .accessibilityAddTraits(row.isChecked ? [.isButton, .isSelected] : .isButton)
-        .sensoryFeedback(.selection, trigger: row.isChecked)
+        .sensoryFeedback(.selection, trigger: checkTapCount)
     }
 }
 
 /// 사진 썸네일 56×72, 라운드 8. 디코딩은 메인 스레드 밖에서
 private struct CaptureBatchThumbnail: View {
+    let rowId: Int
     let imageData: Data
     @State private var image: CGImage?
 
@@ -297,7 +303,7 @@ private struct CaptureBatchThumbnail: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 8))
-            .task(id: imageData) {
+            .task(id: rowId) {
                 let data = imageData
                 image = await Task.detached(priority: .userInitiated) {
                     DetailImageDecoder.cgImage(data: data, maxPixelSize: 216)

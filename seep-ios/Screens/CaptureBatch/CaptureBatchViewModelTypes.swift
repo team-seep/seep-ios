@@ -24,6 +24,28 @@ struct CaptureBatchRow: Identifiable, Equatable {
     /// "사진에서 글자를 못 찾았어요" (R-4)
     var isNoTextVisible: Bool { !isRecognizing && !hasRecognizedTitle }
     var hasTitle: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// 사진은 줄(id)마다 바뀌지 않는다. 글자 하나 칠 때마다 원본 바이트까지 비교하지 않게 뺀다
+    static func == (lhs: CaptureBatchRow, rhs: CaptureBatchRow) -> Bool {
+        lhs.id == rhs.id
+            && lhs.title == rhs.title
+            && lhs.isRecognizing == rhs.isRecognizing
+            && lhs.hasRecognizedTitle == rhs.hasRecognizedTitle
+            && lhs.isTitleEdited == rhs.isTitleEdited
+            && lhs.isChanged == rhs.isChanged
+            && lhs.category == rhs.category
+            && lhs.amount == rhs.amount
+            && lhs.isChecked == rhs.isChecked
+    }
+}
+
+extension CaptureBatchViewModel.Action {
+    var isRowEdit: Bool {
+        switch self {
+        case .inputTitle, .selectCategory, .removeAmount, .toggleCheck: return true
+        default: return false
+        }
+    }
 }
 
 extension CaptureBatchViewModel {

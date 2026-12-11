@@ -115,9 +115,10 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
-    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1)
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1).
+    /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
     var isCaptureBatchEntryVisible: Bool {
-        !isEditMode && state.title.isEmpty && config.previousWishId == nil && config.companions.isEmpty
+        !isEditMode && state.title.isEmpty && config.previousWishId == nil && config.companions.isEmpty && !hasDocumentContent
     }
 
     // MARK: 문서 블록 (GH-70)
@@ -187,6 +188,12 @@ final class WishFormViewModel {
     /// 열었을 때와 입력이 달라졌는지 (R-18)
     var hasChanges: Bool {
         draft != initialDraft
+    }
+
+    /// 이모지·카테고리 말고 문서에 적은 게 있다. 캡처로 담으면 이 문서는 묻지 않고 닫으므로 그때는 진입 줄을 숨긴다
+    private var hasDocumentContent: Bool {
+        guard let initialDraft else { return false }
+        return draft.content != initialDraft.content
     }
 
     func send(_ action: Action) {
@@ -998,6 +1005,15 @@ final class WishFormViewModel {
 
 /// 버리기 확인에 쓰는 입력값 묶음
 struct WishFormDraft: Equatable {
+    /// 이모지·카테고리·통화를 뺀 문서 내용 (GH-183 진입 줄)
+    var content: WishFormDraft {
+        WishFormDraft(
+            emoji: "", category: .wantToDo, title: title, deadline: deadline, deadlineKind: deadlineKind,
+            notifications: notifications, memo: memo, steps: steps, targetAmount: targetAmount, currency: "",
+            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions
+        )
+    }
+
     let emoji: String
     let category: Category
     let title: String

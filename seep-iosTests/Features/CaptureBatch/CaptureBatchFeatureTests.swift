@@ -266,6 +266,39 @@ final class CaptureBatchFeatureTests: ViewModelTestCase {
         XCTAssertFalse(sheet.state.isSaving)
     }
 
+    func test_GH183_TC6_사진을쓰는사이시트가사라지면_쓴사진을지운다() {
+        // Given — 사진 쓰기가 비동기로 끝난다
+        photoStorage.defersSavePhoto = true
+        var sheet: CaptureBatchViewModel? = makeRecognizedSheet()
+        weak var releasedSheet = sheet
+        sheet?.send(.tapSave)
+
+        // When
+        sheet = nil
+        photoStorage.finishPendingSaves()
+
+        // Then
+        XCTAssertNil(releasedSheet)
+        XCTAssertEqual(photoStorage.deletedFileNames.count, 1)
+        XCTAssertTrue(wishRepository.addWishesCalls.isEmpty)
+        XCTAssertTrue(photoStorage.existingFileNames.isEmpty)
+    }
+
+    func test_GH183_TC6_저장하는사이고친줄은_받지않는다() {
+        // Given
+        photoStorage.defersSavePhoto = true
+        let sheet = makeRecognizedSheet()
+        sheet.send(.tapSave)
+
+        // When
+        sheet.send(.inputTitle(rowId: 0, "바꾼 제목"))
+        sheet.send(.selectCategory(rowId: 1, .wantToGo))
+
+        // Then
+        XCTAssertEqual(sheet.state.rows[0].title, "접이식 캠핑 체어 L")
+        XCTAssertEqual(sheet.state.rows[1].category, .wantToGet)
+    }
+
     func test_GH183_TC6_두번째사진을못쓰면_위시를저장하지않고첫사진도지운다() {
         // Given
         let sheet = makeRecognizedSheet()

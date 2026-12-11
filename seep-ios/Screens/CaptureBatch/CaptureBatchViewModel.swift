@@ -29,6 +29,8 @@ final class CaptureBatchViewModel {
     }
 
     func send(_ action: Action) {
+        // 저장을 시작하면 줄은 그때 모습으로 담는다. 그사이 고친 건 받지 않는다
+        if state.isSaving, action.isRowEdit { return }
         switch action {
         case .onAppear:
             startRecognition()
@@ -136,8 +138,14 @@ final class CaptureBatchViewModel {
             return
         }
         let draft = drafts[index]
-        dependency.photoStorage.savePhoto(imageData: draft.row.imageData, wishId: draft.wishId) { [weak self] result in
-            guard let self else { return }
+        let storage = dependency.photoStorage
+        storage.savePhoto(imageData: draft.row.imageData, wishId: draft.wishId) { [weak self] result in
+            guard let self else {
+                // 시트가 먼저 사라졌다 — 쓴 파일이 위시 없이 남지 않게 지운다
+                let written = (try? result.get()).map { fileNames + [$0] } ?? fileNames
+                written.forEach(storage.deletePhoto(fileName:))
+                return
+            }
             switch result {
             case .success(let fileName):
                 writePhotos(drafts, index: index + 1, fileNames: fileNames + [fileName])
