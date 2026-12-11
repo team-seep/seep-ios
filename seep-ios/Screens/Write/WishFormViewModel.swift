@@ -498,15 +498,20 @@ final class WishFormViewModel {
         let input = AmountFormatter.input(state.targetAmountText, currency: currency)
         state.targetAmountText = input.text
         state.targetAmount = input.amount
+        rereadBudgetItems(currency: currency)
+        syncBudgetTotal()
+    }
+
+    // MARK: 예산 (GH-181)
+
+    /// 통화가 바뀌면 항목 금액 글자도 새 통화의 소수 자릿수로 다시 읽는다. 갖고 싶어요에서 숨겨 둔 항목도 같은 통화로 저장되므로 같이 맞춘다
+    private func rereadBudgetItems(currency: String) {
         for index in state.budgetItems.indices {
             let itemInput = AmountFormatter.input(state.budgetItems[index].amountText, currency: currency)
             state.budgetItems[index].amountText = itemInput.text
             state.budgetItems[index].amount = itemInput.amount
         }
-        syncBudgetTotal()
     }
-
-    // MARK: 예산 (GH-181)
 
     private func addBudgetItem() {
         guard state.isAddBudgetItemEnabled else { return }
@@ -788,8 +793,12 @@ final class WishFormViewModel {
     /// 목표 금액 블록을 열고(열려 있으면 값만) 금액·통화를 넣는다 (R-5)
     private func fillAmountFromPhotoText() {
         guard let found = state.photoTextAmountChip else { return }
-        state.revealedBlocks.insert(.targetAmount)
-        state.currency = found.currency
+        // 예산 블록과 같은 목표 금액을 쓰므로 같이 펼친다 — 가고·하고로 바꿔도 넣은 금액이 보이게 (GH-181 R-10)
+        state.revealedBlocks.formUnion([.targetAmount, .budget])
+        if found.currency != state.currency {
+            state.currency = found.currency
+            rereadBudgetItems(currency: found.currency)
+        }
         state.targetAmount = found.amount
         state.targetAmountText = AmountFormatter.inputText(from: found.amount, currency: found.currency)
         state.photoTextAmount = nil

@@ -297,6 +297,10 @@ final class WishDetailViewModel {
         guard let wish = dependency.wishRepository.fetchWish(id: config.wishId) else { return nil }
         guard wish.needsBudgetTargetAlignment,
               case .success(let aligned) = dependency.wishRepository.alignBudgetTarget(wishId: wish.id) else { return wish }
+        // 목표 금액이 0 이면 적금 계획 알림이 꺼져 있다. 되찾은 목표로 다시 맞춘다
+        if aligned.savingPlan != nil {
+            dependency.notificationManager.updateSavingPlanNotification(wish: aligned)
+        }
         return aligned
     }
 

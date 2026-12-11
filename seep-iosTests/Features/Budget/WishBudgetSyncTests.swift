@@ -133,4 +133,24 @@ final class WishBudgetSyncTests: XCTestCase {
         // Then
         XCTAssertTrue(deviceB.outboxTables().isEmpty)
     }
+    func test_GH181_TC13_항목만받으면_로컬위시만맞추고_위시는다시올리지않는다() async throws {
+        // Given: 두 기기가 같은 위시를 가졌다
+        await signInBoth()
+        _ = try deviceA.repository.addWish(jeju).get()
+        await deviceA.engine.sync(trigger: .manual)
+        await deviceB.engine.sync(trigger: .manual)
+        let wishOnServer = try XCTUnwrap(server.documents[.wish]?["w1"]?.fields)
+
+        // When: 위시 문서 없이 항목 문서만 새로 받는다(다른 기기가 올린 더 새 위시 문서는 아직 못 받은 상태)
+        var item = try XCTUnwrap(server.documents[.wishBudgetItem]?["b2"]?.fields)
+        item["amount"] = .integer(700_000)
+        item["updatedAt"] = .double(900_000_000)
+        server.put(.wishBudgetItem, id: "b2", fields: item)
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then: 로컬 목표 금액은 새 합계로 맞추지만, 옛 위시로 서버 위시를 덮지 않는다
+        XCTAssertEqual(deviceB.repository.fetchWish(id: "w1")?.targetAmount, 1_470_000)
+        XCTAssertEqual(server.documents[.wish]?["w1"]?.fields, wishOnServer)
+        XCTAssertFalse(deviceB.outboxTables().contains("wish"))
+    }
 }
