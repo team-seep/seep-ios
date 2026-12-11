@@ -1171,6 +1171,26 @@ internal enum Strings {
         internal static var maxLength: String { Strings.tr("Localization", "detail.step.toast.max_length", fallback: "📍단계는 30자내로 작성해주세요!") }
       }
     }
+    internal enum WaitingSince {
+      /// %@에 담았어요
+      internal static func addedFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "detail.waiting_since.added_format", String(describing: p1), fallback: "%@에 담았어요")
+      }
+      /// %d일째
+      internal static func daysFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.waiting_since.days_format", p1, fallback: "%d일째")
+      }
+      /// %d개월째
+      internal static func monthsFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.waiting_since.months_format", p1, fallback: "%d개월째")
+      }
+      /// 오늘 담았어요
+      internal static var today: String { Strings.tr("Localization", "detail.waiting_since.today", fallback: "오늘 담았어요") }
+      /// %d년째
+      internal static func yearsFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.waiting_since.years_format", p1, fallback: "%d년째")
+      }
+    }
   }
   internal enum EmojiPicker {
     /// 최근 사용
@@ -1763,6 +1783,22 @@ internal enum Strings {
     internal enum Toast {
       /// 👏 이룬 싶에 담았어요
       internal static var addedToFinished: String { Strings.tr("Localization", "home.toast.added_to_finished", fallback: "👏 이룬 싶에 담았어요") }
+    }
+    internal enum WaitingSince {
+      /// 담은 지 %d일
+      internal static func daysFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "home.waiting_since.days_format", p1, fallback: "담은 지 %d일")
+      }
+      /// 담은 지 %d개월
+      internal static func monthsFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "home.waiting_since.months_format", p1, fallback: "담은 지 %d개월")
+      }
+      /// 오늘 담음
+      internal static var today: String { Strings.tr("Localization", "home.waiting_since.today", fallback: "오늘 담음") }
+      /// 담은 지 %d년
+      internal static func yearsFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "home.waiting_since.years_format", p1, fallback: "담은 지 %d년")
+      }
     }
     internal enum WishTotal {
       /// 포함된 싶을 펼치거나 접어요
