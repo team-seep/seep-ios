@@ -23,6 +23,9 @@ struct HomeWishRow: View {
                 badgeLine
             }
             .opacity(contentOpacity)
+            // 뱃지 줄의 ViewThatFits 때문에 HStack 이 남는 폭을 Spacer 와 반씩 나눠, 자리가 있어도 제목이 잘리고
+            // 태그가 빠졌다("Added 2 years ago", GH-133 TC-15). 글 칸이 먼저 폭을 받는다
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HomeCheckButton(isChecked: item.wish.isSuccess, size: nil, action: onToggle)
         }
@@ -331,9 +334,6 @@ struct HomeDdayBadge: View {
             farFutureText: Strings.homeInFarFurture,
             noDateText: waitingSince?.badgeText ?? Strings.homeNoDeanline
         )
-        // "Added 11 months ago"처럼 긴 번역이 좁은 그리드 칸에서 두 줄로 꺾이지 않게 한 줄로 줄인다 (GH-133 R-5)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 }
 
