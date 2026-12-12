@@ -1101,7 +1101,8 @@ struct WishFormDraft: Equatable {
         WishFormDraft(
             emoji: emoji, category: .wantToDo, title: "", deadline: deadline, deadlineKind: deadlineKind,
             notifications: notifications, memo: memo, steps: steps, targetAmount: targetAmount, currency: "",
-            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions
+            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions,
+            budgetItems: budgetItems
         )
     }
 
