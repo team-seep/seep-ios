@@ -88,7 +88,6 @@ final class SavingPlanNotificationTests: ViewModelTestCase {
             ("계획 지우기", { var wish = makeWish(); wish.savingPlan = nil; return wish }()),
             ("목표 달성", makeWish(saved: 359_000)),
             ("목표 금액 0", makeWish(targetAmount: 0)),
-            ("카테고리 바꿈", makeWish(category: .wantToDo)),
             ("이룸", makeWish(isSuccess: true))
         ]
         for (name, wish) in cases {

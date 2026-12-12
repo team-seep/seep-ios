@@ -116,6 +116,9 @@ protocol WishRepository: WishLetGoRepository {
     /// 수정 폼에서 바꾼 값을 저장한다. 바꾸는 필드는 예전 작성 서비스(GH-64 P2에서 삭제)와 같다
     /// (모은 돈 기록·장소·완료 상태는 건드리지 않는다) (GH-64 P2). 사진·편지는 수정 문서 블록 값으로 저장한다 (GH-61 R-11)
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError>
+
+    /// 가고·하고 위시의 목표 금액을 예산 항목 합계로 맞추고 반영된 위시를 돌려준다. 맞출 게 없으면 그대로 돌려준다 (GH-181 R-11)
+    func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError>
     
     /// 완료를 취소하고(완료일·소감·기대 비교·이룬 날 사진 이름도 지운다 GH-139, GH-153 R-9), 반영된 위시를 돌려준다. 사진 파일은 부르는 쪽이 지운다. 상세 ⋯ "완료 취소하기" (GH-64 TC-605, GH-25 R-6)
     func cancelFinish(wishId: String) -> Result<Wish, RepositoryError>
@@ -228,10 +231,11 @@ final class WishRepositoryImpl: WishRepository {
     func eraseAllLocalWishes() -> Result<[Wish], RepositoryError> {
         return write { db, _ in
             let wishes = try WishRecordStore.fetchWishes(WishRecordStore.aliveWishes(), in: db)
-            // 일지·태그·함께할 사람은 외래키가 없어 따로 지운다. 단계·저금·알림은 CASCADE
+            // 일지·태그·함께할 사람·예산 항목은 외래키가 없어 따로 지운다. 단계·저금·알림은 CASCADE
             try WishJournalRecord.deleteAll(db)
             try WishTagRecord.deleteAll(db)
             try WishCompanionRecord.deleteAll(db)
+            try WishBudgetItemRecord.deleteAll(db)
             try WishRecord.deleteAll(db)
             return wishes
         }
@@ -527,6 +531,8 @@ final class WishRepositoryImpl: WishRepository {
         let checkedAt = now()
         return write { db, now in
             let newCategoryTop = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
+            // 예산 항목을 위시보다 먼저 쓴다. 아웃박스가 항목을 먼저 올려, 올리기가 중간에 끊겨도 "목표 금액 0 + 살아 있는 항목"(구버전 덮어쓰기로 오인해 되살림)이 서버에 남지 않는다 (GH-181 R-11)
+            try WishRecordStore.replaceBudgetItems(wishId: wish.id, with: wish.budgetItems, now: now, in: db)
             try WishRecordStore.updateWish(id: wish.id, now: now, in: db) { record in
                 // 카테고리를 바꾸면 새 카테고리의 맨 위로 간다 (GH-73 R-8)
                 if record.category != wish.category.rawValue {
@@ -545,6 +551,8 @@ final class WishRepositoryImpl: WishRepository {
                 record.hashtag = wish.hashtag
                 // 목표 금액만 바꾸고 모은 돈 기록(savings)은 건드리지 않는다 (GH-16 R-7)
                 record.targetAmount = wish.targetAmount
+                // 문서에서 고른 통화도 같이 저장한다. 모은 돈 기록이 있으면 문서가 통화를 잠근다 (GH-103 R-18)
+                record.currency = wish.currency
                 // 수정 폼이 고정 여부를 정해 넘긴다. 카테고리를 바꾸면 nil 이다 (GH-33 R-9)
                 record.pinnedAt = wish.pinnedAt
                 // 링크는 문자열만 저장한다 (GH-29 R-7)
@@ -561,6 +569,18 @@ final class WishRepositoryImpl: WishRepository {
             try WishRecordStore.replaceTags(wishId: wish.id, with: wish.tags, now: now, in: db)
             try WishRecordStore.replaceCompanions(wishId: wish.id, with: wish.companions, now: now, in: db)
             return try Self.fetchExisting(id: wish.id, in: db)
+        }
+    }
+
+    func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError> {
+        return write { db, _ in
+            let startSeq = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(seq), 0) FROM syncOutbox") ?? 0
+            if try WishRecordStore.alignBudgetTarget(wishId: wishId, in: db) {
+                // 이 기기에서만 맞춘다. 로컬 위시가 서버보다 오래됐을 수 있어, 트리거가 쌓은 줄을 올리면 더 새 위시를 옛 값으로 덮는다.
+                // 서버 값은 위시 문서를 받은 기기가 맞춰 올린다(`SyncStore.apply`)
+                try db.execute(sql: "DELETE FROM syncOutbox WHERE seq > ?", arguments: [startSeq])
+            }
+            return try Self.fetchExisting(id: wishId, in: db)
         }
     }
 

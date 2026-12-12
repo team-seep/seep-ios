@@ -207,6 +207,27 @@ struct WishCompanionRecord: Codable, Equatable, FetchableRecord, PersistableReco
     }
 }
 
+/// `wishBudgetItem` 테이블 한 줄. 위시의 예산 항목 하나 (GH-181, 마이그레이션 v22).
+/// 함께할 사람처럼 동기화 대비로 `wishId`에 FK 를 두지 않고 UNIQUE 도 두지 않는다 (R4). 금액은 위시 통화의 최소 단위 정수
+struct WishBudgetItemRecord: Codable, Equatable, FetchableRecord, PersistableRecord, TableRecord {
+    static let databaseTableName = "wishBudgetItem"
+
+    var id: String
+    var wishId: String
+    var title: String
+    var amount: Int
+    /// 위시 안에서 보여 주는 순서 (R-3)
+    var order: Int
+    var createdAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+
+    enum Columns {
+        static let wishId = Column(CodingKeys.wishId)
+        static let deletedAt = Column(CodingKeys.deletedAt)
+    }
+}
+
 /// `wishNotification` 테이블 한 줄. id 는 예약한 로컬 알림의 identifier 와 같다 (GH-48)
 struct WishNotificationRecord: Codable, Equatable, FetchableRecord, PersistableRecord, TableRecord {
     static let databaseTableName = "wishNotification"
@@ -342,6 +363,19 @@ extension WishCompanionRecord {
     }
 }
 
+extension WishBudgetItemRecord {
+    init(item: WishBudgetItem, wishId: String, order: Int, now: Date) {
+        self.id = item.id
+        self.wishId = wishId
+        self.title = item.title
+        self.amount = item.amount
+        self.order = order
+        self.createdAt = now
+        self.updatedAt = now
+        self.deletedAt = nil
+    }
+}
+
 extension WishNotificationRecord {
     init(notification: SeepNotification, wishId: String, order: Int, updatedAt: Date) {
         self.id = notification.id
@@ -385,6 +419,11 @@ extension WishCompanionRecord {
     static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
 }
 
+extension WishBudgetItemRecord {
+    static func databaseDateEncodingStrategy(for column: String) -> DatabaseDateEncodingStrategy { .timeIntervalSinceReferenceDate }
+    static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
+}
+
 extension WishNotificationRecord {
     static func databaseDateEncodingStrategy(for column: String) -> DatabaseDateEncodingStrategy { .timeIntervalSinceReferenceDate }
     static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
@@ -411,7 +450,8 @@ extension Wish {
         notifications: [WishNotificationRecord],
         journals: [WishJournalRecord] = [],
         tags: [WishTagRecord] = [],
-        companions: [WishCompanionRecord] = []
+        companions: [WishCompanionRecord] = [],
+        budgetItems: [WishBudgetItemRecord] = []
     ) {
         // 기기 달력(Calendar.current)으로 맞춘다. 화면(SoftDeadline 등)도 실제 앱에서는 같은 달력을 쓴다
         let deadline = Self.deadline(stored: record.deadlineKind, endDate: record.date)
@@ -437,6 +477,9 @@ extension Wish {
             // 태그는 v9 부터 wishTag 가 원본이다. wish.hashtag 컬럼은 대표 태그를 같이 적어 두기만 한다
             tags: tags.sorted { $0.order < $1.order }.map(\.name),
             companions: Self.uniqueCompanions(companions),
+            budgetItems: budgetItems
+                .sorted { ($0.order, $0.createdAt, $0.id) < ($1.order, $1.createdAt, $1.id) }
+                .map { WishBudgetItem(id: $0.id, title: $0.title, amount: $0.amount, order: $0.order) },
             isSuccess: record.isSuccess,
             finishNote: record.finishNote,
             finishFeeling: FinishFeeling(rawValue: record.finishFeeling),

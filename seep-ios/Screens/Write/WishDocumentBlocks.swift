@@ -33,6 +33,10 @@ struct WishDocumentBlocks: View {
             linkBlock
         case .targetAmount:
             targetAmountBlock
+        case .budget:
+            WishBudgetBlock(viewModel: viewModel, focus: focus, onRemove: removeAction(.budget)) {
+                currencyMenu
+            }
         case .place:
             placeBlock
         case .photo:
@@ -451,6 +455,7 @@ extension WishDocumentBlock {
         case .notification: return Strings.WishDocument.Chip.notification
         case .link: return Strings.WishDocument.Chip.link
         case .targetAmount: return Strings.WishDocument.Chip.targetAmount
+        case .budget: return Strings.WishDocument.Chip.budget
         case .place: return Strings.WishDocument.Chip.place
         case .photo: return Strings.WishDocument.Chip.photo
         case .letter: return Strings.WishDocument.Chip.letter
@@ -466,6 +471,7 @@ extension WishDocumentBlock {
         case .notification: return "bell"
         case .link: return "link"
         case .targetAmount: return "wonsign"
+        case .budget: return "list.bullet.rectangle"
         case .place: return "mappin.and.ellipse"
         case .photo: return "photo"
         case .letter: return "envelope"
