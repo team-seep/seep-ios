@@ -422,6 +422,38 @@ internal enum Strings {
     }
     /// 제목을 적어 주세요
     internal static var titlePlaceholder: String { Strings.tr("Localization", "capture_batch.title_placeholder", fallback: "제목을 적어 주세요") }
+    internal enum Ai {
+      /// 알아보는 중…
+      internal static var analyzing: String { Strings.tr("Localization", "capture_batch.ai.analyzing", fallback: "알아보는 중…") }
+      /// 사진을 보고 고른 카테고리
+      internal static var categoryAutoHint: String { Strings.tr("Localization", "capture_batch.ai.category_auto_hint", fallback: "사진을 보고 고른 카테고리") }
+      /// 사진 %d장으로
+      internal static func headlineDoneFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "capture_batch.ai.headline_done_format", p1, fallback: "사진 %d장으로")
+      }
+      /// 사진 %d장 중
+      internal static func headlineProgressFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "capture_batch.ai.headline_progress_format", p1, fallback: "사진 %d장 중")
+      }
+      /// 다 알아보면 담을 수 있어요 · %1$d/%2$d
+      internal static func saveHintFormat(_ p1: Int, _ p2: Int) -> String {
+        return Strings.tr("Localization", "capture_batch.ai.save_hint_format", p1, p2, fallback: "다 알아보면 담을 수 있어요 · %1$d/%2$d")
+      }
+      /// 기다리지 않고 직접 적기
+      internal static var skip: String { Strings.tr("Localization", "capture_batch.ai.skip", fallback: "기다리지 않고 직접 적기") }
+      /// 사진을 보고 제목을 채웠어요. 눌러서 고칠 수 있어요
+      internal static var subtitleDone: String { Strings.tr("Localization", "capture_batch.ai.subtitle_done", fallback: "사진을 보고 제목을 채웠어요. 눌러서 고칠 수 있어요") }
+      /// 기기 안에서 사진을 보고 있어요. 끝난 것부터 고칠 수 있어요
+      internal static var subtitleProgress: String { Strings.tr("Localization", "capture_batch.ai.subtitle_progress", fallback: "기기 안에서 사진을 보고 있어요. 끝난 것부터 고칠 수 있어요") }
+      /// %d장을 알아봤어요
+      internal static func titleProgressFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "capture_batch.ai.title_progress_format", p1, fallback: "%d장을 알아봤어요")
+      }
+      /// 무엇인지 알아보지 못했어요
+      internal static var unrecognized: String { Strings.tr("Localization", "capture_batch.ai.unrecognized", fallback: "무엇인지 알아보지 못했어요") }
+      /// 기다리는 중
+      internal static var waiting: String { Strings.tr("Localization", "capture_batch.ai.waiting", fallback: "기다리는 중") }
+    }
     internal enum Toast {
       /// %d개는 다른 카테고리에
       internal static func otherCategoriesFormat(_ p1: Int) -> String {
@@ -2466,6 +2498,20 @@ internal enum Strings {
       }
       /// 태그
       internal static var title: String { Strings.tr("Localization", "wish_document.hashtag_sheet.title", fallback: "태그") }
+    }
+    internal enum PhotoAi {
+      /// 알아보는 중
+      internal static var analyzing: String { Strings.tr("Localization", "wish_document.photo_ai.analyzing", fallback: "알아보는 중") }
+      /// 사진을 보고 고른 제안 · 누르면 채워요
+      internal static var caption: String { Strings.tr("Localization", "wish_document.photo_ai.caption", fallback: "사진을 보고 고른 제안 · 누르면 채워요") }
+      /// %@로 바꾸기
+      internal static func categoryFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_document.photo_ai.category_format", String(describing: p1), fallback: "%@로 바꾸기")
+      }
+      /// %1$d/%2$d · 기다리지 않고 바로 적어도 돼요
+      internal static func noWaitFormat(_ p1: Int, _ p2: Int) -> String {
+        return Strings.tr("Localization", "wish_document.photo_ai.no_wait_format", p1, p2, fallback: "%1$d/%2$d · 기다리지 않고 바로 적어도 돼요")
+      }
     }
     internal enum PhotoText {
       /// %@ 목표 금액으로

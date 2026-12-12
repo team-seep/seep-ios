@@ -44,6 +44,7 @@ final class CaptureBatchFeatureTests: ViewModelTestCase {
                 wishRepository: wishRepository,
                 photoStorage: photoStorage,
                 photoTextRecognizer: photoTextRecognizer,
+                photoWishRecognizer: MockPhotoWishRecognizer(),
                 logManager: logManager,
                 randomEmoji: { "🎲" },
                 now: { [unowned self] in self.now }

@@ -21,6 +21,8 @@ struct CaptureBatchSheet: View {
                     ForEach(state.rows) { row in
                         CaptureBatchRowView(
                             row: row,
+                            aiStatus: aiStatus(of: row),
+                            isCategoryAutoChanged: row.isCategoryAutoChanged(writeCategory: viewModel.writeCategory),
                             focusedRowId: $focusedRowId,
                             onInputTitle: { viewModel.send(.inputTitle(rowId: row.id, $0)) },
                             onSelectCategory: { viewModel.send(.selectCategory(rowId: row.id, $0)) },
@@ -46,6 +48,8 @@ struct CaptureBatchSheet: View {
         // 고친 제목이 있으면 끌어내려 닫지 않는다. 닫기는 "다음에 할게요"에서 버릴지 묻는다 (R-6)
         .interactiveDismissDisabled(state.hasEdits || state.isSaving)
         .onAppear { viewModel.send(.onAppear) }
+        // 시트를 내리면 진행 중인 AI 분석을 멈춘다 (GH-197 R-7)
+        .onDisappear { viewModel.send(.onDisappear) }
         .trackScreen(viewModel.screenName)
         .animation(.easeInOut(duration: 0.2), value: state.rows)
         .confirmationDialog(
@@ -67,24 +71,54 @@ struct CaptureBatchSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(Strings.CaptureBatch.headlineFormat(state.photoCount))
+            Text(headline)
                 .font(.appleRegular(size: 22))
                 .foregroundStyle(Color.gray5)
             titleText
-            Text(Strings.CaptureBatch.subtitle)
-                .font(.appleRegular(size: 14))
-                .foregroundStyle(Color.gray4)
-                .padding(.top, 4)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                // 기기 안 AI 가 본다는 표시 (GH-197 R-6)
+                if state.isAIMode {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Color.gray4)
+                        .accessibilityHidden(true)
+                }
+                Text(subtitle)
+                    .font(.appleRegular(size: 14))
+                    .foregroundStyle(Color.gray4)
+            }
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// 담을 싶 수만 seep-blue
+    /// 진행 중이면 "사진 n장 중", 끝나면 "사진 n장으로" — 글자 읽기는 GH-183 "캡처 n장으로" (GH-197 R-6)
+    private var headline: String {
+        guard state.isAIMode else { return Strings.CaptureBatch.headlineFormat(state.photoCount) }
+        return state.isAnalyzing
+            ? Strings.CaptureBatch.Ai.headlineProgressFormat(state.photoCount)
+            : Strings.CaptureBatch.Ai.headlineDoneFormat(state.photoCount)
+    }
+
+    private var subtitle: String {
+        guard state.isAIMode else { return Strings.CaptureBatch.subtitle }
+        return state.isAnalyzing ? Strings.CaptureBatch.Ai.subtitleProgress : Strings.CaptureBatch.Ai.subtitleDone
+    }
+
+    private func aiStatus(of row: CaptureBatchRow) -> CaptureBatchRowView.AIStatus? {
+        guard state.isAIMode else { return nil }
+        guard row.isRecognizing else { return .done }
+        return state.analyzingRowId == row.id ? .analyzing : .waiting
+    }
+
+    /// 담을 싶 수(진행 중이면 알아본 장 수)만 seep-blue
     private var titleText: Text {
-        let count = state.checkedCount
-        let full = Strings.CaptureBatch.titleFormat(count)
+        let count = state.isAnalyzing ? state.recognizedCount : state.checkedCount
+        let full = state.isAnalyzing
+            ? Strings.CaptureBatch.Ai.titleProgressFormat(count)
+            : Strings.CaptureBatch.titleFormat(count)
         let bold: (String) -> Text = { Text(verbatim: $0).font(.appleBold(size: 22)).foregroundStyle(Color.gray5) }
         guard let range = full.range(of: String(count)) else { return bold(full) }
         return bold(String(full[..<range.lowerBound]))
@@ -96,6 +130,13 @@ struct CaptureBatchSheet: View {
 
     private var footer: some View {
         VStack(spacing: 6) {
+            // 다 알아볼 때까지 담지 못한다 (GH-197 R-7)
+            if state.isAnalyzing {
+                Text(Strings.CaptureBatch.Ai.saveHintFormat(state.recognizedCount, state.photoCount))
+                    .font(.appleRegular(size: 12))
+                    .foregroundStyle(Color.gray4)
+                    .padding(.bottom, 4)
+            }
             SeepCTA(
                 title: Strings.CaptureBatch.saveFormat(state.checkedCount),
                 isEnabled: state.isSaveEnabled,
@@ -104,19 +145,34 @@ struct CaptureBatchSheet: View {
                 focusedRowId = nil
                 viewModel.send(.tapSave)
             }
-            // 디자인: 닫기는 회색 글자(gray4)
-            Button {
-                focusedRowId = nil
-                viewModel.send(.tapLater)
-            } label: {
-                Text(Strings.CaptureBatch.later)
-                    .font(.appleMedium(size: 14))
-                    .foregroundStyle(Color.gray4)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+            if state.isAnalyzing {
+                // 남은 분석을 멈추고 직접 적는다 (GH-197 R-7)
+                Button {
+                    focusedRowId = nil
+                    viewModel.send(.tapSkipWaiting)
+                } label: {
+                    Text(Strings.CaptureBatch.Ai.skip)
+                        .font(.appleBold(size: 14))
+                        .foregroundStyle(Color.seepBlue)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                // 디자인: 닫기는 회색 글자(gray4)
+                Button {
+                    focusedRowId = nil
+                    viewModel.send(.tapLater)
+                } label: {
+                    Text(Strings.CaptureBatch.later)
+                        .font(.appleMedium(size: 14))
+                        .foregroundStyle(Color.gray4)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(state.isSaving)
             }
-            .buttonStyle(.plain)
-            .disabled(state.isSaving)
         }
     }
 
@@ -138,7 +194,17 @@ struct CaptureBatchSheet: View {
 
 /// 확인 시트 한 줄 (R-4). 바탕 `gray2` 라운드 12
 private struct CaptureBatchRowView: View {
+    /// 기기 안 AI 로 알아볼 때 줄 상태 (GH-197 R-6). 글자 읽기면 nil
+    enum AIStatus {
+        case waiting
+        case analyzing
+        case done
+    }
+
     let row: CaptureBatchRow
+    let aiStatus: AIStatus?
+    /// 모델이 적기 화면과 다른 카테고리를 골랐다 — 칩을 seep-blue 로 (R-8)
+    let isCategoryAutoChanged: Bool
     let focusedRowId: FocusState<Int?>.Binding
     let onInputTitle: (String) -> Void
     let onSelectCategory: (Category) -> Void
@@ -152,12 +218,14 @@ private struct CaptureBatchRowView: View {
             CaptureBatchThumbnail(rowId: row.id, imageData: row.imageData)
             VStack(alignment: .leading, spacing: 8) {
                 titleField
-                if row.isRecognizing {
+                if let aiStatus, aiStatus != .done {
+                    aiProgress(aiStatus)
+                } else if row.isRecognizing {
                     Text(Strings.CaptureBatch.recognizing)
                         .font(.appleRegular(size: 12))
                         .foregroundStyle(Color.gray4)
                 } else if row.isNoTextVisible && !row.hasTitle {
-                    Text(Strings.CaptureBatch.noText)
+                    Text(aiStatus == nil ? Strings.CaptureBatch.noText : Strings.CaptureBatch.Ai.unrecognized)
                         .font(.appleRegular(size: 12))
                         .foregroundStyle(Color.gray4)
                 } else {
@@ -171,13 +239,32 @@ private struct CaptureBatchRowView: View {
         .background(Color.gray2, in: RoundedRectangle(cornerRadius: 12))
     }
 
+    /// 작은 스피너 + "알아보는 중…" / "기다리는 중" (GH-197 R-6)
+    private func aiProgress(_ status: AIStatus) -> some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.mini)
+                .tint(Color.seepBlue)
+            Text(status == .analyzing ? Strings.CaptureBatch.Ai.analyzing : Strings.CaptureBatch.Ai.waiting)
+                .font(.appleRegular(size: 12))
+                .foregroundStyle(Color.gray4)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder
     private var titleField: some View {
         if row.isRecognizing && !row.isTitleEdited {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color.gray2_5)
-                .frame(width: 120, height: 18)
-                .accessibilityHidden(true)
+            if aiStatus == nil {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color.gray2_5)
+                    .frame(width: 120, height: 18)
+                    .accessibilityHidden(true)
+            } else {
+                CaptureBatchShimmer()
+                    .frame(width: 140, height: 18)
+                    .accessibilityHidden(true)
+            }
         } else {
             // 글자를 못 찾은 줄은 입력 칸 모양으로 둔다. 찾은 제목은 글자처럼 보이고 눌러서 고친다
             let isEmptyField = !row.hasRecognizedTitle || !row.hasTitle
@@ -219,7 +306,7 @@ private struct CaptureBatchRowView: View {
                     }
                 }
             } label: {
-                chipLabel {
+                chipLabel(isHighlighted: isCategoryAutoChanged) {
                     HStack(spacing: 3) {
                         Text(verbatim: row.category.title)
                         Image(systemName: "chevron.down")
@@ -230,6 +317,7 @@ private struct CaptureBatchRowView: View {
             }
             .accessibilityLabel(Text(Strings.WishDocument.categoryMenu))
             .accessibilityValue(Text(verbatim: row.category.title))
+            .accessibilityHint(isCategoryAutoChanged ? Text(Strings.CaptureBatch.Ai.categoryAutoHint) : Text(verbatim: ""))
             if let amount = row.amountChip {
                 Button(action: onRemoveAmount) {
                     chipLabel {
@@ -242,16 +330,19 @@ private struct CaptureBatchRowView: View {
         }
     }
 
-    /// GH-143 칩 모양을 높이 24로 (디자인 메모)
-    private func chipLabel<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
+    /// GH-143 칩 모양을 높이 24로 (디자인 메모). 자동으로 바뀐 카테고리는 seep-blue 테두리·글자 (GH-197 R-8)
+    private func chipLabel<Label: View>(isHighlighted: Bool = false, @ViewBuilder _ label: () -> Label) -> some View {
         label()
             .font(.appleMedium(size: 12))
-            .foregroundStyle(Color.gray5)
+            .foregroundStyle(isHighlighted ? Color.seepBlue : Color.gray5)
             .lineLimit(1)
             .padding(.horizontal, 8)
             .frame(minHeight: 24)
             .background(Color.gray1, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.gray2_5, lineWidth: 1))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(isHighlighted ? Color.seepBlue : Color.gray2_5, lineWidth: 1)
+            )
             .contentShape(Rectangle())
     }
 
@@ -280,6 +371,24 @@ private struct CaptureBatchRowView: View {
         .accessibilityValue(Text(verbatim: row.title))
         .accessibilityAddTraits(row.isChecked ? [.isButton, .isSelected] : .isButton)
         .sensoryFeedback(.selection, trigger: checkTapCount)
+    }
+}
+
+/// 아직 알아보지 못한 줄의 조용한 자리표시. gray2 ↔ gray1 (GH-197 R-6). 동작 줄이기를 켜면 멈춘다
+private struct CaptureBatchShimmer: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isBright = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(Color.gray1)
+            .opacity(isBright ? 1 : 0.35)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                    isBright = true
+                }
+            }
     }
 }
 

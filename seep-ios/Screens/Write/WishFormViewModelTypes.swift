@@ -145,18 +145,20 @@ extension WishFormViewModel {
         case confirmRewriteLetter
         /// 사진에서 찾은 제목 칩 (GH-144 R-4)
         case tapPhotoTextTitle(String)
-        /// 사진에서 찾은 금액 칩 (GH-144 R-5)
-        case tapPhotoTextAmount
-        /// 문서 "누구랑" 블록·변경 → 시트 (GH-122 R-1)
-        case tapCompanions
-        /// 시트에서 정한 사람 (GH-122 R-1)
-        case setCompanions([WishCompanion])
+        /// 사진을 보고 고른 카테고리 칩 "{카테고리}로 바꾸기" (GH-197 R-10)
+        case tapPhotoAICategory
         /// "캡처 여러 장으로 한 번에 담기" 줄 (GH-183 R-1)
         case tapCaptureBatch
         /// 여러 장 고르기에서 고른 사진 원본, 고른 순서대로 (GH-183 R-2)
         case pickCaptureBatchPhotos([Data])
         /// 확인 시트가 끝났다. 저장한 위시(닫기면 빈 배열) (GH-183 R-6, R-7)
         case finishCaptureBatch([Wish])
+        /// 사진에서 찾은 금액 칩 (GH-144 R-5)
+        case tapPhotoTextAmount
+        /// 문서 "누구랑" 블록·변경 → 시트 (GH-122 R-1)
+        case tapCompanions
+        /// 시트에서 정한 사람 (GH-122 R-1)
+        case setCompanions([WishCompanion])
     }
 
     enum Route: Equatable {
@@ -231,6 +233,12 @@ extension WishFormViewModel {
         var photoTextTitles: [String] = []
         /// 사진에서 찾은 금액. 칩으로 보일지는 `photoTextAmountChip`이 정한다 (GH-144 R-5)
         var photoTextAmount: PhotoTextAmount?
+        /// 기기 안 AI 가 고른 사진을 알아보는 중 — 제목 칸 옆 진행 표시 (GH-197 R-9)
+        var isPhotoAIAnalyzing = false
+        /// 칩 줄이 AI 제안이다 — 캡션 "사진을 보고 고른 제안" (GH-197 R-10)
+        var isPhotoAISuggestion = false
+        /// 사진을 보고 고른 카테고리. 지금 카테고리와 다를 때만 칩으로 보인다 (GH-197 R-10)
+        var photoAICategory: Category?
 
         var isLinkVisible: Bool { category == .wantToGet }
         var isTargetAmountVisible: Bool { category == .wantToGet }
@@ -251,7 +259,14 @@ extension WishFormViewModel {
             return amount
         }
         /// 남은 칩이 없으면 캡션까지 숨긴다 (GH-144 R-3, R-6)
-        var isPhotoTextSuggestionVisible: Bool { !photoTextTitles.isEmpty || photoTextAmountChip != nil }
+        var isPhotoTextSuggestionVisible: Bool {
+            !photoTextTitles.isEmpty || photoTextAmountChip != nil || photoAICategoryChip != nil
+        }
+        /// "{카테고리}로 바꾸기" 칩 (GH-197 R-10)
+        var photoAICategoryChip: Category? {
+            guard let photoAICategory, photoAICategory != category else { return nil }
+            return photoAICategory
+        }
     }
 
     struct Config {
@@ -272,6 +287,10 @@ extension WishFormViewModel {
         let photoStorage: WishPhotoStorage
         /// 고른 사진 속 글자 읽기 (GH-144 R-8)
         let photoTextRecognizer: PhotoTextRecognizing
+        /// 기기 안 AI 사진 알아보기. 지원되면 글자 읽기 대신 쓴다 (GH-197 R-1, R-2)
+        let photoWishRecognizer: PhotoWishRecognizing
+        /// 사진 한 장을 기다리는 최대 시간 (GH-197 R-5)
+        let photoAITimeout: Duration
         /// 링크 입력이 멈추고 이만큼 지나면 미리보기를 불러온다. nil 이면 바로 (테스트)
         let linkPreviewDelay: Duration?
         let randomEmoji: () -> String
@@ -288,6 +307,8 @@ extension WishFormViewModel {
             linkPreviewCache: LinkPreviewCaching = LinkPreviewCache.shared,
             photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
             photoTextRecognizer: PhotoTextRecognizing = PhotoTextRecognizer(),
+            photoWishRecognizer: PhotoWishRecognizing = PhotoWishRecognizerFactory.make(),
+            photoAITimeout: Duration = PhotoWishAnalysis.defaultTimeout,
             linkPreviewDelay: Duration? = .milliseconds(500),
             randomEmoji: @escaping () -> String = EmojiCatalog.randomEmoji,
             now: @escaping () -> Date = Date.init,
@@ -301,6 +322,8 @@ extension WishFormViewModel {
             self.linkPreviewCache = linkPreviewCache
             self.photoStorage = photoStorage
             self.photoTextRecognizer = photoTextRecognizer
+            self.photoWishRecognizer = photoWishRecognizer
+            self.photoAITimeout = photoAITimeout
             self.linkPreviewDelay = linkPreviewDelay
             self.randomEmoji = randomEmoji
             self.now = now
