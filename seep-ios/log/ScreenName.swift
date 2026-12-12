@@ -53,6 +53,8 @@ extension ScreenName {
     static let journalBottomSheet = ScreenName(rawValue: "journal_bottom_sheet")
     /// 작성·수정 문서 "누구랑 하고 싶어요?" 시트 (GH-122)
     static let companionBottomSheet = ScreenName(rawValue: "companion_bottom_sheet")
+    /// 캡처 여러 장으로 한 번에 담기 확인 시트 (GH-183)
+    static let captureBatchBottomSheet = ScreenName(rawValue: "capture_batch_bottom_sheet")
     /// 사람별 모아보기 (GH-122)
     static let companionWishes = ScreenName(rawValue: "companion_wishes")
     /// 새해 챌린지 화면 (GH-166)

@@ -34,6 +34,10 @@ final class WishFormViewModel {
     private var photoTextRequestId = 0
     /// 칩 줄 노출 로그는 사진마다 한 번 (GH-144 트래킹)
     private var hasSentPhotoTextImpression = false
+    /// 기기 안 AI 사진 알아보기. 사진을 빼거나 바꾸면 취소한다 (GH-197 R-11)
+    @ObservationIgnored private var photoAITask: Task<Void, Never>?
+    /// 저장 로그 `ai_title`·`ai_category`용. AI 제안이 온 사진이 있었을 때만 있다 (GH-197 트래킹)
+    private var photoAISaveLog: PhotoAISaveLog?
 
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
@@ -94,6 +98,10 @@ final class WishFormViewModel {
         initialDraft = draft
     }
 
+    deinit {
+        photoAITask?.cancel()
+    }
+
     /// 수정 문서에서 고른 상태로 보일 기한 종류. "내년까지"로 정했어도 마감 해가 올해면 "올해 안에"다 — 시트 선택·문구가 맞게 (GH-118 R-4)
     private static func editingDeadlineKind(of wish: Wish, now: Date, calendar: Calendar = .current) -> DeadlineKind {
         guard let endDate = wish.endDate else { return .date }
@@ -114,6 +122,12 @@ final class WishFormViewModel {
     }
 
     var isEditing: Bool { isEditMode }
+
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1).
+    /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
+    var isCaptureBatchEntryVisible: Bool {
+        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && !hasDocumentContent
+    }
 
     // MARK: 문서 블록 (GH-70)
 
@@ -182,6 +196,12 @@ final class WishFormViewModel {
     /// 열었을 때와 입력이 달라졌는지 (R-18)
     var hasChanges: Bool {
         draft != initialDraft
+    }
+
+    /// 제목·카테고리 말고 문서에 적거나 고른 게 있다(이모지 포함). 캡처로 담으면 이 문서는 묻지 않고 닫으므로 그때는 진입 줄을 숨긴다
+    private var hasDocumentContent: Bool {
+        guard let initialDraft else { return false }
+        return draft.content != initialDraft.content
     }
 
     func send(_ action: Action) {
@@ -345,6 +365,16 @@ final class WishFormViewModel {
             presentLetterSheet()
         case .tapPhotoTextTitle(let title):
             fillTitleFromPhotoText(title)
+        case .tapPhotoAICategory:
+            applyPhotoAICategory()
+        case .tapCaptureBatch:
+            guard isCaptureBatchEntryVisible, !hasFinished else { return }
+            sendClickLog(objectType: .button, objectId: .captureBatchEntry)
+            route = .captureBatchPicker
+        case .pickCaptureBatchPhotos(let images):
+            presentCaptureBatchSheet(images: images)
+        case .finishCaptureBatch(let saved):
+            finishCaptureBatch(saved: saved)
         case .tapCompanions:
             presentCompanionSheet()
         case .setCompanions(let companions):
@@ -352,6 +382,44 @@ final class WishFormViewModel {
         case .tapPhotoTextAmount:
             fillAmountFromPhotoText()
         }
+    }
+
+    // MARK: 캡처 여러 장 (GH-183)
+
+    private func presentCaptureBatchSheet(images: [Data]) {
+        // 원본을 읽는 사이 제목을 적었거나 다른 시트를 열었으면 늦게 온 사진은 버린다
+        guard !hasFinished, isCaptureBatchEntryVisible, state.sheet == nil else { return }
+        guard !images.isEmpty else {
+            route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
+            return
+        }
+        let sheet = CaptureBatchViewModel(
+            config: .init(images: images, category: state.category, currency: state.currency),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                photoTextRecognizer: dependency.photoTextRecognizer,
+                photoWishRecognizer: dependency.photoWishRecognizer,
+                photoAITimeout: dependency.photoAITimeout,
+                logManager: dependency.logManager,
+                randomEmoji: dependency.randomEmoji,
+                now: dependency.now
+            )
+        )
+        sheet.onFinish = { [weak self] saved in
+            self?.send(.finishCaptureBatch(saved))
+        }
+        state.sheet = .captureBatch(sheet)
+    }
+
+    /// 닫았으면 문서로 돌아오고, 담았으면 적던 문서는 두고 화면을 닫는다 (R-6, R-7)
+    private func finishCaptureBatch(saved: [Wish]) {
+        state.sheet = nil
+        guard !hasFinished, let summary = CaptureBatchSummary(saved: saved, writeCategory: state.category) else { return }
+        hasFinished = true
+        linkPreviewTask?.cancel()
+        photoAITask?.cancel()
+        route = .finishCaptureBatch(summary)
     }
 
     // MARK: 블록 (GH-70)
@@ -672,10 +740,15 @@ final class WishFormViewModel {
 
     // MARK: 사진 속 글자 (GH-144)
 
-    /// 새로 고른 사진만 읽는다. 저장된 사진을 열 때는 읽지 않는다 (R-1)
+    /// 새로 고른 사진만 읽는다. 저장된 사진을 열 때는 읽지 않는다 (R-1).
+    /// 기기 안 AI 를 쓸 수 있으면 글자를 읽지 않고 모델이 사진을 본다 — 판정은 사진을 고를 때마다 다시 한다 (GH-197 R-1, R-2)
     private func recognizePhotoText(_ data: Data) {
         clearPhotoText()
         let requestId = photoTextRequestId
+        if dependency.photoWishRecognizer.isAvailable {
+            analyzePhotoWithAI(data, requestId: requestId)
+            return
+        }
         dependency.photoTextRecognizer.recognizeText(imageData: data) { [weak self] lines in
             guard let self, self.photoTextRequestId == requestId else { return }
             let suggestion = PhotoTextSuggester.suggest(lines: lines, currentCurrency: self.state.currency)
@@ -700,6 +773,81 @@ final class WishFormViewModel {
         hasSentPhotoTextImpression = false
         state.photoTextTitles = []
         state.photoTextAmount = nil
+        photoAITask?.cancel()
+        photoAITask = nil
+        state.isPhotoAIAnalyzing = false
+        state.isPhotoAISuggestion = false
+        state.photoAICategory = nil
+        // 사진을 빼거나 바꾸면 앞 사진의 AI 제안은 저장 로그에서도 뺀다
+        photoAISaveLog = nil
+    }
+
+    // MARK: 기기 안 AI 사진 알아보기 (GH-197)
+
+    /// 화면을 막지 않는다. 제목 칸 옆 진행 표시만 두고 그사이 직접 적어도 된다 (R-9)
+    private func analyzePhotoWithAI(_ data: Data, requestId: Int) {
+        state.isPhotoAIAnalyzing = true
+        let recognizer = dependency.photoWishRecognizer
+        let timeout = dependency.photoAITimeout
+        let category = state.category
+        let currency = state.currency
+        photoAITask = Task { @MainActor [weak self] in
+            let outcome = await PhotoWishAnalysis.run(
+                recognizer: recognizer,
+                imageData: data,
+                timeout: timeout,
+                fallbackCategory: category,
+                currency: currency,
+                titleMaxLength: Self.titleMaxLength
+            )
+            self?.applyPhotoAI(outcome, requestId: requestId)
+        }
+    }
+
+    /// 제목이 비어 있으면 1순위로 채우고, 적고 있으면 덮지 않고 칩으로만 (R-10). 실패면 진행 표시만 사라진다 (R-5)
+    private func applyPhotoAI(_ outcome: PhotoWishAnalysisOutcome, requestId: Int) {
+        sendPhotoAIAnalyzeLog(outcome)
+        // 사진을 빼거나 바꿨으면 늦게 온 결과는 버린다 (R-11)
+        guard photoTextRequestId == requestId, !hasFinished else { return }
+        state.isPhotoAIAnalyzing = false
+        guard let suggestion = outcome.suggestion else { return }
+        state.isPhotoAISuggestion = true
+        state.photoAICategory = suggestion.category
+        state.photoTextAmount = suggestion.amount
+        var saveLog = PhotoAISaveLog(category: suggestion.category)
+        if state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            inputTitle(suggestion.titles[0])
+            state.titleError = nil
+            saveLog.filledTitle = state.title
+        } else {
+            state.photoTextTitles = suggestion.titles
+        }
+        photoAISaveLog = saveLog
+        sendPhotoTextImpressionIfNeeded()
+    }
+
+    /// 사진을 보고 고른 카테고리로 바꾼다. 갖고 싶어요가 아니게 되면 금액 칩은 GH-144 규칙대로 숨는다 (R-10)
+    private func applyPhotoAICategory() {
+        guard let category = state.photoAICategoryChip else { return }
+        send(.selectCategory(category))
+    }
+
+    private func sendPhotoAIAnalyzeLog(_ outcome: PhotoWishAnalysisOutcome) {
+        dependency.logManager.sendEvent(event: CustomEvent(
+            screen: screenName,
+            name: .photoAiAnalyze,
+            extraParameters: [
+                .result: outcome.result.rawValue,
+                .durationMs: outcome.durationMs,
+                .hasPrice: outcome.suggestion?.amount != nil
+            ]
+        ))
+    }
+
+    /// 저장 클릭에 붙일 `ai_title`·`ai_category`. AI 제안이 없었으면 빈 값 (GH-197 트래킹)
+    private var photoAISaveParameters: [ParameterName: Any] {
+        guard let log = photoAISaveLog else { return [:] }
+        return [.aiTitle: log.titleValue(current: state.title), .aiCategory: log.categoryValue(current: state.category)]
     }
 
     /// 제목이 비어 있지 않아도 바꾼다 — 사용자가 눌렀으니까 (R-4)
@@ -709,6 +857,7 @@ final class WishFormViewModel {
         // 칩은 이미 18자 안으로 잘라 두었다 — 직접 치다 닿은 게 아니라 최대 길이 안내는 띄우지 않는다
         state.titleError = nil
         state.photoTextTitles = []
+        if state.isPhotoAISuggestion { photoAISaveLog?.filledTitle = state.title }
         didFillFromPhotoText(kind: "title")
     }
 
@@ -830,6 +979,7 @@ final class WishFormViewModel {
         guard !hasFinished else { return }
         hasFinished = true
         linkPreviewTask?.cancel()
+        photoAITask?.cancel()
         route = .finish(wish)
     }
 
@@ -875,6 +1025,7 @@ final class WishFormViewModel {
                 objectType: .button,
                 objectId: .write,
                 extraParameters: [.hasTargetAmount: saved.targetAmount > 0, .tagCount: saved.tags.count]
+                    .merging(photoAISaveParameters) { $1 }
             ))
             if config.previousWishId != nil {
                 sendClickLog(objectType: .button, objectId: .saveChainedWish)
@@ -950,6 +1101,15 @@ final class WishFormViewModel {
 
 /// 버리기 확인에 쓰는 입력값 묶음
 struct WishFormDraft: Equatable {
+    /// 제목·카테고리·통화를 뺀 문서 내용 (GH-183 진입 줄 — 제목은 공백을 빼고 따로 본다)
+    var content: WishFormDraft {
+        WishFormDraft(
+            emoji: emoji, category: .wantToDo, title: "", deadline: deadline, deadlineKind: deadlineKind,
+            notifications: notifications, memo: memo, steps: steps, targetAmount: targetAmount, currency: "",
+            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions
+        )
+    }
+
     let emoji: String
     let category: Category
     let title: String
