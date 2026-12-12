@@ -115,6 +115,12 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1).
+    /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
+    var isCaptureBatchEntryVisible: Bool {
+        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && !hasDocumentContent
+    }
+
     // MARK: 문서 블록 (GH-70)
 
     /// 지금 카테고리·날짜에서 쓸 수 있는 칸인지 (R-6, R-8)
@@ -182,6 +188,12 @@ final class WishFormViewModel {
     /// 열었을 때와 입력이 달라졌는지 (R-18)
     var hasChanges: Bool {
         draft != initialDraft
+    }
+
+    /// 제목·카테고리 말고 문서에 적거나 고른 게 있다(이모지 포함). 캡처로 담으면 이 문서는 묻지 않고 닫으므로 그때는 진입 줄을 숨긴다
+    private var hasDocumentContent: Bool {
+        guard let initialDraft else { return false }
+        return draft.content != initialDraft.content
     }
 
     func send(_ action: Action) {
@@ -351,7 +363,50 @@ final class WishFormViewModel {
             state.companions = companions
         case .tapPhotoTextAmount:
             fillAmountFromPhotoText()
+        case .tapCaptureBatch:
+            guard isCaptureBatchEntryVisible, !hasFinished else { return }
+            sendClickLog(objectType: .button, objectId: .captureBatchEntry)
+            route = .captureBatchPicker
+        case .pickCaptureBatchPhotos(let images):
+            presentCaptureBatchSheet(images: images)
+        case .finishCaptureBatch(let saved):
+            finishCaptureBatch(saved: saved)
         }
+    }
+
+    // MARK: 캡처 여러 장 (GH-183)
+
+    private func presentCaptureBatchSheet(images: [Data]) {
+        // 원본을 읽는 사이 제목을 적었거나 다른 시트를 열었으면 늦게 온 사진은 버린다
+        guard !hasFinished, isCaptureBatchEntryVisible, state.sheet == nil else { return }
+        guard !images.isEmpty else {
+            route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
+            return
+        }
+        let sheet = CaptureBatchViewModel(
+            config: .init(images: images, category: state.category, currency: state.currency),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                photoTextRecognizer: dependency.photoTextRecognizer,
+                logManager: dependency.logManager,
+                randomEmoji: dependency.randomEmoji,
+                now: dependency.now
+            )
+        )
+        sheet.onFinish = { [weak self] saved in
+            self?.send(.finishCaptureBatch(saved))
+        }
+        state.sheet = .captureBatch(sheet)
+    }
+
+    /// 닫았으면 문서로 돌아오고, 담았으면 적던 문서는 두고 화면을 닫는다 (R-6, R-7)
+    private func finishCaptureBatch(saved: [Wish]) {
+        state.sheet = nil
+        guard !hasFinished, let summary = CaptureBatchSummary(saved: saved, writeCategory: state.category) else { return }
+        hasFinished = true
+        linkPreviewTask?.cancel()
+        route = .finishCaptureBatch(summary)
     }
 
     // MARK: 블록 (GH-70)
@@ -950,6 +1005,15 @@ final class WishFormViewModel {
 
 /// 버리기 확인에 쓰는 입력값 묶음
 struct WishFormDraft: Equatable {
+    /// 제목·카테고리·통화를 뺀 문서 내용 (GH-183 진입 줄 — 제목은 공백을 빼고 따로 본다)
+    var content: WishFormDraft {
+        WishFormDraft(
+            emoji: emoji, category: .wantToDo, title: "", deadline: deadline, deadlineKind: deadlineKind,
+            notifications: notifications, memo: memo, steps: steps, targetAmount: targetAmount, currency: "",
+            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions
+        )
+    }
+
     let emoji: String
     let category: Category
     let title: String

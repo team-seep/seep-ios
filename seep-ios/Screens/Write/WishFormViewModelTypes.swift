@@ -62,6 +62,10 @@ enum WishFormSheet: Identifiable, Equatable {
     case letter(FutureLetterViewModel)
     /// "누구랑 하고 싶어요?" 시트 (GH-122 R-1)
     case companion(CompanionSheetViewModel)
+    /// 캡처 여러 장으로 한 번에 담기 확인 시트 (GH-183 R-4)
+    case captureBatch(CaptureBatchViewModel)
+
+    static let captureBatchId = "captureBatch"
 
     var id: String {
         switch self {
@@ -73,6 +77,7 @@ enum WishFormSheet: Identifiable, Equatable {
         case .hashtag: return "hashtag"
         case .letter: return "letter"
         case .companion: return "companion"
+        case .captureBatch: return Self.captureBatchId
         }
     }
 }
@@ -146,6 +151,12 @@ extension WishFormViewModel {
         case tapCompanions
         /// 시트에서 정한 사람 (GH-122 R-1)
         case setCompanions([WishCompanion])
+        /// "캡처 여러 장으로 한 번에 담기" 줄 (GH-183 R-1)
+        case tapCaptureBatch
+        /// 여러 장 고르기에서 고른 사진 원본, 고른 순서대로 (GH-183 R-2)
+        case pickCaptureBatchPhotos([Data])
+        /// 확인 시트가 끝났다. 저장한 위시(닫기면 빈 배열) (GH-183 R-6, R-7)
+        case finishCaptureBatch([Wish])
     }
 
     enum Route: Equatable {
@@ -162,6 +173,10 @@ extension WishFormViewModel {
         case rewriteLetterAlert
         /// 저장을 못 했다(제목·날짜·링크 안내). 안내가 키보드에 가리지 않게 키보드를 내린다 (GH-171)
         case dismissKeyboard
+        /// 사진 여러 장 고르기 (GH-183 R-2)
+        case captureBatchPicker
+        /// 캡처로 한 번에 담았다 — 토스트를 띄우고 적기 화면을 닫는다 (GH-183 R-7)
+        case finishCaptureBatch(CaptureBatchSummary)
     }
 
     struct State: Equatable {
