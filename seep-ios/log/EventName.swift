@@ -24,4 +24,6 @@ enum EventName: String {
     case newyearChallengeComplete = "newyear_challenge_complete"
     /// 상세 "가는 김에" 캐러셀을 처음 옆으로 넘김 (상세가 나타날 때마다 1번) (GH-134)
     case nearbyWishesScroll = "nearby_wishes_scroll"
+    /// 기기 안 AI 가 사진 한 장을 다 알아봤다 (+result, duration_ms, has_price) (GH-197)
+    case photoAiAnalyze = "photo_ai_analyze"
 }

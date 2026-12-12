@@ -22,6 +22,7 @@ final class WishFormCaptureBatchFeatureTests: WishFormFeatureTestCase {
                 linkPreviewCache: linkPreviewCache,
                 photoStorage: photoStorage,
                 photoTextRecognizer: photoTextRecognizer,
+                photoWishRecognizer: photoWishRecognizer,
                 linkPreviewDelay: nil,
                 randomEmoji: { "🎲" },
                 now: { [unowned self] in self.now },

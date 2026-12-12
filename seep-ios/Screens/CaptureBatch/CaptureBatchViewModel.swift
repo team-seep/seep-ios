@@ -3,6 +3,7 @@ import Observation
 
 /// 캡처 여러 장으로 한 번에 담기 확인 시트 (GH-183).
 /// 고른 사진마다 기기 안에서 글자를 읽어 제목·금액을 미리 채우고, 켜진 줄을 한 번에 싶으로 저장한다.
+/// 기기 안 AI 를 쓸 수 있으면 글자 대신 모델이 사진을 한 장씩 보고 제목·카테고리·금액을 채운다 (GH-197)
 /// 사진 파일은 "담기"를 누른 뒤에만 쓴다 — 닫으면 아무것도 남지 않는다 (R-6)
 @Observable
 final class CaptureBatchViewModel {
@@ -11,6 +12,8 @@ final class CaptureBatchViewModel {
     static let maxPhotoCount = 10
 
     let screenName: ScreenName = .captureBatchBottomSheet
+    /// 적기 화면에서 고른 카테고리. 모델이 다른 카테고리를 고르면 줄에 표시한다 (GH-197 R-8)
+    var writeCategory: Category { config.category }
     private(set) var state: State
     private(set) var route: Route?
     /// 저장을 마쳤을 때 띄운 쪽(적기 문서)에 저장한 위시를 넘긴다. 닫기면 빈 배열
@@ -19,6 +22,8 @@ final class CaptureBatchViewModel {
     private let config: Config
     private let dependency: Dependency
     private var hasStartedRecognition = false
+    /// 사진을 한 장씩 알아보는 일. 건너뛰기·시트 내림에서 취소한다 (GH-197 R-7)
+    @ObservationIgnored private var analysisTask: Task<Void, Never>?
 
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
@@ -26,6 +31,12 @@ final class CaptureBatchViewModel {
         state = State(rows: config.images.prefix(Self.maxPhotoCount).enumerated().map { index, data in
             CaptureBatchRow(id: index, imageData: data, category: config.category)
         })
+        // 판정은 시트를 열 때마다 다시 한다 (GH-197 R-1)
+        state.isAIMode = dependency.photoWishRecognizer.isAvailable
+    }
+
+    deinit {
+        analysisTask?.cancel()
     }
 
     func send(_ action: Action) {
@@ -34,12 +45,17 @@ final class CaptureBatchViewModel {
         switch action {
         case .onAppear:
             startRecognition()
+        case .onDisappear:
+            stopAnalysis()
+        case .tapSkipWaiting:
+            skipWaiting()
         case .inputTitle(let rowId, let title):
             inputTitle(rowId: rowId, title: title)
         case .selectCategory(let rowId, let category):
             updateRow(rowId) { row in
                 guard row.category != category else { return }
                 row.category = category
+                row.isCategoryEdited = true
                 row.isChanged = true
             }
         case .removeAmount(let rowId):
@@ -77,6 +93,12 @@ final class CaptureBatchViewModel {
     // MARK: 글자 읽기 (R-3)
 
     private func startRecognition() {
+        if state.isAIMode {
+            // 시트 전환으로 잠깐 사라졌다 다시 나타나면 남은 장부터 이어서 알아본다
+            guard analysisTask == nil, state.isAnalyzing else { return }
+            startAnalysis()
+            return
+        }
         guard !hasStartedRecognition else { return }
         hasStartedRecognition = true
         for row in state.rows {
@@ -107,6 +129,85 @@ final class CaptureBatchViewModel {
         }
     }
 
+    // MARK: 기기 안 AI (GH-197)
+
+    /// 고른 순서대로 한 장씩 알아본다. 기기 모델은 요청을 하나씩 처리한다 (R-6)
+    private func startAnalysis() {
+        let recognizer = dependency.photoWishRecognizer
+        recognizer.prewarm()
+        let rows = state.rows.filter(\.isRecognizing).map { (id: $0.id, imageData: $0.imageData) }
+        let timeout = dependency.photoAITimeout
+        let category = config.category
+        let currency = config.currency
+        analysisTask = Task { @MainActor [weak self] in
+            for row in rows {
+                guard !Task.isCancelled else { return }
+                self?.state.analyzingRowId = row.id
+                let outcome = await PhotoWishAnalysis.run(
+                    recognizer: recognizer,
+                    imageData: row.imageData,
+                    timeout: timeout,
+                    fallbackCategory: category,
+                    currency: currency,
+                    titleMaxLength: Self.titleMaxLength
+                )
+                guard let self else { return }
+                self.applyAnalysis(rowId: row.id, outcome: outcome)
+            }
+            guard !Task.isCancelled else { return }
+            self?.state.analyzingRowId = nil
+            self?.analysisTask = nil
+        }
+    }
+
+    /// 시트가 내려가면 멈춘다. 알아보던 줄은 그대로 두어 다시 나타나면 이어서 알아본다 (R-7)
+    private func stopAnalysis() {
+        analysisTask?.cancel()
+        analysisTask = nil
+        state.analyzingRowId = nil
+    }
+
+    /// 끝난 장부터 채운다. 사용자가 이미 고친 값은 덮지 않는다 (R-6, R-7). 실패는 그 줄만 "알아보지 못했어요" (R-5)
+    private func applyAnalysis(rowId: Int, outcome: PhotoWishAnalysisOutcome) {
+        sendAnalyzeLog(outcome)
+        guard outcome.result != .cancelled else { return }
+        let isSaving = state.isSaving
+        updateRow(rowId) { row in
+            // 건너뛰기로 이미 빈 줄이 됐으면 늦게 온 결과는 버린다
+            guard row.isRecognizing else { return }
+            row.isRecognizing = false
+            guard !isSaving, let suggestion = outcome.suggestion else { return }
+            row.hasRecognizedTitle = true
+            row.aiCategory = suggestion.category
+            if !row.isCategoryEdited { row.category = suggestion.category }
+            row.amount = suggestion.amount
+            guard !row.isTitleEdited else { return }
+            row.title = suggestion.titles[0]
+            row.isChecked = true
+        }
+    }
+
+    /// 남은 분석을 멈추고 남은 줄을 빈 제목·체크 꺼짐으로 둔다. 그러면 바로 담을 수 있다 (R-7)
+    private func skipWaiting() {
+        guard state.isAnalyzing, !state.isSaving else { return }
+        stopAnalysis()
+        for index in state.rows.indices where state.rows[index].isRecognizing {
+            state.rows[index].isRecognizing = false
+        }
+    }
+
+    private func sendAnalyzeLog(_ outcome: PhotoWishAnalysisOutcome) {
+        dependency.logManager.sendEvent(event: CustomEvent(
+            screen: screenName,
+            name: .photoAiAnalyze,
+            extraParameters: [
+                .result: outcome.result.rawValue,
+                .durationMs: outcome.durationMs,
+                .hasPrice: outcome.suggestion?.amount != nil
+            ]
+        ))
+    }
+
     // MARK: 입력 (R-4)
 
     private func inputTitle(rowId: Int, title: String) {
@@ -132,7 +233,8 @@ final class CaptureBatchViewModel {
     }
 
     private func save() {
-        guard !state.isSaving else { return }
+        // AI 가 다 알아볼 때까지 담지 않는다 (GH-197 R-7)
+        guard !state.isSaving, !state.isAnalyzing else { return }
         let drafts = state.rows
             .filter { $0.isChecked && $0.hasTitle }
             .map { Draft(row: $0, wishId: UUID().uuidString) }
@@ -201,16 +303,26 @@ final class CaptureBatchViewModel {
     }
 
     private func sendSaveLog(saved: [Wish], drafts: [Draft]) {
+        let rows = drafts.map(\.row)
+        var parameters: [ParameterName: Any] = [
+            .photoCount: state.photoCount,
+            .wishCount: saved.count,
+            // 글자로 채운 제목을 그대로 담은 수. 사용자가 고쳐 쓴 제목은 세지 않는다
+            .titleCount: rows.filter { $0.hasRecognizedTitle && !$0.isTitleEdited }.count
+        ]
+        // 담은 줄 중 AI 제안을 그대로 / 고쳐 담은 수, AI 카테고리를 바꾼 수 (GH-197 트래킹)
+        if state.isAIMode {
+            let suggested = rows.filter(\.hasRecognizedTitle)
+            parameters[.aiSuggestedCount] = suggested.count
+            parameters[.aiKeptCount] = suggested.filter { !$0.isTitleEdited }.count
+            parameters[.aiEditedCount] = suggested.filter(\.isTitleEdited).count
+            parameters[.aiCategoryChangedCount] = rows.filter { $0.aiCategory != nil && $0.category != $0.aiCategory }.count
+        }
         dependency.logManager.sendEvent(event: ClickEvent(
             screen: screenName,
             objectType: .button,
             objectId: .saveCaptureBatch,
-            extraParameters: [
-                .photoCount: state.photoCount,
-                .wishCount: saved.count,
-                // 글자로 채운 제목을 그대로 담은 수. 사용자가 고쳐 쓴 제목은 세지 않는다
-                .titleCount: drafts.filter { $0.row.hasRecognizedTitle && !$0.row.isTitleEdited }.count
-            ]
+            extraParameters: parameters
         ))
     }
 }

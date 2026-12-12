@@ -126,37 +126,39 @@ struct WishDocumentEditor: View {
         }
     }
 
-    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-        pickedPhoto = nil
-        Task { @MainActor in
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                viewModel.send(.pickPhoto(data))
-            } else {
-                viewModel.send(.pickPhotoFailed)
-            }
-        }
-    }
-
     // MARK: 머리 (R-2 ~ R-4)
 
     private var head: some View {
         VStack(alignment: .leading, spacing: 0) {
             emojiView
                 .padding(.bottom, 12)
-            TextField(
-                "",
-                text: titleBinding,
-                prompt: Text(verbatim: state.titlePlaceholder).foregroundStyle(Color.gray3),
-                axis: .vertical
-            )
-            .font(.appleBold(size: 26))
-            .foregroundStyle(Color.gray5)
-            .tint(Color.seepBlue)
-            .lineLimit(1...2)
-            .submitLabel(.done)
-            .focused($focus, equals: .title)
-            .accessibilityLabel(Text(Strings.writeHeaderTitle))
+            HStack(alignment: .center, spacing: 8) {
+                TextField(
+                    "",
+                    text: titleBinding,
+                    prompt: Text(verbatim: state.titlePlaceholder).foregroundStyle(Color.gray3),
+                    axis: .vertical
+                )
+                .font(.appleBold(size: 26))
+                .foregroundStyle(Color.gray5)
+                .tint(Color.seepBlue)
+                .lineLimit(1...2)
+                .submitLabel(.done)
+                .focused($focus, equals: .title)
+                .accessibilityLabel(Text(Strings.writeHeaderTitle))
+                // 사진을 알아보는 동안에도 언제든 직접 적을 수 있다 (GH-197 R-9)
+                if state.isPhotoAIAnalyzing {
+                    WishPhotoAIProgressPill()
+                        .transition(.opacity)
+                }
+            }
+            if state.isPhotoAIAnalyzing {
+                Text(Strings.WishDocument.PhotoAi.noWaitFormat(state.title.count, WishFormViewModel.titleMaxLength))
+                    .font(.appleRegular(size: 12))
+                    .foregroundStyle(Color.gray4)
+                    .padding(.top, 4)
+                    .transition(.opacity)
+            }
             if let error = state.titleError {
                 WishFormError(message: error)
             }
@@ -185,21 +187,7 @@ struct WishDocumentEditor: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isCaptureBatchEntryVisible)
-    }
-
-    /// 제목 입력. 줄바꿈은 받지 않고 키보드를 내린다 (줄바꿈 키 = 완료)
-    private var titleBinding: Binding<String> {
-        Binding(
-            get: { state.title },
-            set: { text in
-                if text.contains("\n") {
-                    focus = nil
-                    viewModel.send(.inputTitle(text.replacingOccurrences(of: "\n", with: "")))
-                } else {
-                    viewModel.send(.inputTitle(text))
-                }
-            }
-        )
+        .animation(.easeInOut(duration: 0.2), value: state.isPhotoAIAnalyzing)
     }
 
     private var emojiView: some View {
@@ -439,6 +427,37 @@ struct WishDocumentEditor: View {
                 await Task.yield()
             }
             onFinish(wish)
+        }
+    }
+}
+
+// MARK: - 제목·사진 입력
+
+extension WishDocumentEditor {
+    /// 제목 입력. 줄바꿈은 받지 않고 키보드를 내린다 (줄바꿈 키 = 완료)
+    private var titleBinding: Binding<String> {
+        Binding(
+            get: { state.title },
+            set: { text in
+                if text.contains("\n") {
+                    focus = nil
+                    viewModel.send(.inputTitle(text.replacingOccurrences(of: "\n", with: "")))
+                } else {
+                    viewModel.send(.inputTitle(text))
+                }
+            }
+        )
+    }
+
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        pickedPhoto = nil
+        Task { @MainActor in
+            if let data = try? await item.loadTransferable(type: Data.self) {
+                viewModel.send(.pickPhoto(data))
+            } else {
+                viewModel.send(.pickPhotoFailed)
+            }
         }
     }
 }
