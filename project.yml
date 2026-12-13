@@ -143,6 +143,9 @@ targetTemplates:
       - target: ${widget_target}
       # 공유 시트 "싶에 담기" (GH-130)
       - target: ${share_target}
+      # 기기 안 AI 사진 알아보기 (GH-197). iOS 26+ 프레임워크라 약하게 링크한다 — iOS 18 기기에서 없어도 실행된다
+      - sdk: FoundationModels.framework
+        weak: true
       - package: Firebase
         product: FirebaseAnalytics
       - package: Firebase

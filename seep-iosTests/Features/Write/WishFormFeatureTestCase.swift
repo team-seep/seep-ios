@@ -10,6 +10,8 @@ class WishFormFeatureTestCase: ViewModelTestCase {
     var linkPreviewCache: MockLinkPreviewCache!
     var photoStorage: MockWishPhotoStorage!
     var photoTextRecognizer: MockPhotoTextRecognizer!
+    /// 기본은 지원 안 됨 — 시뮬레이터 Apple Intelligence 상태와 상관없이 글자 읽기 흐름으로 돈다 (GH-197)
+    var photoWishRecognizer: MockPhotoWishRecognizer!
     var userDefaults: UserDefaultsUtils!
     var now = Date(timeIntervalSince1970: 1_792_540_800) // 2026-10-20
 
@@ -21,6 +23,7 @@ class WishFormFeatureTestCase: ViewModelTestCase {
         linkPreviewCache = MockLinkPreviewCache()
         photoStorage = MockWishPhotoStorage()
         photoTextRecognizer = MockPhotoTextRecognizer()
+        photoWishRecognizer = MockPhotoWishRecognizer()
         userDefaults = UserDefaultsUtils(name: "test-gh64-wish-form")
     }
 
@@ -31,6 +34,7 @@ class WishFormFeatureTestCase: ViewModelTestCase {
         linkPreviewCache = nil
         photoStorage = nil
         photoTextRecognizer = nil
+        photoWishRecognizer = nil
         userDefaults = nil
         super.tearDown()
     }
@@ -47,6 +51,7 @@ class WishFormFeatureTestCase: ViewModelTestCase {
                 linkPreviewCache: linkPreviewCache,
                 photoStorage: photoStorage,
                 photoTextRecognizer: photoTextRecognizer,
+                photoWishRecognizer: photoWishRecognizer,
                 linkPreviewDelay: nil,
                 randomEmoji: { "🎲" },
                 now: { [unowned self] in self.now }

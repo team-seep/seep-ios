@@ -183,6 +183,7 @@ final class CompanionSheetFeatureTests: WishFormFeatureTestCase {
                 userDefaults: userDefaults,
                 photoStorage: photoStorage,
                 photoTextRecognizer: photoTextRecognizer,
+                photoWishRecognizer: MockPhotoWishRecognizer(),
                 linkPreviewDelay: nil,
                 now: { [unowned self] in self.now }
             )

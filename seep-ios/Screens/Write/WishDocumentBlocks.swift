@@ -353,8 +353,11 @@ struct WishDocumentBlocks: View {
                     WishPhotoTextSuggestion(
                         titles: state.photoTextTitles,
                         amount: state.photoTextAmountChip,
+                        isAISuggestion: state.isPhotoAISuggestion,
+                        category: state.photoAICategoryChip,
                         onTapTitle: { viewModel.send(.tapPhotoTextTitle($0)) },
-                        onTapAmount: { viewModel.send(.tapPhotoTextAmount) }
+                        onTapAmount: { viewModel.send(.tapPhotoTextAmount) },
+                        onTapCategory: { viewModel.send(.tapPhotoAICategory) }
                     )
                     .padding(.top, 6)
                     .transition(.opacity)
