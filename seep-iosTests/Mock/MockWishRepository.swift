@@ -326,6 +326,18 @@ final class MockWishRepository: WishRepository {
         return updateWishResult ?? .success(wish)
     }
 
+    private(set) var alignBudgetTargetCalls: [String] = []
+
+    /// 실제 저장소처럼 가고·하고 위시면 목표 금액을 항목 합계로 맞춘 위시를 돌려준다 (GH-181)
+    func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError> {
+        alignBudgetTargetCalls.append(wishId)
+        var wish = fetchWishResult.first { $0.id == wishId } ?? Wish(id: wishId)
+        if wish.needsBudgetTargetAlignment {
+            wish.targetAmount = wish.budgetTotal
+        }
+        return .success(wish)
+    }
+
     func cancelFinish(wishId: String) -> Result<Wish, RepositoryError> {
         cancelFinishCalledIds.append(wishId)
         if let cancelFinishResult { return cancelFinishResult }

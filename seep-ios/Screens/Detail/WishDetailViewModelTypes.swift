@@ -16,6 +16,8 @@ extension WishDetailViewModel {
         case wishesChanged
         /// 상단 바 "수정" (R-8)
         case tapEdit
+        /// 예산 섹션 "변경" → 수정 문서 (GH-181 R-4)
+        case tapEditBudget
         /// 상단 바 ⋯ (R-9)
         case tapMore
         case selectMoreItem(DetailMoreMenu.Item)

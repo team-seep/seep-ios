@@ -215,6 +215,7 @@ targetTemplates:
       - seep-ios/model/presentation/WidgetCopy.swift
       - seep-ios/model/presentation/WidgetDeepLink.swift
       - seep-ios/model/presentation/Wish.swift
+      - seep-ios/model/presentation/WishBudgetItem.swift
       - seep-ios/model/presentation/WishCompanion.swift
       - seep-ios/model/presentation/WishJournal.swift
       - seep-ios/model/presentation/WishLetGo.swift
@@ -295,6 +296,7 @@ targetTemplates:
       - seep-ios/model/presentation/DeadlineKind.swift
       - seep-ios/model/presentation/SeepNotification.swift
       - seep-ios/model/presentation/Wish.swift
+      - seep-ios/model/presentation/WishBudgetItem.swift
       - seep-ios/model/presentation/WishCompanion.swift
       - seep-ios/model/presentation/WishJournal.swift
       - seep-ios/model/presentation/WishLetGo.swift

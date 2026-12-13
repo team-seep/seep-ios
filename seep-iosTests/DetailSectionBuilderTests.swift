@@ -54,8 +54,8 @@ final class DetailSectionBuilderTests: XCTestCase {
     }
 
     func test_GH59_TC5_가고싶어요는_장소섹션이_사진앞에나온다() {
-        // Given 다른 카테고리 값(목표 금액·링크)이 남아 있어도 보이지 않는다
-        let wish = Wish(category: .wantToGo, steps: steps, targetAmount: 10_000, memo: "아침 일찍", link: "https://a.com")
+        // Given 다른 카테고리 값(링크)이 남아 있어도 보이지 않는다. 목표 금액은 GH-181 부터 가고 싶은 곳도 예산으로 보인다
+        let wish = Wish(category: .wantToGo, steps: steps, memo: "아침 일찍", link: "https://a.com")
 
         // When
         let sections = DetailSectionBuilder.sections(for: wish)

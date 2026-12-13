@@ -25,6 +25,8 @@ struct Wish: Equatable, Hashable {
     var tags: [String]
     /// 함께할 사람, 고른 순서대로 (GH-122)
     var companions: [WishCompanion]
+    /// 예산 항목, 적은 순서(order)대로. 갖고 싶어요에서는 숨긴다 (GH-181)
+    var budgetItems: [WishBudgetItem]
     var isSuccess: Bool
     /// 완료 소감 한 줄. 비어 있으면 소감 없음 (GH-25)
     var finishNote: String
@@ -141,6 +143,7 @@ struct Wish: Equatable, Hashable {
         hashtag: String = "",
         tags: [String] = [],
         companions: [WishCompanion] = [],
+        budgetItems: [WishBudgetItem] = [],
         isSuccess: Bool = false,
         finishNote: String = "",
         finishFeeling: FinishFeeling? = nil,
@@ -178,6 +181,7 @@ struct Wish: Equatable, Hashable {
         // 태그 하나만 넘기던 호출(이전·테스트)은 그 태그 하나로 본다
         self.tags = tags.isEmpty && !hashtag.isEmpty ? [hashtag] : tags
         self.companions = companions
+        self.budgetItems = budgetItems
         self.isSuccess = isSuccess
         self.finishNote = finishNote
         self.finishFeeling = finishFeeling
