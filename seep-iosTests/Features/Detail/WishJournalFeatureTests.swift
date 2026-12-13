@@ -75,7 +75,9 @@ final class WishJournalFeatureTests: ViewModelTestCase {
         // Then
         let journalIndex = try? XCTUnwrap(order.firstIndex(of: .journal))
         XCTAssertEqual(journalIndex, order.firstIndex(of: .steps).map { $0 + 1 })
-        XCTAssertEqual(journalIndex.map { $0 + 1 }, order.firstIndex(of: .savings))
+        // 가고·하고 싶은 것의 예산은 모은 돈 바로 위다 (GH-181 R-4)
+        XCTAssertEqual(journalIndex.map { $0 + 1 }, order.firstIndex(of: .budget))
+        XCTAssertEqual(order.firstIndex(of: .budget).map { $0 + 1 }, order.firstIndex(of: .savings))
     }
 
     // MARK: GH-95 TC2

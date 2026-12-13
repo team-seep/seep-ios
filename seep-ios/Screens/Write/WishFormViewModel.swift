@@ -34,6 +34,10 @@ final class WishFormViewModel {
     private var photoTextRequestId = 0
     /// 칩 줄 노출 로그는 사진마다 한 번 (GH-144 트래킹)
     private var hasSentPhotoTextImpression = false
+    /// 기기 안 AI 사진 알아보기. 사진을 빼거나 바꾸면 취소한다 (GH-197 R-11)
+    @ObservationIgnored private var photoAITask: Task<Void, Never>?
+    /// 저장 로그 `ai_title`·`ai_category`용. AI 제안이 온 사진이 있었을 때만 있다 (GH-197 트래킹)
+    private var photoAISaveLog: PhotoAISaveLog?
 
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
@@ -77,6 +81,7 @@ final class WishFormViewModel {
                     ? WishFormLetter(text: wish.futureLetter, sealedAt: wish.futureLetterSealedAt) : nil,
                 tagSelection: WishTagSelection(tags: wish.tags),
                 companions: wish.companions,
+                budgetItems: wish.budgetItems.map { WishFormBudgetItem(item: $0, currency: wish.currency) },
                 saveButtonState: .active
             )
             state.saveButtonState = validatedButtonState()
@@ -85,13 +90,18 @@ final class WishFormViewModel {
             if !wish.memo.isEmpty { revealed.insert(.memo) }
             if !wish.steps.isEmpty { revealed.insert(.steps) }
             if !wish.link.isEmpty { revealed.insert(.link) }
-            if wish.targetAmount > 0 { revealed.insert(.targetAmount) }
+            // 목표 금액·예산은 같은 값이라 둘 다 펼쳐 두고, 카테고리가 고른다 (GH-181 R-10)
+            if wish.targetAmount > 0 || !wish.budgetItems.isEmpty { revealed.formUnion([.targetAmount, .budget]) }
             state.revealedBlocks = revealed
             if !wish.photoFileName.isEmpty, dependency.photoStorage.photoURL(fileName: wish.photoFileName) == nil {
                 photoNotYetDownloaded = wish.photoFileName
             }
         }
         initialDraft = draft
+    }
+
+    deinit {
+        photoAITask?.cancel()
     }
 
     /// 수정 문서에서 고른 상태로 보일 기한 종류. "내년까지"로 정했어도 마감 해가 올해면 "올해 안에"다 — 시트 선택·문구가 맞게 (GH-118 R-4)
@@ -115,6 +125,12 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1).
+    /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
+    var isCaptureBatchEntryVisible: Bool {
+        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && !hasDocumentContent
+    }
+
     // MARK: 문서 블록 (GH-70)
 
     /// 지금 카테고리·날짜에서 쓸 수 있는 칸인지 (R-6, R-8)
@@ -123,6 +139,8 @@ final class WishFormViewModel {
         case .date, .memo, .steps, .photo, .letter, .companion: return true
         case .notification: return state.isDeadlineEnabled && state.deadline != nil
         case .link, .targetAmount: return state.category == .wantToGet
+        // 가고·하고 싶은 것은 목표 금액 대신 예산 (GH-181 R-1)
+        case .budget: return state.category != .wantToGet
         case .place: return isPlaceVisible
         }
     }
@@ -135,7 +153,7 @@ final class WishFormViewModel {
         case .photo: return state.photo != .none
         case .letter: return state.letter != nil
         case .companion: return !state.companions.isEmpty
-        case .memo, .steps, .link, .targetAmount: return state.revealedBlocks.contains(block)
+        case .memo, .steps, .link, .targetAmount, .budget: return state.revealedBlocks.contains(block)
         }
     }
 
@@ -184,6 +202,12 @@ final class WishFormViewModel {
         draft != initialDraft
     }
 
+    /// 제목·카테고리 말고 문서에 적거나 고른 게 있다(이모지 포함). 캡처로 담으면 이 문서는 묻지 않고 닫으므로 그때는 진입 줄을 숨긴다
+    private var hasDocumentContent: Bool {
+        guard let initialDraft else { return false }
+        return draft.content != initialDraft.content
+    }
+
     func send(_ action: Action) {
         switch action {
         case .onAppear:
@@ -199,6 +223,8 @@ final class WishFormViewModel {
             state.emoji = dependency.randomEmoji()
         case .selectCategory(let category):
             state.category = category
+            // 가고·하고로 돌아오면 숨겨 둔 항목 합계가 다시 목표 금액이 된다 (GH-181 R-6)
+            syncBudgetTotal()
             updateButtonState()
             // 갖고 싶어요로 바꾸면 금액 칩이 처음 보일 수 있다 (GH-144 R-5)
             sendPhotoTextImpressionIfNeeded()
@@ -263,6 +289,8 @@ final class WishFormViewModel {
         case .deleteStep(let index):
             deleteStep(index: index)
         case .inputTargetAmount(let text):
+            // 항목이 있으면 합계는 항목 합이다 (GH-181 R-2)
+            guard !state.isBudgetTotalAuto else { return }
             let input = AmountFormatter.input(text, currency: state.currency)
             state.targetAmountText = input.text
             state.targetAmount = input.amount
@@ -345,13 +373,74 @@ final class WishFormViewModel {
             presentLetterSheet()
         case .tapPhotoTextTitle(let title):
             fillTitleFromPhotoText(title)
+        case .tapPhotoAICategory:
+            applyPhotoAICategory()
+        case .tapCaptureBatch:
+            guard isCaptureBatchEntryVisible, !hasFinished else { return }
+            sendClickLog(objectType: .button, objectId: .captureBatchEntry)
+            route = .captureBatchPicker
+        case .pickCaptureBatchPhotos(let images):
+            presentCaptureBatchSheet(images: images)
+        case .finishCaptureBatch(let saved):
+            finishCaptureBatch(saved: saved)
         case .tapCompanions:
             presentCompanionSheet()
         case .setCompanions(let companions):
             state.companions = companions
         case .tapPhotoTextAmount:
             fillAmountFromPhotoText()
+        case .tapAddBudgetItem:
+            addBudgetItem()
+        case .inputBudgetItemTitle(let id, let title):
+            updateBudgetItem(id: id) { $0.title = String(title.prefix(WishBudgetItem.titleMaxLength)) }
+        case .inputBudgetItemAmount(let id, let text):
+            let input = AmountFormatter.input(text, currency: state.currency)
+            updateBudgetItem(id: id) { item in
+                item.amountText = input.text
+                item.amount = input.amount
+            }
+        case .deleteBudgetItem(let id):
+            state.budgetItems.removeAll { $0.id == id }
+            syncBudgetTotal()
         }
+    }
+
+    // MARK: 캡처 여러 장 (GH-183)
+
+    private func presentCaptureBatchSheet(images: [Data]) {
+        // 원본을 읽는 사이 제목을 적었거나 다른 시트를 열었으면 늦게 온 사진은 버린다
+        guard !hasFinished, isCaptureBatchEntryVisible, state.sheet == nil else { return }
+        guard !images.isEmpty else {
+            route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
+            return
+        }
+        let sheet = CaptureBatchViewModel(
+            config: .init(images: images, category: state.category, currency: state.currency),
+            dependency: .init(
+                wishRepository: dependency.wishRepository,
+                photoStorage: dependency.photoStorage,
+                photoTextRecognizer: dependency.photoTextRecognizer,
+                photoWishRecognizer: dependency.photoWishRecognizer,
+                photoAITimeout: dependency.photoAITimeout,
+                logManager: dependency.logManager,
+                randomEmoji: dependency.randomEmoji,
+                now: dependency.now
+            )
+        )
+        sheet.onFinish = { [weak self] saved in
+            self?.send(.finishCaptureBatch(saved))
+        }
+        state.sheet = .captureBatch(sheet)
+    }
+
+    /// 닫았으면 문서로 돌아오고, 담았으면 적던 문서는 두고 화면을 닫는다 (R-6, R-7)
+    private func finishCaptureBatch(saved: [Wish]) {
+        state.sheet = nil
+        guard !hasFinished, let summary = CaptureBatchSummary(saved: saved, writeCategory: state.category) else { return }
+        hasFinished = true
+        linkPreviewTask?.cancel()
+        photoAITask?.cancel()
+        route = .finishCaptureBatch(summary)
     }
 
     // MARK: 블록 (GH-70)
@@ -379,8 +468,16 @@ final class WishFormViewModel {
             state.revealedBlocks.insert(.link)
             route = .focus(.link)
         case .targetAmount:
-            state.revealedBlocks.insert(.targetAmount)
+            state.revealedBlocks.formUnion([.targetAmount, .budget])
             route = .focus(.targetAmount)
+        case .budget:
+            // 빈 항목 한 줄을 펼치고 이름 칸에 커서를 둔다 (GH-181 R-2)
+            state.revealedBlocks.formUnion([.targetAmount, .budget])
+            if state.budgetItems.isEmpty {
+                let row = WishFormBudgetItem()
+                state.budgetItems = [row]
+                route = .focus(.budgetItemTitle(row.id))
+            }
         case .steps:
             state.revealedBlocks.insert(.steps)
             send(.tapAddStep)
@@ -436,9 +533,15 @@ final class WishFormViewModel {
             state.steps = []
         case .link:
             updateLink(text: "")
-        case .targetAmount:
+        case .targetAmount, .budget:
+            // 목표 금액·예산은 같은 값이다. 지우면 항목 전부와 목표 금액을 지운다 — 모은 돈 기록은 남는다 (GH-181 R-3)
             state.targetAmount = 0
             state.targetAmountText = ""
+            // 갖고 싶어요에서 목표 금액을 지울 때는 숨겨 둔 예산 항목을 남긴다 — 보이지 않는 것을 지우지 않는다 (R-6)
+            if block == .budget || state.category != .wantToGet {
+                state.budgetItems = []
+            }
+            state.revealedBlocks.subtract([.targetAmount, .budget])
         case .place:
             state.place = nil
         case .photo:
@@ -466,6 +569,53 @@ final class WishFormViewModel {
         let input = AmountFormatter.input(state.targetAmountText, currency: currency)
         state.targetAmountText = input.text
         state.targetAmount = input.amount
+        rereadBudgetItems(currency: currency)
+        syncBudgetTotal()
+    }
+
+    // MARK: 예산 (GH-181)
+
+    /// 통화가 바뀌면 항목 금액 글자도 새 통화의 소수 자릿수로 다시 읽는다. 갖고 싶어요에서 숨겨 둔 항목도 같은 통화로 저장되므로 같이 맞춘다
+    private func rereadBudgetItems(currency: String) {
+        for index in state.budgetItems.indices {
+            let itemInput = AmountFormatter.input(state.budgetItems[index].amountText, currency: currency)
+            state.budgetItems[index].amountText = itemInput.text
+            state.budgetItems[index].amount = itemInput.amount
+        }
+    }
+
+    private func addBudgetItem() {
+        guard state.isAddBudgetItemEnabled else { return }
+        dependency.logManager.sendEvent(event: ClickEvent(
+            screen: screenName,
+            objectType: .button,
+            objectId: .addBudgetItem,
+            extraParameters: [.category: state.category.rawValue]
+        ))
+        let row = WishFormBudgetItem()
+        state.budgetItems.append(row)
+        route = .focus(.budgetItemTitle(row.id))
+    }
+
+    private func updateBudgetItem(id: String, _ change: (inout WishFormBudgetItem) -> Void) {
+        guard let index = state.budgetItems.firstIndex(where: { $0.id == id }) else { return }
+        change(&state.budgetItems[index])
+        syncBudgetTotal()
+    }
+
+    /// 저장할 항목이 있으면 합계 칸(목표 금액)을 항목 합으로 맞춘다. 항목이 모두 빠지면 마지막 합계를 남겨 직접 고치게 한다 (R-2)
+    private func syncBudgetTotal() {
+        guard state.isBudgetTotalAuto else { return }
+        // 항목이 있으면 그 합계가 저장되므로 블록도 보인다 — 갖고 싶어요에서 목표 금액만 지우고 돌아온 경우 (R-6)
+        state.revealedBlocks.formUnion([.targetAmount, .budget])
+        let total = WishBudgetItem.total(state.savableBudgetItems)
+        state.targetAmount = total
+        state.targetAmountText = AmountFormatter.inputText(from: total, currency: state.currency)
+    }
+
+    /// 저장할 목표 금액. 가고·하고는 항목이 있으면 항목 합계, 없으면 직접 적은 합계 (GH-181 R-2, R-6)
+    private var targetAmountToSave: Int {
+        state.isBudgetTotalAuto ? WishBudgetItem.total(state.savableBudgetItems) : state.targetAmount
     }
 
     private var draft: WishFormDraft {
@@ -485,7 +635,8 @@ final class WishFormViewModel {
             photo: state.photo,
             letter: state.letter,
             tags: state.tagSelection.tags,
-            companions: state.companions
+            companions: state.companions,
+            budgetItems: state.budgetItems
         )
     }
 
@@ -672,10 +823,15 @@ final class WishFormViewModel {
 
     // MARK: 사진 속 글자 (GH-144)
 
-    /// 새로 고른 사진만 읽는다. 저장된 사진을 열 때는 읽지 않는다 (R-1)
+    /// 새로 고른 사진만 읽는다. 저장된 사진을 열 때는 읽지 않는다 (R-1).
+    /// 기기 안 AI 를 쓸 수 있으면 글자를 읽지 않고 모델이 사진을 본다 — 판정은 사진을 고를 때마다 다시 한다 (GH-197 R-1, R-2)
     private func recognizePhotoText(_ data: Data) {
         clearPhotoText()
         let requestId = photoTextRequestId
+        if dependency.photoWishRecognizer.isAvailable {
+            analyzePhotoWithAI(data, requestId: requestId)
+            return
+        }
         dependency.photoTextRecognizer.recognizeText(imageData: data) { [weak self] lines in
             guard let self, self.photoTextRequestId == requestId else { return }
             let suggestion = PhotoTextSuggester.suggest(lines: lines, currentCurrency: self.state.currency)
@@ -700,6 +856,81 @@ final class WishFormViewModel {
         hasSentPhotoTextImpression = false
         state.photoTextTitles = []
         state.photoTextAmount = nil
+        photoAITask?.cancel()
+        photoAITask = nil
+        state.isPhotoAIAnalyzing = false
+        state.isPhotoAISuggestion = false
+        state.photoAICategory = nil
+        // 사진을 빼거나 바꾸면 앞 사진의 AI 제안은 저장 로그에서도 뺀다
+        photoAISaveLog = nil
+    }
+
+    // MARK: 기기 안 AI 사진 알아보기 (GH-197)
+
+    /// 화면을 막지 않는다. 제목 칸 옆 진행 표시만 두고 그사이 직접 적어도 된다 (R-9)
+    private func analyzePhotoWithAI(_ data: Data, requestId: Int) {
+        state.isPhotoAIAnalyzing = true
+        let recognizer = dependency.photoWishRecognizer
+        let timeout = dependency.photoAITimeout
+        let category = state.category
+        let currency = state.currency
+        photoAITask = Task { @MainActor [weak self] in
+            let outcome = await PhotoWishAnalysis.run(
+                recognizer: recognizer,
+                imageData: data,
+                timeout: timeout,
+                fallbackCategory: category,
+                currency: currency,
+                titleMaxLength: Self.titleMaxLength
+            )
+            self?.applyPhotoAI(outcome, requestId: requestId)
+        }
+    }
+
+    /// 제목이 비어 있으면 1순위로 채우고, 적고 있으면 덮지 않고 칩으로만 (R-10). 실패면 진행 표시만 사라진다 (R-5)
+    private func applyPhotoAI(_ outcome: PhotoWishAnalysisOutcome, requestId: Int) {
+        sendPhotoAIAnalyzeLog(outcome)
+        // 사진을 빼거나 바꿨으면 늦게 온 결과는 버린다 (R-11)
+        guard photoTextRequestId == requestId, !hasFinished else { return }
+        state.isPhotoAIAnalyzing = false
+        guard let suggestion = outcome.suggestion else { return }
+        state.isPhotoAISuggestion = true
+        state.photoAICategory = suggestion.category
+        state.photoTextAmount = suggestion.amount
+        var saveLog = PhotoAISaveLog(category: suggestion.category)
+        if state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            inputTitle(suggestion.titles[0])
+            state.titleError = nil
+            saveLog.filledTitle = state.title
+        } else {
+            state.photoTextTitles = suggestion.titles
+        }
+        photoAISaveLog = saveLog
+        sendPhotoTextImpressionIfNeeded()
+    }
+
+    /// 사진을 보고 고른 카테고리로 바꾼다. 갖고 싶어요가 아니게 되면 금액 칩은 GH-144 규칙대로 숨는다 (R-10)
+    private func applyPhotoAICategory() {
+        guard let category = state.photoAICategoryChip else { return }
+        send(.selectCategory(category))
+    }
+
+    private func sendPhotoAIAnalyzeLog(_ outcome: PhotoWishAnalysisOutcome) {
+        dependency.logManager.sendEvent(event: CustomEvent(
+            screen: screenName,
+            name: .photoAiAnalyze,
+            extraParameters: [
+                .result: outcome.result.rawValue,
+                .durationMs: outcome.durationMs,
+                .hasPrice: outcome.suggestion?.amount != nil
+            ]
+        ))
+    }
+
+    /// 저장 클릭에 붙일 `ai_title`·`ai_category`. AI 제안이 없었으면 빈 값 (GH-197 트래킹)
+    private var photoAISaveParameters: [ParameterName: Any] {
+        guard let log = photoAISaveLog else { return [:] }
+        return [.aiTitle: log.titleValue(current: state.title), .aiCategory: log.categoryValue(current: state.category)]
     }
 
     /// 제목이 비어 있지 않아도 바꾼다 — 사용자가 눌렀으니까 (R-4)
@@ -709,14 +940,19 @@ final class WishFormViewModel {
         // 칩은 이미 18자 안으로 잘라 두었다 — 직접 치다 닿은 게 아니라 최대 길이 안내는 띄우지 않는다
         state.titleError = nil
         state.photoTextTitles = []
+        if state.isPhotoAISuggestion { photoAISaveLog?.filledTitle = state.title }
         didFillFromPhotoText(kind: "title")
     }
 
     /// 목표 금액 블록을 열고(열려 있으면 값만) 금액·통화를 넣는다 (R-5)
     private func fillAmountFromPhotoText() {
         guard let found = state.photoTextAmountChip else { return }
-        state.revealedBlocks.insert(.targetAmount)
-        state.currency = found.currency
+        // 예산 블록과 같은 목표 금액을 쓰므로 같이 펼친다 — 가고·하고로 바꿔도 넣은 금액이 보이게 (GH-181 R-10)
+        state.revealedBlocks.formUnion([.targetAmount, .budget])
+        if found.currency != state.currency {
+            state.currency = found.currency
+            rereadBudgetItems(currency: found.currency)
+        }
         state.targetAmount = found.amount
         state.targetAmountText = AmountFormatter.inputText(from: found.amount, currency: found.currency)
         state.photoTextAmount = nil
@@ -830,6 +1066,7 @@ final class WishFormViewModel {
         guard !hasFinished else { return }
         hasFinished = true
         linkPreviewTask?.cancel()
+        photoAITask?.cancel()
         route = .finish(wish)
     }
 
@@ -850,12 +1087,14 @@ final class WishFormViewModel {
             deadlineKind: state.isDeadlineEnabled ? state.deadlineKind : .date,
             notifications: state.isNotificationEnabled ? state.notifications : [],
             steps: state.steps,
-            // 다른 카테고리로 바꿨으면 입력했던 목표 금액은 버린다 (GH-16 R-1)
-            targetAmount: state.category == .wantToGet ? state.targetAmount : 0,
+            // 세 카테고리 모두 목표 금액을 쓴다. 가고·하고는 예산 합계 (GH-181 R-1)
+            targetAmount: targetAmountToSave,
             currency: state.currency,
             memo: state.memo,
             tags: state.tagSelection.tags,
             companions: state.companions,
+            // 새로 적다가 갖고 싶어요로 바꿨으면 적던 항목은 저장하지 않는다 (GH-181 R-10)
+            budgetItems: state.category == .wantToGet ? [] : state.savableBudgetItems,
             // 다른 카테고리로 바꿨으면 링크도 버린다 (GH-29 R-1)
             link: state.link.storedLink(category: state.category),
             // 다른 카테고리로 바꿨으면 골랐던 장소는 버린다 (GH-31 R-1)
@@ -875,6 +1114,7 @@ final class WishFormViewModel {
                 objectType: .button,
                 objectId: .write,
                 extraParameters: [.hasTargetAmount: saved.targetAmount > 0, .tagCount: saved.tags.count]
+                    .merging(photoAISaveParameters) { $1 }
             ))
             if config.previousWishId != nil {
                 sendClickLog(objectType: .button, objectId: .saveChainedWish)
@@ -898,13 +1138,15 @@ final class WishFormViewModel {
             finishDate: original.finishDate,
             notifications: state.isNotificationEnabled ? state.notifications : [],
             steps: state.steps,
-            // 다른 카테고리로 바꿨으면 목표 금액은 0 으로 저장하고 기록은 남긴다 (GH-16 R-1)
-            targetAmount: state.category == .wantToGet ? state.targetAmount : 0,
+            // 카테고리를 바꿔도 목표 금액·모은 돈은 남는다 (GH-181 R-6)
+            targetAmount: targetAmountToSave,
             currency: state.currency,
             savings: original.savings,
             memo: state.memo,
             tags: state.tagSelection.tags,
             companions: state.companions,
+            // 갖고 싶어요로 바꿔도 항목은 지우지 않고 숨긴다 (GH-181 R-6)
+            budgetItems: state.savableBudgetItems,
             isSuccess: original.isSuccess,
             finishNote: original.finishNote,
             finishFeeling: original.finishFeeling,
@@ -950,6 +1192,16 @@ final class WishFormViewModel {
 
 /// 버리기 확인에 쓰는 입력값 묶음
 struct WishFormDraft: Equatable {
+    /// 제목·카테고리·통화를 뺀 문서 내용 (GH-183 진입 줄 — 제목은 공백을 빼고 따로 본다)
+    var content: WishFormDraft {
+        WishFormDraft(
+            emoji: emoji, category: .wantToDo, title: "", deadline: deadline, deadlineKind: deadlineKind,
+            notifications: notifications, memo: memo, steps: steps, targetAmount: targetAmount, currency: "",
+            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions,
+            budgetItems: budgetItems
+        )
+    }
+
     let emoji: String
     let category: Category
     let title: String
@@ -966,4 +1218,5 @@ struct WishFormDraft: Equatable {
     let letter: WishFormLetter?
     let tags: [String]
     let companions: [WishCompanion]
+    let budgetItems: [WishFormBudgetItem]
 }

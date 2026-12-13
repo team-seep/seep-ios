@@ -151,19 +151,7 @@ final class WishFormLegacyFeatureTests: WishFormFeatureTestCase {
 
     // MARK: GH-16 TC2
 
-    func test_GH16_TC2_갖고싶어요에서입력후_다른카테고리로바꿔저장하면_targetAmount는0이다() {
-        // Given
-        let viewModel = makeWrite(category: .wantToGet, title: "에어팟 맥스")
-        viewModel.send(.inputTargetAmount("769000"))
-        viewModel.send(.selectCategory(.wantToDo))
-
-        // When
-        viewModel.send(.tapSave)
-
-        // Then
-        XCTAssertEqual(wishRepository.addedWishes.first?.category, .wantToDo)
-        XCTAssertEqual(wishRepository.addedWishes.first?.targetAmount, 0)
-    }
+    // 다른 카테고리로 바꿔도 목표 금액은 남는다 — GH-181 R-6 이 바꿨다(WishBudgetFormFeatureTests TC9)
 
     func test_GH16_TC2_다른카테고리로갔다가_갖고싶어요로돌아오면_입력했던목표금액이저장된다() {
         // Given
@@ -269,7 +257,7 @@ final class WishFormLegacyFeatureTests: WishFormFeatureTestCase {
 
     // MARK: GH-16 TC13
 
-    func test_GH16_TC13_카테고리를하고싶어요로바꿔_수정완료하면_targetAmount0으로저장되고_기록은남는다() {
+    func test_GH16_TC13_카테고리를하고싶어요로바꿔_수정완료하면_targetAmount와기록이남는다() {
         // Given
         let viewModel = makeEditWithAmount(targetAmount: 769_000)
 
@@ -279,7 +267,8 @@ final class WishFormLegacyFeatureTests: WishFormFeatureTestCase {
 
         // Then
         XCTAssertEqual(wishRepository.updatedWishes.first?.category, .wantToDo)
-        XCTAssertEqual(wishRepository.updatedWishes.first?.targetAmount, 0)
+        // 하고 싶은 것도 목표 금액(예산 합계)을 쓴다 (GH-181 R-6)
+        XCTAssertEqual(wishRepository.updatedWishes.first?.targetAmount, 769_000)
         XCTAssertEqual(finishedWish(viewModel)?.savings.count, 2)
     }
 

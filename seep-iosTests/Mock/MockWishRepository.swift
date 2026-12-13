@@ -321,9 +321,32 @@ final class MockWishRepository: WishRepository {
         return result
     }
 
+    /// 한 번에 저장한 위시 묶음 (GH-183). nil 이면 넘긴 위시를 그대로 성공으로 돌려준다
+    private(set) var addWishesCalls: [[Wish]] = []
+    var addWishesResult: Result<[Wish], RepositoryError>?
+
+    func addWishes(_ wishes: [Wish]) -> Result<[Wish], RepositoryError> {
+        addWishesCalls.append(wishes)
+        let result = addWishesResult ?? .success(wishes)
+        if case .success(let saved) = result { createdWishes.append(contentsOf: saved) }
+        return result
+    }
+
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
         updatedWishes.append(wish)
         return updateWishResult ?? .success(wish)
+    }
+
+    private(set) var alignBudgetTargetCalls: [String] = []
+
+    /// 실제 저장소처럼 가고·하고 위시면 목표 금액을 항목 합계로 맞춘 위시를 돌려준다 (GH-181)
+    func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError> {
+        alignBudgetTargetCalls.append(wishId)
+        var wish = fetchWishResult.first { $0.id == wishId } ?? Wish(id: wishId)
+        if wish.needsBudgetTargetAlignment {
+            wish.targetAmount = wish.budgetTotal
+        }
+        return .success(wish)
     }
 
     func cancelFinish(wishId: String) -> Result<Wish, RepositoryError> {

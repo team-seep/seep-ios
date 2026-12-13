@@ -33,9 +33,38 @@ struct DetailStepsBody: View {
     }
 }
 
+/// 예산 항목 목록 (GH-181 R-4): 이름 Regular 16 `gray5` 왼쪽, 금액 Regular 16 `gray4` 오른쪽. 항목이 없으면(합계만) 그리지 않는다
+struct DetailBudgetBody: View {
+    let items: [WishBudgetItem]
+    let currency: String
+
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(items) { item in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(verbatim: item.title)
+                            .font(.appleRegular(size: 16))
+                            .foregroundStyle(Color.gray5)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Text(verbatim: AmountFormatter.money(item.amount, currency: currency))
+                            .font(.appleRegular(size: 16))
+                            .foregroundStyle(Color.gray4)
+                    }
+                    .frame(minHeight: 36)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+}
+
 /// 모은 돈 본문 (GH-16, GH-59 R-6): 큰 금액 ExtraBold 22 + "/ 목표" · 진행 바 · 남은 금액 문구 · 적금 계획 줄(GH-121) · 기록 목록
 struct DetailSavingsBody: View {
     let progress: WishSavingProgress
+    /// 다 모았을 때 문구. 카테고리마다 다르다 (GH-181 R-5)
+    let completedMessage: String
     let savings: [WishSaving]
     private var currency: String { progress.currency }
     /// 적금 계획 줄. nil 이면 그리지 않는다 (GH-121 R-1)
@@ -74,7 +103,7 @@ struct DetailSavingsBody: View {
     @ViewBuilder
     private var message: some View {
         if progress.isCompleted {
-            Text(Strings.Detail.Saving.completed)
+            Text(verbatim: completedMessage)
                 .font(.appleBold(size: 14))
                 .foregroundStyle(Color.seepBlue)
         } else {

@@ -17,6 +17,8 @@ enum WishDocumentBlock: String, CaseIterable, Hashable {
     case notification
     case link
     case targetAmount = "target_amount"
+    /// 가고·하고 싶은 것의 예산(항목 + 합계·목표 금액). 갖고 싶은 것의 목표 금액과 같은 값을 쓴다 (GH-181 R-1, R-10)
+    case budget
     case place
     /// 사진 한 장 (GH-61 R-10)
     case photo
@@ -24,7 +26,41 @@ enum WishDocumentBlock: String, CaseIterable, Hashable {
     case letter = "future_letter"
 
     /// 문서에 놓는 순서. 날짜는 머리의 D-day 줄이라 블록 목록에 없다 (R-5)
-    static let documentOrder: [WishDocumentBlock] = [.memo, .companion, .steps, .notification, .link, .targetAmount, .place, .photo, .letter]
+    static let documentOrder: [WishDocumentBlock] = [.memo, .companion, .steps, .notification, .link, .targetAmount, .budget, .place, .photo, .letter]
+}
+
+/// 예산 블록의 항목 한 줄 입력값 (GH-181 R-2). 이름이나 금액이 빈 줄도 문서에는 남지만 저장·합계에서는 뺀다 (R-3, R-9)
+struct WishFormBudgetItem: Equatable, Identifiable {
+    let id: String
+    var title: String
+    /// 금액 칸에 보일 문자열. 소수가 있는 통화는 치는 중인 소수점을 남긴다 (GH-103 R-17)
+    var amountText: String
+    /// 통화의 최소 단위 정수
+    var amount: Int
+
+    init(id: String = UUID().uuidString, title: String = "", amountText: String = "", amount: Int = 0) {
+        self.id = id
+        self.title = title
+        self.amountText = amountText
+        self.amount = amount
+    }
+
+    init(item: WishBudgetItem, currency: String) {
+        self.init(
+            id: item.id,
+            title: item.title,
+            amountText: AmountFormatter.inputText(from: item.amount, currency: currency),
+            amount: item.amount
+        )
+    }
+
+    /// 저장할 항목들, 적은 순서대로. 이름·금액이 모두 있는 줄만 (R-3)
+    static func savable(_ rows: [WishFormBudgetItem]) -> [WishBudgetItem] {
+        rows.map { WishBudgetItem(id: $0.id, title: $0.title.trimmingCharacters(in: .whitespacesAndNewlines), amount: $0.amount, order: 0) }
+            .filter(\.isComplete)
+            .enumerated()
+            .map { order, item in WishBudgetItem(id: item.id, title: item.title, amount: item.amount, order: order) }
+    }
 }
 
 /// 문서의 사진 블록 값 (GH-61 R-10, R-11). 고른 사진은 저장할 때 파일로 쓴다
@@ -62,6 +98,10 @@ enum WishFormSheet: Identifiable, Equatable {
     case letter(FutureLetterViewModel)
     /// "누구랑 하고 싶어요?" 시트 (GH-122 R-1)
     case companion(CompanionSheetViewModel)
+    /// 캡처 여러 장으로 한 번에 담기 확인 시트 (GH-183 R-4)
+    case captureBatch(CaptureBatchViewModel)
+
+    static let captureBatchId = "captureBatch"
 
     var id: String {
         switch self {
@@ -73,6 +113,7 @@ enum WishFormSheet: Identifiable, Equatable {
         case .hashtag: return "hashtag"
         case .letter: return "letter"
         case .companion: return "companion"
+        case .captureBatch: return Self.captureBatchId
         }
     }
 }
@@ -140,12 +181,27 @@ extension WishFormViewModel {
         case confirmRewriteLetter
         /// 사진에서 찾은 제목 칩 (GH-144 R-4)
         case tapPhotoTextTitle(String)
+        /// 사진을 보고 고른 카테고리 칩 "{카테고리}로 바꾸기" (GH-197 R-10)
+        case tapPhotoAICategory
+        /// "캡처 여러 장으로 한 번에 담기" 줄 (GH-183 R-1)
+        case tapCaptureBatch
+        /// 여러 장 고르기에서 고른 사진 원본, 고른 순서대로 (GH-183 R-2)
+        case pickCaptureBatchPhotos([Data])
+        /// 확인 시트가 끝났다. 저장한 위시(닫기면 빈 배열) (GH-183 R-6, R-7)
+        case finishCaptureBatch([Wish])
         /// 사진에서 찾은 금액 칩 (GH-144 R-5)
         case tapPhotoTextAmount
         /// 문서 "누구랑" 블록·변경 → 시트 (GH-122 R-1)
         case tapCompanions
         /// 시트에서 정한 사람 (GH-122 R-1)
         case setCompanions([WishCompanion])
+        /// 예산 블록 "＋ 항목 추가" (GH-181 R-2)
+        case tapAddBudgetItem
+        /// 예산 항목 이름·금액 칸 입력 (GH-181 R-2)
+        case inputBudgetItemTitle(id: String, String)
+        case inputBudgetItemAmount(id: String, String)
+        /// 예산 항목 줄의 x (GH-181 R-3)
+        case deleteBudgetItem(id: String)
     }
 
     enum Route: Equatable {
@@ -162,6 +218,10 @@ extension WishFormViewModel {
         case rewriteLetterAlert
         /// 저장을 못 했다(제목·날짜·링크 안내). 안내가 키보드에 가리지 않게 키보드를 내린다 (GH-171)
         case dismissKeyboard
+        /// 사진 여러 장 고르기 (GH-183 R-2)
+        case captureBatchPicker
+        /// 캡처로 한 번에 담았다 — 토스트를 띄우고 적기 화면을 닫는다 (GH-183 R-7)
+        case finishCaptureBatch(CaptureBatchSummary)
     }
 
     struct State: Equatable {
@@ -208,6 +268,8 @@ extension WishFormViewModel {
         var recentCustomTags: [String] = []
         /// 함께할 사람, 고른 순서대로 (GH-122)
         var companions: [WishCompanion] = []
+        /// 예산 항목 줄, 적은 순서대로. 갖고 싶어요에서는 숨기기만 한다 (GH-181 R-6)
+        var budgetItems: [WishFormBudgetItem] = []
         var saveButtonState: WishFormSaveButtonState
         var sheet: WishFormSheet?
         /// 칩으로 꺼낸 메모·단계·링크·목표 금액 블록. 날짜·알림·장소는 값 자체로 펼침을 정한다
@@ -216,6 +278,12 @@ extension WishFormViewModel {
         var photoTextTitles: [String] = []
         /// 사진에서 찾은 금액. 칩으로 보일지는 `photoTextAmountChip`이 정한다 (GH-144 R-5)
         var photoTextAmount: PhotoTextAmount?
+        /// 기기 안 AI 가 고른 사진을 알아보는 중 — 제목 칸 옆 진행 표시 (GH-197 R-9)
+        var isPhotoAIAnalyzing = false
+        /// 칩 줄이 AI 제안이다 — 캡션 "사진을 보고 고른 제안" (GH-197 R-10)
+        var isPhotoAISuggestion = false
+        /// 사진을 보고 고른 카테고리. 지금 카테고리와 다를 때만 칩으로 보인다 (GH-197 R-10)
+        var photoAICategory: Category?
 
         var isLinkVisible: Bool { category == .wantToGet }
         var isTargetAmountVisible: Bool { category == .wantToGet }
@@ -227,6 +295,11 @@ extension WishFormViewModel {
             }
         }
         var isAddStepEnabled: Bool { steps.count < WishStep.maxCount }
+        /// 저장할 예산 항목(이름·금액이 모두 있는 줄) (GH-181 R-3)
+        var savableBudgetItems: [WishBudgetItem] { WishFormBudgetItem.savable(budgetItems) }
+        /// 저장할 항목이 있으면 합계 칸은 항목 합이고 직접 고칠 수 없다 (R-2, R-9)
+        var isBudgetTotalAuto: Bool { category != .wantToGet && !savableBudgetItems.isEmpty }
+        var isAddBudgetItemEnabled: Bool { budgetItems.count < WishBudgetItem.maxCount }
         /// '전에 쓴 태그'에 보일 칩 — 이미 고른 태그는 뺀다
         var suggestedTags: [String] { recentCustomTags.filter { !tagSelection.tags.contains($0) } }
         /// 금액 칩: 갖고 싶어요에서만, 저금 기록이 있어 통화를 못 바꾸면 통화가 같을 때만 (GH-144 R-5)
@@ -236,7 +309,14 @@ extension WishFormViewModel {
             return amount
         }
         /// 남은 칩이 없으면 캡션까지 숨긴다 (GH-144 R-3, R-6)
-        var isPhotoTextSuggestionVisible: Bool { !photoTextTitles.isEmpty || photoTextAmountChip != nil }
+        var isPhotoTextSuggestionVisible: Bool {
+            !photoTextTitles.isEmpty || photoTextAmountChip != nil || photoAICategoryChip != nil
+        }
+        /// "{카테고리}로 바꾸기" 칩 (GH-197 R-10)
+        var photoAICategoryChip: Category? {
+            guard let photoAICategory, photoAICategory != category else { return nil }
+            return photoAICategory
+        }
     }
 
     struct Config {
@@ -257,6 +337,10 @@ extension WishFormViewModel {
         let photoStorage: WishPhotoStorage
         /// 고른 사진 속 글자 읽기 (GH-144 R-8)
         let photoTextRecognizer: PhotoTextRecognizing
+        /// 기기 안 AI 사진 알아보기. 지원되면 글자 읽기 대신 쓴다 (GH-197 R-1, R-2)
+        let photoWishRecognizer: PhotoWishRecognizing
+        /// 사진 한 장을 기다리는 최대 시간 (GH-197 R-5)
+        let photoAITimeout: Duration
         /// 링크 입력이 멈추고 이만큼 지나면 미리보기를 불러온다. nil 이면 바로 (테스트)
         let linkPreviewDelay: Duration?
         let randomEmoji: () -> String
@@ -273,6 +357,8 @@ extension WishFormViewModel {
             linkPreviewCache: LinkPreviewCaching = LinkPreviewCache.shared,
             photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
             photoTextRecognizer: PhotoTextRecognizing = PhotoTextRecognizer(),
+            photoWishRecognizer: PhotoWishRecognizing = PhotoWishRecognizerFactory.make(),
+            photoAITimeout: Duration = PhotoWishAnalysis.defaultTimeout,
             linkPreviewDelay: Duration? = .milliseconds(500),
             randomEmoji: @escaping () -> String = EmojiCatalog.randomEmoji,
             now: @escaping () -> Date = Date.init,
@@ -286,6 +372,8 @@ extension WishFormViewModel {
             self.linkPreviewCache = linkPreviewCache
             self.photoStorage = photoStorage
             self.photoTextRecognizer = photoTextRecognizer
+            self.photoWishRecognizer = photoWishRecognizer
+            self.photoAITimeout = photoAITimeout
             self.linkPreviewDelay = linkPreviewDelay
             self.randomEmoji = randomEmoji
             self.now = now

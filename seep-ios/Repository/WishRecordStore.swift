@@ -2,7 +2,7 @@ import Foundation
 
 import GRDB
 
-/// 위시와 하위 레코드(단계·저금·알림·일지·태그·함께할 사람)를 한 묶음으로 읽고 쓴다. 앱·위젯 Repository 가 같이 쓴다 (GH-79 R-13).
+/// 위시와 하위 레코드(단계·저금·알림·일지·태그·함께할 사람·예산 항목)를 한 묶음으로 읽고 쓴다. 앱·위젯 Repository 가 같이 쓴다 (GH-79 R-13).
 /// - 읽기는 삭제 표시가 없는 줄만 본다 (R-6)
 /// - 쓰기는 바뀐 줄과 부모 위시의 `updatedAt`을 갱신하고, 지우기는 `deletedAt`만 남긴다 (R-4, R-5)
 enum WishRecordStore {
@@ -68,6 +68,12 @@ enum WishRecordStore {
                 .fetchAll(db),
             by: \.wishId
         )
+        let budgetItems = try Dictionary(
+            grouping: WishBudgetItemRecord
+                .filter(ids.contains(WishBudgetItemRecord.Columns.wishId) && WishBudgetItemRecord.Columns.deletedAt == nil)
+                .fetchAll(db),
+            by: \.wishId
+        )
 
         return records.map { record in
             Wish(
@@ -77,7 +83,8 @@ enum WishRecordStore {
                 notifications: notifications[record.id] ?? [],
                 journals: journals[record.id] ?? [],
                 tags: tags[record.id] ?? [],
-                companions: companions[record.id] ?? []
+                companions: companions[record.id] ?? [],
+                budgetItems: budgetItems[record.id] ?? []
             )
         }
     }
@@ -107,6 +114,9 @@ enum WishRecordStore {
         }
         for (order, companion) in try resolvedCompanions(wish.companions, in: db).enumerated() {
             try WishCompanionRecord(companion: companion, wishId: wish.id, order: order, now: now).insert(db)
+        }
+        for (order, item) in wish.budgetItems.enumerated() {
+            try WishBudgetItemRecord(item: item, wishId: wish.id, order: order, now: now).insert(db)
         }
     }
 
@@ -146,6 +156,8 @@ enum WishRecordStore {
         try WishJournalRecord.filter(WishJournalRecord.Columns.wishId == id && WishJournalRecord.Columns.deletedAt == nil).updateAll(db, assignments)
         try WishTagRecord.filter(WishTagRecord.Columns.wishId == id && WishTagRecord.Columns.deletedAt == nil).updateAll(db, assignments)
         try WishCompanionRecord.filter(WishCompanionRecord.Columns.wishId == id && WishCompanionRecord.Columns.deletedAt == nil).updateAll(db, assignments)
+        // 예산 항목도 삭제 표시가 다른 기기로 퍼지게 남긴다 (GH-181 R-7)
+        try WishBudgetItemRecord.filter(WishBudgetItemRecord.Columns.wishId == id && WishBudgetItemRecord.Columns.deletedAt == nil).updateAll(db, assignments)
     }
 
     static func aliveSteps(wishId: String, in db: Database) throws -> [WishStepRecord] {
@@ -266,6 +278,48 @@ enum WishRecordStore {
                 try WishCompanionRecord(companion: companion, wishId: wishId, order: order, now: now).insert(db)
             }
         }
+    }
+
+    /// 수정 문서의 예산 항목으로 바꾼다 (GH-181 R-3). id 로 맞춰 남은 항목은 이름·금액·순서가 바뀐 줄만 고치고,
+    /// 빠진 항목은 삭제 표시, 새 항목만 새 줄로 넣는다 — 함께할 사람처럼 동기화할 때 같은 항목이 새 줄로 바뀌지 않게
+    static func replaceBudgetItems(wishId: String, with items: [WishBudgetItem], now: Date, in db: Database) throws {
+        let alive = try WishBudgetItemRecord
+            .filter(WishBudgetItemRecord.Columns.wishId == wishId && WishBudgetItemRecord.Columns.deletedAt == nil)
+            .fetchAll(db)
+        let keepIds = Set(items.map(\.id))
+        var kept: [String: WishBudgetItemRecord] = [:]
+        for old in alive {
+            if keepIds.contains(old.id), kept[old.id] == nil {
+                kept[old.id] = old
+            } else {
+                var deleted = old
+                deleted.deletedAt = now
+                deleted.updatedAt = now
+                try deleted.update(db)
+            }
+        }
+        for (order, item) in items.enumerated() {
+            if var record = kept[item.id] {
+                guard record.order != order || record.title != item.title || record.amount != item.amount else { continue }
+                record.order = order
+                record.title = item.title
+                record.amount = item.amount
+                record.updatedAt = now
+                try record.update(db)
+            } else {
+                try WishBudgetItemRecord(item: item, wishId: wishId, order: order, now: now).insert(db)
+            }
+        }
+    }
+
+    /// 가고·하고 위시의 목표 금액이 살아 있는 예산 항목 합계와 다르면 합계로 맞춘다 (GH-181 R-11).
+    /// 구버전 앱은 이 위시를 고칠 때 목표 금액을 0 으로 쓴다(GH-16 R-1). `updatedAt`은 그대로 둔다 — 받은 문서를 적용하는 중에도
+    /// 다른 기기의 LWW 판단을 바꾸지 않게. 맞췄으면 true
+    @discardableResult
+    static func alignBudgetTarget(wishId: String, in db: Database) throws -> Bool {
+        guard let wish = try fetchWish(id: wishId, in: db), wish.needsBudgetTargetAlignment else { return false }
+        try db.execute(sql: "UPDATE wish SET targetAmount = ? WHERE id = ?", arguments: [wish.budgetTotal, wishId])
+        return db.changesCount > 0
     }
 
     /// 살아 있는 위시에 붙은 사람, 최근에 쓴 사람부터 한 명씩(이름은 그 사람의 가장 최근 이름). "전에 적은 사람"용 (GH-122 R-3).

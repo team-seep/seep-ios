@@ -19,12 +19,18 @@ struct WishDocumentEditor: View {
 
     @FocusState private var focus: WishFormField?
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
+    @Environment(AppRouter.self) private var router: AppRouter?
     @State private var isAddStepAlertPresented = false
     @State private var newStepTitle = ""
     @State private var isDiscardDialogPresented = false
     @State private var isPhotoPickerPresented = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var isRewriteLetterAlertPresented = false
+    /// 캡처 여러 장 고르기 (GH-183 R-2)
+    @State private var isCaptureBatchPickerPresented = false
+    @State private var captureBatchItems: [PhotosPickerItem] = []
+    /// 마지막으로 띄운 시트가 캡처 확인 시트였다. 내려가는 동안에도 높이(large)를 그대로 둔다
+    @State private var wasCaptureBatchSheet = false
     /// 끝내기를 시작했다. 내려가길 기다리는 동안 또 와도 한 번만 알린다
     @State private var isFinishing = false
 
@@ -74,7 +80,8 @@ struct WishDocumentEditor: View {
             viewModel.send(.hideTooltip)
         }
         .trackScreen(viewModel.screenName)
-        .seepSheet(item: sheetBinding, detent: .mediumLarge) { sheet in
+        // 캡처 확인 시트는 줄이 많아 처음부터 크게 띄운다 (GH-183 R-4)
+        .seepSheet(item: sheetBinding, detent: captureBatchDetent ? .large : .mediumLarge) { sheet in
             sheetContent(sheet)
         }
         .alert(Strings.Detail.Step.AddAlert.title, isPresented: $isAddStepAlertPresented) {
@@ -103,20 +110,19 @@ struct WishDocumentEditor: View {
         }
         .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
         .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
+        .photosPicker(
+            isPresented: $isCaptureBatchPickerPresented,
+            selection: $captureBatchItems,
+            maxSelectionCount: CaptureBatchViewModel.maxPhotoCount,
+            selectionBehavior: .ordered,
+            matching: .images
+        )
+        .onChange(of: captureBatchItems) { _, items in loadCaptureBatchPhotos(items) }
+        .onChange(of: state.sheet?.id) { _, id in
+            if let id { wasCaptureBatchSheet = id == WishFormSheet.captureBatchId }
+        }
         .onChange(of: viewModel.route) { _, route in
             handle(route)
-        }
-    }
-
-    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-        pickedPhoto = nil
-        Task { @MainActor in
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                viewModel.send(.pickPhoto(data))
-            } else {
-                viewModel.send(.pickPhotoFailed)
-            }
         }
     }
 
@@ -126,19 +132,33 @@ struct WishDocumentEditor: View {
         VStack(alignment: .leading, spacing: 0) {
             emojiView
                 .padding(.bottom, 12)
-            TextField(
-                "",
-                text: titleBinding,
-                prompt: Text(verbatim: state.titlePlaceholder).foregroundStyle(Color.gray3),
-                axis: .vertical
-            )
-            .font(.appleBold(size: 26))
-            .foregroundStyle(Color.gray5)
-            .tint(Color.seepBlue)
-            .lineLimit(1...2)
-            .submitLabel(.done)
-            .focused($focus, equals: .title)
-            .accessibilityLabel(Text(Strings.writeHeaderTitle))
+            HStack(alignment: .center, spacing: 8) {
+                TextField(
+                    "",
+                    text: titleBinding,
+                    prompt: Text(verbatim: state.titlePlaceholder).foregroundStyle(Color.gray3),
+                    axis: .vertical
+                )
+                .font(.appleBold(size: 26))
+                .foregroundStyle(Color.gray5)
+                .tint(Color.seepBlue)
+                .lineLimit(1...2)
+                .submitLabel(.done)
+                .focused($focus, equals: .title)
+                .accessibilityLabel(Text(Strings.writeHeaderTitle))
+                // 사진을 알아보는 동안에도 언제든 직접 적을 수 있다 (GH-197 R-9)
+                if state.isPhotoAIAnalyzing {
+                    WishPhotoAIProgressPill()
+                        .transition(.opacity)
+                }
+            }
+            if state.isPhotoAIAnalyzing {
+                Text(Strings.WishDocument.PhotoAi.noWaitFormat(state.title.count, WishFormViewModel.titleMaxLength))
+                    .font(.appleRegular(size: 12))
+                    .foregroundStyle(Color.gray4)
+                    .padding(.top, 4)
+                    .transition(.opacity)
+            }
             if let error = state.titleError {
                 WishFormError(message: error)
             }
@@ -155,23 +175,19 @@ struct WishDocumentEditor: View {
             }
             metaLine
                 .padding(.top, 12)
+            // 제목을 한 글자라도 적으면 사라진다 (GH-183 R-1)
+            if viewModel.isCaptureBatchEntryVisible {
+                CaptureBatchEntryRow {
+                    focus = nil
+                    viewModel.send(.tapCaptureBatch)
+                }
+                .padding(.top, 20)
+                .transition(.opacity)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// 제목 입력. 줄바꿈은 받지 않고 키보드를 내린다 (줄바꿈 키 = 완료)
-    private var titleBinding: Binding<String> {
-        Binding(
-            get: { state.title },
-            set: { text in
-                if text.contains("\n") {
-                    focus = nil
-                    viewModel.send(.inputTitle(text.replacingOccurrences(of: "\n", with: "")))
-                } else {
-                    viewModel.send(.inputTitle(text))
-                }
-            }
-        )
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isCaptureBatchEntryVisible)
+        .animation(.easeInOut(duration: 0.2), value: state.isPhotoAIAnalyzing)
     }
 
     private var emojiView: some View {
@@ -330,6 +346,8 @@ struct WishDocumentEditor: View {
             FutureLetterSheet(viewModel: letterViewModel)
         case .companion(let companionViewModel):
             CompanionSheet(viewModel: companionViewModel)
+        case .captureBatch(let captureBatchViewModel):
+            CaptureBatchSheet(viewModel: captureBatchViewModel)
         case .hashtag:
             WishHashtagSheet(
                 selection: state.tagSelection,
@@ -376,6 +394,13 @@ struct WishDocumentEditor: View {
             isRewriteLetterAlertPresented = true
         case .dismissKeyboard:
             focus = nil
+        case .captureBatchPicker:
+            focus = nil
+            isCaptureBatchPickerPresented = true
+        case .finishCaptureBatch(let summary):
+            showCaptureBatchToast(summary)
+            // 확인 시트가 막 내려가기 시작했다 — 다 내려간 뒤 닫는다 (GH-171)
+            finish(with: summary.representative, isModalDismissing: true)
         }
         viewModel.send(.routeHandled)
     }
@@ -383,16 +408,17 @@ struct WishDocumentEditor: View {
     /// 키보드·확인창·시트가 다 내려간 뒤에 띄운 쪽에 알린다.
     /// 내려가는 중에 편집기를 지우면 키보드 높이 여백이 남거나, 떠 있던 창이 닫힌 기록(presentedModalCount)이 빠진다 (GH-171).
     /// 확인창 버튼 동작은 확인창이 다 내려간 뒤에 불리므로 버리기는 다음 차례로만 미룬다
-    private func finish(with wish: Wish?) {
+    private func finish(with wish: Wish?, isModalDismissing: Bool = false) {
         guard !isFinishing else { return }
         isFinishing = true
-        let isKeyboardOrModalUp = focus != nil || state.sheet != nil || isDiscardDialogPresented
-            || isAddStepAlertPresented || isRewriteLetterAlertPresented || isPhotoPickerPresented
+        let isKeyboardOrModalUp = isModalDismissing || focus != nil || state.sheet != nil || isDiscardDialogPresented
+            || isAddStepAlertPresented || isRewriteLetterAlertPresented || isPhotoPickerPresented || isCaptureBatchPickerPresented
         focus = nil
         isDiscardDialogPresented = false
         isAddStepAlertPresented = false
         isRewriteLetterAlertPresented = false
         isPhotoPickerPresented = false
+        isCaptureBatchPickerPresented = false
         if state.sheet != nil { viewModel.send(.dismissSheet) }
         Task { @MainActor in
             if isKeyboardOrModalUp {
@@ -401,6 +427,74 @@ struct WishDocumentEditor: View {
                 await Task.yield()
             }
             onFinish(wish)
+        }
+    }
+}
+
+// MARK: - 제목·사진 입력
+
+extension WishDocumentEditor {
+    /// 제목 입력. 줄바꿈은 받지 않고 키보드를 내린다 (줄바꿈 키 = 완료)
+    private var titleBinding: Binding<String> {
+        Binding(
+            get: { state.title },
+            set: { text in
+                if text.contains("\n") {
+                    focus = nil
+                    viewModel.send(.inputTitle(text.replacingOccurrences(of: "\n", with: "")))
+                } else {
+                    viewModel.send(.inputTitle(text))
+                }
+            }
+        )
+    }
+
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        pickedPhoto = nil
+        Task { @MainActor in
+            if let data = try? await item.loadTransferable(type: Data.self) {
+                viewModel.send(.pickPhoto(data))
+            } else {
+                viewModel.send(.pickPhotoFailed)
+            }
+        }
+    }
+}
+
+// MARK: - 캡처 여러 장으로 한 번에 담기 (GH-183)
+
+extension WishDocumentEditor {
+    /// 고른 순서대로 원본을 읽는다. 못 읽은 사진은 빼고 넘긴다 (GH-183 R-2)
+    private func loadCaptureBatchPhotos(_ items: [PhotosPickerItem]) {
+        guard !items.isEmpty else { return }
+        captureBatchItems = []
+        Task { @MainActor in
+            var images: [Data] = []
+            for item in items {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    images.append(data)
+                }
+            }
+            viewModel.send(.pickCaptureBatchPhotos(images))
+        }
+    }
+
+    /// 캡처 확인 시트는 줄이 많아 처음부터 크게. 닫히는 동안(state.sheet == nil)에도 높이가 바뀌지 않게 한다
+    private var captureBatchDetent: Bool {
+        if case .captureBatch = state.sheet { return true }
+        return state.sheet == nil && wasCaptureBatchSheet
+    }
+
+    /// 닫힌 뒤 홈에서도 보이도록 공용 토스트에 띄운다. 다른 카테고리에 들어간 게 있으면 오른쪽 버튼으로 그 카테고리에 간다 (GH-183 R-7)
+    private func showCaptureBatchToast(_ summary: CaptureBatchSummary) {
+        guard let toastCenter else { return }
+        if let text = summary.otherCategoryText, let category = summary.otherCategory {
+            toastCenter.show(summary.message, actionTitle: text) { [router] in
+                router?.showSavedWish(category: category)
+            }
+        } else {
+            toastCenter.show(summary.message)
         }
     }
 }

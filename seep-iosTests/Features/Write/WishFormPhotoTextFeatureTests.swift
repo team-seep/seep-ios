@@ -327,4 +327,26 @@ final class WishFormPhotoTextFeatureTests: WishFormFeatureTestCase {
         // 직접 치다 닿은 게 아니라 최대 길이 안내는 띄우지 않는다
         XCTAssertNil(form.state.titleError)
     }
+    // MARK: GH-181 TC2
+
+    func test_GH181_TC2_사진금액칩으로통화가바뀌면_숨긴예산항목도새통화로읽고_예산블록도펼쳐둔다() throws {
+        // Given: 가고 싶어요에서 원화 항목을 적고 갖고 싶어요로 바꿨다(항목은 숨김)
+        let form = makeWrite(category: .wantToGo)
+        form.send(.selectCurrency("KRW"))
+        form.send(.tapChip(.budget))
+        let itemId = try XCTUnwrap(form.state.budgetItems.first?.id)
+        form.send(.inputBudgetItemTitle(id: itemId, "항공권"))
+        form.send(.inputBudgetItemAmount(id: itemId, "320000"))
+        form.send(.selectCategory(.wantToGet))
+        pickProductPhoto(form, lines: usdLines)
+
+        // When: 달러 금액 칩을 누르고 다시 가고 싶어요로 돌아온다
+        form.send(.tapPhotoTextAmount)
+        form.send(.selectCategory(.wantToGo))
+
+        // Then: 항목은 적은 글자(320,000)를 새 통화로 다시 읽는다 — 원화 최소 단위가 그대로 달러에 붙어 $3,200 이 되지 않는다
+        XCTAssertEqual(form.state.currency, "USD")
+        XCTAssertEqual(form.state.budgetItems.first?.amount, AmountFormatter.input("320,000", currency: "USD").amount)
+        XCTAssertTrue(form.visibleBlocks.contains(.budget))
+    }
 }

@@ -93,15 +93,18 @@ final class WishDetailSummaryTests: XCTestCase {
 
     func test_GH59_TC2_날짜없으면_일정없음단어_날짜자리없음() {
         // Given
-        let wish = Wish(endDate: nil)
+        // 진행 중 싶은 날짜 자리에 "담았어요"를 쓴다(GH-133 R-3). 날짜만 보는 D-day 줄(작성·수정 문서 머리)은 그대로다
+        let wish = Wish(endDate: nil, isSuccess: true)
 
         // When
         let line = summary(wish).ddayLine
+        let editorLine = WishDetailSummary.ddayLine(endDate: nil, now: now, calendar: calendar)
 
         // Then
         XCTAssertEqual(line.text, "일정없음")
         XCTAssertNil(line.dateText)
         XCTAssertTrue(line.isWord)
+        XCTAssertEqual(editorLine, line)
     }
 
     func test_GH59_TC2_365일넘으면_먼훗날단어() {

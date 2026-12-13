@@ -22,7 +22,7 @@ make swiftgen        # Localization.xcstrings / xcassets 변경 후 Generated/ �
 make lint-baseline   # 베이스라인 재생성 (custom_rules 메시지를 바꿨을 때만)
 ```
 
-빌드:
+빌드 (Xcode 27 / iOS 27 SDK 필요 — GH-197 기기 안 AI가 iOS 27 API를 쓴다. 최소 지원은 iOS 18):
 ```bash
 xcodebuild build \
   -project seep-ios.xcodeproj \
@@ -39,7 +39,7 @@ xcodebuild build \
   - 그 밖의 폴더(`seep-ios/` 아래·`widget/`·`seep-iosTests/`)는 파일을 넣고 `make project`만 하면 그 폴더의 타깃에 들어간다.
   - 위젯과 같이 쓰는 파일(`WishDTO`, `AppLanguage` 등)은 `project.yml`의 `widgetExtension` sources 목록에 경로를 더한다.
   - 공유 확장(`share-extension/` 진입점 + `seep-ios/Screens/ShareWish/`)이 쓰는 앱 파일은 `project.yml`의 `SeepShare` 템플릿 sources에 경로를 더한다. 확장은 Firebase를 띄우지 않고 App Group DB에 `ShareWishRepository`로 쓰며, 로그는 `PendingLogQueue`에 쌓았다가 앱이 활성화될 때 보낸다.
-- DB는 GRDB 7.11.1(App Group `dev.sqlite`/`default.sqlite`, GH-79). Realm 20.0.6은 GH-79 이전 데이터를 1회 옮기는 데만 남아 있다(`Repository/LegacyRealm/`). CI는 `macos-26` 러너.
+- DB는 GRDB 7.11.1(App Group `dev.sqlite`/`default.sqlite`, GH-79). Realm 20.0.6은 GH-79 이전 데이터를 1회 옮기는 데만 남아 있다(`Repository/LegacyRealm/`). CI 유닛 테스트는 `xcode-27` 러너(GH-197 기기 안 AI가 iOS 27 SDK를 쓴다, Xcode Cloud도 Xcode 27).
 - 서명 없이 빌드할 때 `CODE_SIGNING_ALLOWED=NO`를 쓰지 않는다 — App Group 엔타이틀먼트가 빠져 실행 직후 크래시한다. 대신 `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=`.
 
 ## 개발 프로세스 (AI 개발 흐름)

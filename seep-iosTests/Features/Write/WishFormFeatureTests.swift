@@ -63,7 +63,8 @@ final class WishFormFeatureTests: WishFormFeatureTestCase {
         // Then
         XCTAssertFalse(viewModel.state.isLinkVisible)
         XCTAssertFalse(viewModel.state.isTargetAmountVisible)
-        XCTAssertEqual(wishRepository.addedWishes.first?.targetAmount, 0)
+        // 목표 금액은 하고 싶은 것의 예산 합계로 남는다 (GH-181 R-6)
+        XCTAssertEqual(wishRepository.addedWishes.first?.targetAmount, 1_000_000)
         XCTAssertEqual(wishRepository.addedWishes.first?.link, "")
         XCTAssertEqual(viewModel.state.titlePlaceholder, Strings.writePlaceholderTitleCategoryWantToDo)
     }

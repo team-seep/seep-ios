@@ -16,7 +16,9 @@ permissions:
 jobs:
   unit-test:
     name: 유닛 테스트 (seep-iosTests)
-    runs-on: macos-26
+    # 기기 안 AI 사진 알아보기(GH-197)가 iOS 27 SDK(FoundationModels 이미지 첨부)를 쓴다 → Xcode 27 이미지.
+    # Xcode Cloud('Dev앱 배포'·'앱스토어 배포')도 Xcode 27(Latest Release)
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -24,8 +26,8 @@ jobs:
       - name: 프로젝트 드리프트 (project.yml ↔ xcodeproj, GH-112)
         run: scripts/xcodegen.sh --check
 
-      # 러너 이미지(macos-26)의 기본 Xcode 사용. Realm 20.0.6 지원 범위는 Xcode 26.1-27
-      # (사용 가능한 버전: https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md)
+      # 러너 이미지(xcode-27)의 기본 Xcode 사용. Realm 20.0.6 지원 범위는 Xcode 26.1-27
+      # (사용 가능한 버전: https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
       - name: Xcode 버전
         run: xcodebuild -version
 

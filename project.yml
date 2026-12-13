@@ -94,8 +94,8 @@ settingGroups:
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: X975A2HM62
   version:
-    MARKETING_VERSION: 2.12.0
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: 2.13.0
+    CURRENT_PROJECT_VERSION: "4"
 
 # 앱·위젯은 운영(seep-ios·widgetExtension)과 개발 전용(seep-ios-dev·widgetExtension-dev) 두 벌이다.
 # 소스·의존·설정은 아래 템플릿 하나를 같이 쓰고, 타깃에는 번들·이름·Firebase 처럼 다른 값만 적는다.
@@ -143,6 +143,9 @@ targetTemplates:
       - target: ${widget_target}
       # 공유 시트 "싶에 담기" (GH-130)
       - target: ${share_target}
+      # 기기 안 AI 사진 알아보기 (GH-197). iOS 26+ 프레임워크라 약하게 링크한다 — iOS 18 기기에서 없어도 실행된다
+      - sdk: FoundationModels.framework
+        weak: true
       - package: Firebase
         product: FirebaseAnalytics
       - package: Firebase
@@ -215,6 +218,7 @@ targetTemplates:
       - seep-ios/model/presentation/WidgetCopy.swift
       - seep-ios/model/presentation/WidgetDeepLink.swift
       - seep-ios/model/presentation/Wish.swift
+      - seep-ios/model/presentation/WishBudgetItem.swift
       - seep-ios/model/presentation/WishCompanion.swift
       - seep-ios/model/presentation/WishJournal.swift
       - seep-ios/model/presentation/WishLetGo.swift
@@ -295,6 +299,7 @@ targetTemplates:
       - seep-ios/model/presentation/DeadlineKind.swift
       - seep-ios/model/presentation/SeepNotification.swift
       - seep-ios/model/presentation/Wish.swift
+      - seep-ios/model/presentation/WishBudgetItem.swift
       - seep-ios/model/presentation/WishCompanion.swift
       - seep-ios/model/presentation/WishJournal.swift
       - seep-ios/model/presentation/WishLetGo.swift
