@@ -112,13 +112,19 @@ private struct HomeSelectionRow: View {
                         HomePinIcon()
                     }
                 }
-                HStack(spacing: 7) {
-                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind)
-                    if let tag = item.tagText {
-                        TagBadges(text: tag, extraCount: item.extraTagCount)
+                // 경과 뱃지("Added 11 months ago")와 태그가 한 줄에 못 들어가면 태그가 빠진다 (GH-133 R-1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 7) {
+                        HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
+                        if let tag = item.tagText {
+                            TagBadges(text: tag, extraCount: item.extraTagCount)
+                        }
                     }
+                    .fixedSize(horizontal: true, vertical: false)
+                    HomeDdayBadge(endDate: item.wish.endDate, deadlineKind: item.wish.deadlineKind, waitingSince: item.waitingSince)
                 }
             }
+            .layoutPriority(1)
             Spacer(minLength: 0)
             SelectionCheckCircle(isSelected: isSelected)
                 .padding(.trailing, 16)

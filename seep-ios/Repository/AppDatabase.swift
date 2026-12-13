@@ -1,3 +1,4 @@
+// swiftlint:disable file_length - 스키마·마이그레이션은 이 한 파일에서 정한다(배포된 마이그레이션은 고치지 않고 늘어나기만 한다, R4)
 import Foundation
 import os
 import SQLite3
@@ -6,6 +7,7 @@ import GRDB
 
 /// 앱·위젯이 같이 여는 App Group SQLite (GH-79 R-10). 스키마·마이그레이션은 이 한 곳에서 정한다.
 /// 동기화 대비 규칙: PK 는 UUID 문자열, 모든 테이블에 `updatedAt`·`deletedAt`, PK 외 UNIQUE 없음, 하위 테이블은 `wishId`만 참조 (R-3~R-8).
+// swiftlint:disable:next type_body_length - 모든 마이그레이션을 등록 순서대로 한 migrator 에 둔다(R4)
 final class AppDatabase {
     static let appGroupIdentifier = "group.macgongmon.seep-ios"
 
@@ -393,6 +395,32 @@ final class AppDatabase {
             }
         }
 
+        // GH-181: 예산 항목(가고·하고 싶은 것의 "얼마 들까?"). 위시 하나에 여러 줄, 합계가 목표 금액이 된다.
+        // v17 함께할 사람과 같은 꼴: `wishId`만 참조(FK·UNIQUE 없음), 처음부터 동기화(`wishBudgetItems` 컬렉션) — v7 트리거 목록은
+        // 배포되어 고치지 않고 여기서 더한다. 새 테이블이라 큐에 넣을 기존 줄은 없다.
+        // 이름이 v22 인 것: v20 은 GH-132, v21 은 GH-170 이 이미 쓴다
+        migrator.registerMigration("v22") { db in
+            try db.create(table: WishBudgetItemRecord.databaseTableName) { table in
+                table.primaryKey("id", .text)
+                table.column("wishId", .text).notNull()
+                table.column("title", .text).notNull().defaults(to: "")
+                table.column("amount", .integer).notNull().defaults(to: 0)
+                table.column("order", .integer).notNull().defaults(to: 0)
+                table.column("createdAt", .double).notNull()
+                table.column("updatedAt", .double).notNull()
+                table.column("deletedAt", .double)
+            }
+            try db.create(index: "wishBudgetItem_on_wishId", on: WishBudgetItemRecord.databaseTableName, columns: ["wishId"])
+            for event in ["INSERT", "UPDATE"] {
+                try db.execute(sql: """
+                    CREATE TRIGGER wishBudgetItem_after_\(event.lowercased())_outbox AFTER \(event) ON wishBudgetItem
+                    BEGIN
+                      INSERT INTO syncOutbox (tableName, rowId, enqueuedAt) VALUES ('wishBudgetItem', NEW.id, NEW.updatedAt);
+                    END
+                    """)
+            }
+        }
+
         return migrator
     }
 
@@ -404,7 +432,8 @@ final class AppDatabase {
         WishNotificationRecord.databaseTableName,
         WishJournalRecord.databaseTableName,
         WishTagRecord.databaseTableName,
-        WishCompanionRecord.databaseTableName
+        WishCompanionRecord.databaseTableName,
+        WishBudgetItemRecord.databaseTableName
     ]
 
     // MARK: - appMetadata
@@ -524,6 +553,7 @@ extension AppDatabase {
         let journals: [WishJournalRecord]
         let tags: [WishTagRecord]
         let companions: [WishCompanionRecord]
+        let budgetItems: [WishBudgetItemRecord]
         let metadata: [String: String]
     }
 
@@ -537,6 +567,7 @@ extension AppDatabase {
                 journals: try WishJournalRecord.fetchAll(db),
                 tags: try WishTagRecord.fetchAll(db),
                 companions: try WishCompanionRecord.fetchAll(db),
+                budgetItems: try WishBudgetItemRecord.fetchAll(db),
                 metadata: Dictionary(
                     uniqueKeysWithValues: try Row.fetchAll(db, sql: "SELECT key, value FROM appMetadata")
                         .map { (row: Row) -> (String, String) in (row["key"], row["value"]) }
@@ -564,6 +595,11 @@ extension AppDatabase {
 
     /// 테스트에서 두 기기가 따로 쓴 것처럼 사람 줄을 직접 넣는다 (GH-122)
     func insertRecord(_ record: WishCompanionRecord) throws {
+        try writer.write { try record.insert($0) }
+    }
+
+    /// 테스트에서 다른 기기가 쓴 것처럼 예산 항목 줄을 직접 넣는다 (GH-181)
+    func insertRecord(_ record: WishBudgetItemRecord) throws {
         try writer.write { try record.insert($0) }
     }
 

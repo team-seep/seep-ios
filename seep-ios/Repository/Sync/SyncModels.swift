@@ -33,6 +33,8 @@ enum SyncCollection: String, CaseIterable {
     case wishJournal
     case wishTag
     case wishCompanion
+    /// 예산 항목 (GH-181)
+    case wishBudgetItem
 
     var tableName: String { rawValue }
 
@@ -45,6 +47,7 @@ enum SyncCollection: String, CaseIterable {
         case .wishJournal: return "wishJournals"
         case .wishTag: return "wishTags"
         case .wishCompanion: return "wishCompanions"
+        case .wishBudgetItem: return "wishBudgetItems"
         }
     }
 

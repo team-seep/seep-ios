@@ -227,6 +227,8 @@ final class SyncStore {
             let photosBefore = Set(try String.fetchAll(db, sql: "SELECT fileName FROM photoOutbox"))
             var result = ApplyResult()
             var resendLocal: [(SyncCollection, String)] = []
+            // 위시 문서 자체를 이 배치에서 받은 위시. 항목만 받은 위시는 로컬 위시가 서버보다 오래됐을 수 있어 다시 올리지 않는다
+            var writtenWishIds: Set<String> = []
             for document in ordered {
                 if document.collection.isChild {
                     let parentId = document.wishId ?? ""
@@ -244,6 +246,7 @@ final class SyncStore {
                     guard (try? Self.write(document, in: db)) != nil else { continue }
                     try? Self.clearStaleRegion(document, before: placeBefore, in: db)
                     if let wishId = document.wishId { result.changedWishIds.insert(wishId) }
+                    if document.collection == .wish { writtenWishIds.insert(document.id) }
                     // 정리가 실패해도 받은 문서는 그대로 둔다(문서 하나가 배치 전체를 막지 않게)
                     if (try? Self.clearStaleFinishFeeling(document, in: db)) == true {
                         resendLocal.append((document.collection, document.id))
@@ -254,6 +257,11 @@ final class SyncStore {
                     // 서버 값이 로컬보다 오래됐다(늦게 올라온 옛 값, 또는 로컬에서 지운 줄이 서버엔 살아 있음). 로컬 값을 다시 올린다
                     resendLocal.append((document.collection, document.id))
                 }
+            }
+            // 구버전 앱이 가고·하고 위시를 고치면 목표 금액이 0 으로 온다. 같은 배치의 예산 항목까지 다 적용한 뒤 합계로 맞춘다 (GH-181 R-11).
+            // 다시 올리는 것은 위시 문서를 이 배치에서 받은 위시만 — 항목만 받았을 때 로컬 위시를 올리면 서버의 더 새 위시(제목 등)를 옛 값으로 덮는다
+            for wishId in result.changedWishIds.sorted() where (try? WishRecordStore.alignBudgetTarget(wishId: wishId, in: db)) == true {
+                if writtenWishIds.contains(wishId) { resendLocal.append((.wish, wishId)) }
             }
             try db.execute(sql: "DELETE FROM syncOutbox WHERE seq > ?", arguments: [startSeq])
             // 받은 위시의 사진은 다른 기기가 올린 것이다. 이 기기 업로드 큐에 남기지 않는다

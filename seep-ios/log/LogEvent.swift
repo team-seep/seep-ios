@@ -305,6 +305,10 @@ enum LogObjectId: String {
     case expandWishTotal = "expand_wish_total"
     /// 펼친 "다 합치면" 카드의 싶 한 줄 → 상세 (GH-148)
     case wishTotalItem = "wish_total_item"
+    /// 홈 "담은 지 n년" 경과 뱃지가 1개 이상 보임, 화면 진입당 1회 (+count) (GH-133)
+    case waitingSinceBadge = "waiting_since_badge"
+    /// 경과 뱃지가 달린 싶 → 상세 (GH-133)
+    case waitingSinceWish = "waiting_since_wish"
     /// 작성·수정 언제까지 시트 항목 (+type: date·month·year·next_year·none) (GH-118)
     case selectDeadlineKind = "select_deadline_kind"
     /// 상세 기간 지난 카드 노출 (GH-118)
@@ -317,6 +321,10 @@ enum LogObjectId: String {
     case companionSave = "companion_save"
     /// 상세 "누구랑" 사람 칩 → 사람별 모아보기 (GH-122)
     case companionChip = "companion_chip"
+    /// 예산 블록 "＋ 항목 추가" (+category) (GH-181)
+    case addBudgetItem = "add_budget_item"
+    /// 상세 예산 섹션 "변경" (GH-181)
+    case editBudget = "edit_budget"
     /// 사람별 모아보기 "공유" (GH-122)
     case companionShare = "companion_share"
     /// 홈 새해 챌린지 카드 노출·탭 (GH-166)
