@@ -4,7 +4,9 @@ import { getStorage } from 'firebase-admin/storage';
 import * as functions from 'firebase-functions/v1';
 import { logger } from 'firebase-functions';
 
-import { eraseUserData } from './eraseUserData.js';
+import { DELETED_USERS, eraseUserData } from './eraseUserData.js';
+import { loadInvite, pageLanguage, renderInvitePage } from './invitePage.js';
+import { joinTogether as join, leaveTogether as leave, TogetherError } from './together.js';
 import { cleanupWishPhoto } from './wishPhotoCleanup.js';
 
 initializeApp();
@@ -37,4 +39,60 @@ export const cleanupWishPhotoOnUpdate = functions
       after: change.after.data(),
     });
     if (paths.length > 0) logger.info('위시 사진 정리', { paths });
+  });
+
+// ---- 같이 이루기 (GH-201) ----
+
+/** 부른 사람의 uid. 로그인하지 않았거나 탈퇴한 계정(ID 토큰이 최대 1시간 남는다)이면 막는다 */
+async function callerUid(context) {
+  const uid = context.auth?.uid;
+  if (!uid) throw new functions.https.HttpsError('unauthenticated', 'sign-in');
+  if ((await getFirestore().collection(DELETED_USERS).doc(uid).get()).exists) {
+    throw new functions.https.HttpsError('permission-denied', 'deleted');
+  }
+  return uid;
+}
+
+// 초대 수락: 멤버를 늘리는 유일한 길. 앱은 details.reason 으로 안내 문구를 고른다
+export const joinTogether = functions
+  .region('us-central1')
+  .runWith({ timeoutSeconds: 30, memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    const uid = await callerUid(context);
+    try {
+      return await join({ db: getFirestore(), uid, token: data?.token, name: data?.name });
+    } catch (error) {
+      if (!(error instanceof TogetherError)) throw error;
+      // 막혔다는 것은 상대에게 알리지 않는다
+      const reason = error.reason === 'blocked' ? 'not-found' : error.reason;
+      throw new functions.https.HttpsError('failed-precondition', reason, { reason });
+    }
+  });
+
+// 그만 같이 하기·초대 취소
+export const leaveTogether = functions
+  .region('us-central1')
+  .runWith({ timeoutSeconds: 30, memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    const uid = await callerUid(context);
+    return leave({ db: getFirestore(), uid, sharedWishId: data?.sharedWishId });
+  });
+
+// 앱이 없는 사람이 여는 초대 페이지 (Hosting `/t/**` → 여기). App Check 를 강제하면 웹페이지가 Firestore 를 직접 못 읽어 서버가 그린다
+export const togetherInvitePage = functions
+  .region('us-central1')
+  .runWith({ timeoutSeconds: 30, memory: '256MB' })
+  .https.onRequest(async (request, response) => {
+    const token = request.path.split('/').filter(Boolean).pop();
+    const invite = await loadInvite({ db: getFirestore(), token });
+    response
+      .status(invite ? 200 : 404)
+      .set('Cache-Control', 'private, no-store')
+      .type('html')
+      .send(renderInvitePage({
+        invite,
+        token,
+        language: pageLanguage(request.get('accept-language')),
+        scheme: process.env.GCLOUD_PROJECT === 'seep-ios' ? 'seep' : 'seep-dev',
+      }));
   });
