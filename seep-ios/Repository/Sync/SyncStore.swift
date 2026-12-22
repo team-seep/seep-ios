@@ -273,7 +273,7 @@ final class SyncStore {
             let shared = try together.finish(in: db)
             result.changedWishIds.formUnion(shared.changedWishIds)
             result.news = shared.news
-            resendLocal += shared.deletedRows.map { ($0.collection, $0.id) }
+            resendLocal += shared.rowsToPush.map { ($0.collection, $0.id) }
             try db.execute(sql: "DELETE FROM syncOutbox WHERE seq > ?", arguments: [startSeq])
             // 받은 위시의 사진은 다른 기기가 올린 것이다. 이 기기 업로드 큐에 남기지 않는다
             for fileName in try String.fetchAll(db, sql: "SELECT fileName FROM photoOutbox") where !photosBefore.contains(fileName) {

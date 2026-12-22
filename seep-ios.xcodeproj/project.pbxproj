@@ -131,6 +131,7 @@
 		37EFCA52ED09F6807C98DD9E /* CheckWidgetEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E830FEEE7DB4F9C9A231393B /* CheckWidgetEntry.swift */; };
 		380AA76CF4EB7FE79F12220A /* WishStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C61661017325985EC539EDE /* WishStep.swift */; };
 		3811CA9A78947812E879F5AE /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = FDE26F5505EF13775C08EB00 /* GRDB */; };
+		38DE87C0A7EABC0538869FEE /* SharedWishMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C357F0395D464159E66485D5 /* SharedWishMerge.swift */; };
 		3B1548722D045929B9DA8F1A /* AccountManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E8205C70C402DD756C02B9 /* AccountManager.swift */; };
 		3B1F87CBDD7B43EDCF8BE0BE /* WriteCategoryAppEnum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DF76406E88CB28A0D07DE0E /* WriteCategoryAppEnum.swift */; };
 		3B5FCBBEA1CE51E9696936B9 /* AppCheckSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A1A31A858877892C1D91EB4 /* AppCheckSetup.swift */; };
@@ -420,6 +421,7 @@
 		B761DEAC8B4CEE7F9F763374 /* WishStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C61661017325985EC539EDE /* WishStep.swift */; };
 		B785D49FF4C64759AFB6BA83 /* PlaceSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB5AF9691AD529C765F8159 /* PlaceSearchService.swift */; };
 		B788C89F76219D94490419C9 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05B57E4F7C8417D5512D031 /* AppLanguage.swift */; };
+		B871D5E9D2797A8E8D862C0D /* SharedWishMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C357F0395D464159E66485D5 /* SharedWishMerge.swift */; };
 		B87D88A0EF176B3F91B6024B /* Localization.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3C715901586E040B2599D40C /* Localization.xcstrings */; };
 		B9020E29904513BCEAF8F816 /* BundleExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4BA960E771F18463936368 /* BundleExtensions.swift */; };
 		B99929EADF7098670922E59F /* HashtagType.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC9BB318C87295E0AA683E42 /* HashtagType.swift */; };
@@ -859,6 +861,7 @@
 		BE0A612AACC082985A6FB753 /* SharedAppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedAppLock.swift; sourceTree = "<group>"; };
 		C045AE245B9C32B1D948D876 /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		C2A3454212C8C153682A550E /* RemoteWishStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWishStore.swift; sourceTree = "<group>"; };
+		C357F0395D464159E66485D5 /* SharedWishMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWishMerge.swift; sourceTree = "<group>"; };
 		C42B6BAFC44B0F9D31B1AF78 /* WishRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishRepository.swift; sourceTree = "<group>"; };
 		C48ED5CAEAEA4EA60C0DB7A8 /* WishDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishDTO.swift; sourceTree = "<group>"; };
 		C4C934E13B72A74B5D5292B6 /* TogetherLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TogetherLink.swift; sourceTree = "<group>"; };
@@ -1309,6 +1312,7 @@
 				3EA7ECF233F84F98733EB32D /* Sync */,
 				DA9F1B3FE90364CA295E2CF3 /* AppDatabase.swift */,
 				53FD28DD9290682A807BCB10 /* RemoteConfigRepository.swift */,
+				C357F0395D464159E66485D5 /* SharedWishMerge.swift */,
 				E45C2D33CF1BF4178E9613B9 /* SharedWishStore.swift */,
 				9DCA93C2510FE1D381427158 /* ShareWishRepository.swift */,
 				06286874657FE42DE955D47F /* TogetherRepository.swift */,
@@ -2163,6 +2167,7 @@
 				F937207A7F1D8010C824AA51 /* SeepNotification.swift in Sources */,
 				F94339D7C0E0B205186FF960 /* ShareWishRepository.swift in Sources */,
 				3B7E4330C56000FD70C2CDA3 /* SharedAppLock.swift in Sources */,
+				B871D5E9D2797A8E8D862C0D /* SharedWishMerge.swift in Sources */,
 				089D3B7293DEDCAA352010FE /* SharedWishRecord.swift in Sources */,
 				84F3FCA91B2630A061A3F996 /* SharedWishStore.swift in Sources */,
 				70ECD23757F76D5E21EB60FE /* Strings.swift in Sources */,
@@ -2355,6 +2360,7 @@
 				26E148DD37CB86928724A7EF /* SeepNotification.swift in Sources */,
 				893F6E9F58449C95C010BCDF /* ShareWishRepository.swift in Sources */,
 				8ABE8D52AAF4BD2879B98FD2 /* SharedAppLock.swift in Sources */,
+				38DE87C0A7EABC0538869FEE /* SharedWishMerge.swift in Sources */,
 				B217CB3100A5AD1C38B311F4 /* SharedWishRecord.swift in Sources */,
 				7DFA95F5074564CA577C06BC /* SharedWishStore.swift in Sources */,
 				25A1B5F89EBE42D2D579D6F9 /* Strings.swift in Sources */,

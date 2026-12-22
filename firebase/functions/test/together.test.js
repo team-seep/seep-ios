@@ -152,7 +152,32 @@ describe('TC-10·24 나가기와 초대 취소', () => {
   });
 });
 
+describe('나가기와 수락이 겹칠 때', () => {
+  test('test_GH201_TC24_취소하는사이_상대가_들어왔으면_나가지않고_거부한다', async () => {
+    await seedCopy();
+    await seedInvite();
+    await join();
+    await rejects(leaveTogether({ db, uid: 'alice', sharedWishId: 's1', onlyIfAlone: true }), 'full');
+    assert.deepEqual((await copy()).get('memberUids'), ['alice', 'bob']);
+  });
+
+  test('test_GH201_TC10_이룬사람이_나가면_이룬표시도_지운다', async () => {
+    await seedCopy({ members: { alice: '민준', bob: '지은' } });
+    await db.collection('sharedWishes').doc('s1').update({ finishedByUid: 'bob', finishedAt: 5 });
+    await leaveTogether({ db, uid: 'bob', sharedWishId: 's1' });
+    assert.equal((await copy()).get('finishedByUid'), null);
+    assert.equal((await copy()).get('finishedAt'), null);
+  });
+});
+
 describe('TC-15 탈퇴', () => {
+  test('test_GH201_TC15_전에_나온사본의_체크표시에서도_uid를_지운다', async () => {
+    await seedCopy({ members: { alice: '민준', bob: '지은' } });
+    await leaveTogether({ db, uid: 'alice', sharedWishId: 's1' });
+    await eraseUserData({ db, bucket, uid: 'alice' });
+    assert.equal(JSON.stringify((await steps()).map((step) => step.data())).includes('alice'), false);
+  });
+
   test('test_GH201_TC15_탈퇴하면_내uid와_이름이_빠지고_상대사본은_남는다', async () => {
     await seedCopy({ members: { alice: '민준', bob: '지은' } });
     await db.collection('sharedWishes').doc('s1').update({ finishedByUid: 'alice', finishedAt: 5 });

@@ -117,6 +117,9 @@ protocol WishRepository: WishLetGoRepository {
     /// (모은 돈 기록·장소·완료 상태는 건드리지 않는다) (GH-64 P2). 사진·편지는 수정 문서 블록 값으로 저장한다 (GH-61 R-11)
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError>
 
+    /// 수정 문서를 저장한다. `original`은 문서를 열 때의 위시다. 같이 이루는 싶이면 그사이 상대가 고친 것을 옛 값으로 덮지 않는다 (GH-201)
+    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError>
+
     /// 가고·하고 위시의 목표 금액을 예산 항목 합계로 맞추고 반영된 위시를 돌려준다. 맞출 게 없으면 그대로 돌려준다 (GH-181 R-11)
     func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError>
     
@@ -137,6 +140,10 @@ protocol WishRepository: WishLetGoRepository {
 }
 
 extension WishRepository {
+    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError> {
+        updateWish(wish)
+    }
+
     func fetchCompanionWishes(personId: String) -> [Wish] {
         fetchCompanionWishes(personId: personId, name: nil)
     }
@@ -520,9 +527,11 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
-    func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
+    /// `original`이 있으면 같이 이루는 싶에서 그사이 상대가 고친 것을 남긴다
+    fileprivate func saveForm(_ wish: Wish, original: Wish?) -> Result<Wish, RepositoryError> {
         let checkedAt = now()
         return write { db, now in
+            let wish = try original.map { try SharedWishMerge.merged(form: wish, original: $0, in: db) } ?? wish
             let newCategoryTop = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
             // 예산 항목을 위시보다 먼저 쓴다. 아웃박스가 항목을 먼저 올려, 올리기가 중간에 끊겨도 "목표 금액 0 + 살아 있는 항목"(구버전 덮어쓰기로 오인해 되살림)이 서버에 남지 않는다 (GH-181 R-11)
             try WishRecordStore.replaceBudgetItems(wishId: wish.id, with: wish.budgetItems, now: now, in: db)
@@ -652,5 +661,16 @@ extension WishRepositoryImpl {
             }
             return try wishes.map { try Self.fetchExisting(id: $0.id, in: db) }
         }
+    }
+}
+
+// MARK: 수정 문서 저장
+extension WishRepositoryImpl {
+    func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
+        saveForm(wish, original: nil)
+    }
+
+    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError> {
+        saveForm(wish, original: original)
     }
 }

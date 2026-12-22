@@ -74,6 +74,7 @@ final class MockTogetherManager: TogetherManagerProtocol {
     var voidResult: Result<Void, TogetherError> = .success(())
     var inviteResult: Result<TogetherInvite, TogetherError> = .failure(.notFound)
     var acceptResult: Result<String, TogetherError> = .success("wish-new")
+    var recoverResult: Result<String?, TogetherError> = .success(nil)
     private(set) var calls: [String] = []
 
     func invite(wishId: String, name: String) async throws -> URL {
@@ -101,6 +102,8 @@ final class MockTogetherManager: TogetherManagerProtocol {
     }
 
     func linkedWishId(invite: TogetherInvite) -> String? { linkedWishId }
+
+    func recoverAccepted(invite: TogetherInvite) async throws -> String? { try recoverResult.get() }
 
     func accept(token: String, name: String) async throws -> String {
         calls.append("accept:\(token):\(name)")

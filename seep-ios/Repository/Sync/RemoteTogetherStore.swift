@@ -44,9 +44,16 @@ protocol RemoteTogetherStore {
     func fetchInvite(token: String) async throws -> TogetherInvite
     func join(token: String, name: String) async throws -> SharedCopy
     /// 이미 멤버가 아니거나 사본이 없으면 성공으로 본다
-    func leave(sharedWishId: String) async throws
+    /// `onlyIfAlone`(초대 취소)이면 그사이 상대가 들어왔을 때 나가지 않고 `full`을 던진다. 서버가 한 트랜잭션에서 본다
+    func leave(sharedWishId: String, onlyIfAlone: Bool) async throws
     /// "이 사람의 초대 다시 받지 않기"
     func block(partnerUid: String, uid: String) async throws
+}
+
+extension RemoteTogetherStore {
+    func leave(sharedWishId: String) async throws {
+        try await leave(sharedWishId: sharedWishId, onlyIfAlone: false)
+    }
 }
 
 final class FirebaseRemoteTogetherStore: RemoteTogetherStore {
@@ -131,9 +138,9 @@ final class FirebaseRemoteTogetherStore: RemoteTogetherStore {
         return copy
     }
 
-    func leave(sharedWishId: String) async throws {
+    func leave(sharedWishId: String, onlyIfAlone: Bool) async throws {
         _ = try await Self.mapped {
-            try await self.functions.httpsCallable("leaveTogether").call(["sharedWishId": sharedWishId])
+            try await self.functions.httpsCallable("leaveTogether").call(["sharedWishId": sharedWishId, "onlyIfAlone": onlyIfAlone])
         }
     }
 

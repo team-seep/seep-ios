@@ -41,6 +41,18 @@ final class HomeTogetherFeatureTests: HomeFeatureTestCase {
         XCTAssertNil(router.pendingFinishWishId)
     }
 
+    // MARK: TC-26
+
+    func test_GH201_TC26_상대가Dday만고쳐도_홈셀을다시그린다() {
+        let before = makeWish()
+        var after = before
+        after.endDate = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        XCTAssertNotEqual(
+            HomeWishItem(wish: before, photoStorage: photoStorage),
+            HomeWishItem(wish: after, photoStorage: photoStorage)
+        )
+    }
+
     // MARK: TC-23
 
     func test_GH201_TC23_같이하는싶을지우면_확인을거치고_혼자싶은바로지운다() {

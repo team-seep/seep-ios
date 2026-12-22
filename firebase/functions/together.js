@@ -69,14 +69,15 @@ export async function joinTogether({ db, uid, token, name, now = new Date() }) {
 
 /**
  * 멤버에서 뺀다. 남은 사람이 없으면 사본·단계·초대를 지운다(초대 취소도 이 길). 이미 멤버가 아니면 아무것도 하지 않는다.
- * `erasesIdentity`(탈퇴)면 체크·이룸에 남은 uid도 지운다
+ * `erasesIdentity`(탈퇴)면 체크에 남은 uid도 지운다. `onlyIfAlone`(초대 취소)이면 그사이 상대가 들어왔을 때 full 로 거부한다
  */
-export async function leaveTogether({ db, uid, sharedWishId, erasesIdentity = false, now = new Date() }) {
+export async function leaveTogether({ db, uid, sharedWishId, erasesIdentity = false, onlyIfAlone = false, now = new Date() }) {
   if (typeof sharedWishId !== 'string' || !/^[A-Za-z0-9-]{1,64}$/.test(sharedWishId)) return { left: false, deleted: false };
   return db.runTransaction(async (tx) => {
     const ref = db.collection(SHARED_WISHES).doc(sharedWishId);
     const shared = await tx.get(ref);
     if (!shared.exists || !shared.get('memberUids').includes(uid)) return { left: false, deleted: false };
+    if (onlyIfAlone && shared.get('memberUids').length > 1) throw new TogetherError('full');
     const steps = await tx.get(db.collection(SHARED_STEPS).where('sharedWishId', '==', sharedWishId));
     const invites = await tx.get(db.collection(INVITES).where('sharedWishId', '==', sharedWishId));
 
@@ -92,7 +93,8 @@ export async function leaveTogether({ db, uid, sharedWishId, erasesIdentity = fa
     delete memberNames[uid];
     const update = { memberUids, memberNames, leftAt: referenceSeconds(now), ...stamp };
     if (shared.get('ownerUid') === uid) [update.ownerUid] = memberUids;
-    if (erasesIdentity && shared.get('finishedByUid') === uid) Object.assign(update, { finishedByUid: null, finishedAt: null });
+    // 나간 사람의 표시가 남으면 남은 사람이 이뤘을 때 새 상대에게 알릴 수 없다
+    if (shared.get('finishedByUid') === uid) Object.assign(update, { finishedByUid: null, finishedAt: null });
     tx.update(ref, update);
     steps.docs.forEach((step) => {
       const erased = erasesIdentity && step.get('checkedByUid') === uid ? { checkedByUid: null } : {};
@@ -113,6 +115,14 @@ export async function eraseTogetherData({ db, uid }) {
     const result = await leaveTogether({ db, uid, sharedWishId: copy.id, erasesIdentity: true });
     if (result.deleted) deleted += 1;
     else if (result.left) detached += 1;
+  }
+  // 전에 그만 같이 한 사본에도 체크한 사람으로 uid가 남아 있다
+  const marks = await db.collection(SHARED_STEPS).where('checkedByUid', '==', uid).get();
+  if (marks.size > 0) {
+    const writer = db.bulkWriter();
+    marks.docs.forEach((step) => writer.update(step.ref, { checkedByUid: null, serverUpdatedAt: FieldValue.serverTimestamp() }));
+    await writer.close();
+    detached += marks.size;
   }
   const leftovers = [
     db.collection(INVITES).where('inviterUid', '==', uid),

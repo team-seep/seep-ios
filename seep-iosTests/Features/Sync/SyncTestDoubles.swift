@@ -112,6 +112,10 @@ extension FakeSyncServer {
         wish.serverUpdatedAt = timestamp
         wish.fields["memberUids"] = .text(SharedWishRecord.json(members))
         wish.fields["memberNames"] = .text(SharedWishRecord.json(names))
+        if let finisher = wish.fields["finishedByUid"]?.stringValue, !members.contains(finisher) {
+            wish.fields["finishedByUid"] = .null
+            wish.fields["finishedAt"] = .null
+        }
         wish.fields["leftAt"] = leftAt.map { .double($0.timeIntervalSinceReferenceDate) } ?? .null
         store(.sharedWish, id: sharedWishId, wish)
         for (id, step) in documents[.sharedWishStep] ?? [:] where step.fields["sharedWishId"]?.stringValue == sharedWishId {
@@ -186,10 +190,11 @@ final class FakeTogetherStore: RemoteTogetherStore, @unchecked Sendable {
         return try copy(invite.sharedWishId)
     }
 
-    func leave(sharedWishId: String) async throws {
+    func leave(sharedWishId: String, onlyIfAlone: Bool) async throws {
         try checkOnline()
         leaveCallCount += 1
         guard let members = members(of: sharedWishId), members.contains(uid) else { return }
+        if onlyIfAlone, members.count > 1 { throw TogetherError.full }
         shared.invites = shared.invites.filter { $0.value.sharedWishId != sharedWishId }
         let rest = members.filter { $0 != uid }
         if rest.isEmpty {

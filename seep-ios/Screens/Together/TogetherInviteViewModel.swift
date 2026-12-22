@@ -108,6 +108,8 @@ final class TogetherInviteViewModel {
         case .tapAccept:
             accept()
         case .tapClose:
+            // 닫은 초대를 나중에 로그인할 때 다시 띄우지 않는다
+            if dependency.tokenStore.pendingTogetherToken == config.token { dependency.tokenStore.pendingTogetherToken = "" }
             route = .close
         case .tapReport:
             report()
@@ -126,6 +128,11 @@ final class TogetherInviteViewModel {
         Task { @MainActor [weak self, config, dependency] in
             do {
                 let invite = try await dependency.togetherManager.fetchInvite(token: config.token)
+                if invite.isUsed, dependency.togetherManager.linkedWishId(invite: invite) == nil,
+                   let wishId = try await dependency.togetherManager.recoverAccepted(invite: invite) {
+                    self?.route = .showWish(id: wishId)
+                    return
+                }
                 self?.show(invite)
             } catch {
                 self?.showLoadError(TogetherError(error))

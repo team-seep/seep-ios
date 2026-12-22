@@ -19,6 +19,9 @@ protocol TogetherManagerProtocol: AnyObject {
     func fetchInvite(token: String) async throws -> TogetherInvite
     /// 이 초대의 싶이 이미 내 목록에 있으면 그 위시 id
     func linkedWishId(invite: TogetherInvite) -> String?
+    /// 이미 쓴 초대인데 이 기기에 싶이 없을 때: 서버가 수락을 받아들였지만 응답을 못 받았거나 다른 기기에서 수락한 것이면
+    /// 그 싶을 만들고(또는 받아와) id 를 돌려준다. 내가 멤버가 아니면 nil
+    func recoverAccepted(invite: TogetherInvite) async throws -> String?
     /// 수락하고 새로 생긴(또는 이미 있던) 위시 id 를 돌려준다
     func accept(token: String, name: String) async throws -> String
 }
@@ -114,11 +117,14 @@ final class TogetherManager: TogetherManagerProtocol {
     }
 
     func cancelInvite(sharedWishId: String) async throws {
-        let uid = try signedInUid()
-        // 그사이 상대가 수락했으면 취소가 "그만 같이 하기"가 되어 버린다. 먼저 받아와 확인한다
-        guard await dependency.syncEngine.sync(trigger: .manual).failedStage == nil else { throw TogetherError.offline }
-        guard repository.copy(sharedWishId: sharedWishId)?.partnerUid(me: uid) == nil else { throw TogetherError.full }
-        try await dependency.remote.leave(sharedWishId: sharedWishId)
+        _ = try signedInUid()
+        do {
+            try await dependency.remote.leave(sharedWishId: sharedWishId, onlyIfAlone: true)
+        } catch TogetherError.full {
+            // 그사이 상대가 수락했다. 받아와 화면을 맞춘다
+            await dependency.syncEngine.sync(trigger: .manual)
+            throw TogetherError.full
+        }
         try finishLeaving(sharedWishId: sharedWishId)
     }
 
@@ -149,6 +155,21 @@ final class TogetherManager: TogetherManagerProtocol {
         guard case .success(let wishId) = repository.addAccepted(copy) else { throw TogetherError.failed }
         dependency.nameStore.togetherName = name
         return wishId
+    }
+
+    func recoverAccepted(invite: TogetherInvite) async throws -> String? {
+        guard isSignedIn else { return nil }
+        // 다른 기기에서 수락했으면 그 싶을 먼저 받는다. 바로 만들면 같은 싶이 둘이 된다
+        guard await dependency.syncEngine.sync(trigger: .manual).failedStage == nil else { throw TogetherError.offline }
+        if let wishId = repository.wishId(sharedWishId: invite.sharedWishId) { return wishId }
+        do {
+            // 쓴 초대로는 새로 들어갈 수 없다. 이미 멤버일 때만 사본을 돌려받으므로 이름은 쓰이지 않는다
+            let copy = try await dependency.remote.join(token: invite.token, name: savedName.isEmpty ? "-" : savedName)
+            guard case .success(let wishId) = repository.addAccepted(copy) else { throw TogetherError.failed }
+            return wishId
+        } catch let error as TogetherError where [.used, .full, .expired, .notFound, .ownInvite].contains(error) {
+            return nil
+        }
     }
 
     // MARK: - Private

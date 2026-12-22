@@ -198,9 +198,10 @@ enum SharedWishStore {
         return true
     }
 
-    /// 내가 이뤘다고 사본에 남긴다. 상대가 먼저 이뤘으면 그대로 둔다
+    /// 내가 이뤘다고 사본에 남긴다. 상대가 먼저 이뤘으면 그대로 둔다. 나간 사람의 표시는 없는 것으로 본다
     static func markFinished(wishId: String, now: Date, in db: Database) throws {
-        guard var link = try link(wishId: wishId, in: db), link.copy.finishedByUid == nil else { return }
+        guard var link = try link(wishId: wishId, in: db),
+              !link.copy.members.contains(link.copy.finishedByUid ?? "") else { return }
         link.copy.finishedByUid = link.uid
         link.copy.finishedAt = now
         link.copy.updatedAt = now

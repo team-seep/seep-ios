@@ -175,6 +175,35 @@ final class TogetherInviteFeatureTests: ViewModelTestCase {
         }
     }
 
+    func test_GH201_TC5_로그인하지않고연초대를닫으면_나중에다시뜨지않는다() {
+        // Given
+        manager.isSignedIn = false
+        manager.inviteResult = .success(makeInvite())
+        let sut = makeSut()
+        sut.send(.onAppear)
+        waitUntil { self.store.pendingTogetherToken == self.token }
+
+        // When
+        sut.send(.tapClose)
+
+        // Then
+        XCTAssertEqual(store.pendingTogetherToken, "")
+        XCTAssertEqual(sut.route, .close)
+    }
+
+    func test_GH201_TC4_이미쓴초대라도_내가수락한것이면_그싶으로간다() {
+        // Given
+        manager.inviteResult = .success(makeInvite(isUsed: true))
+        manager.recoverResult = .success("w9")
+        let sut = makeSut()
+
+        // When
+        sut.send(.onAppear)
+
+        // Then
+        waitUntil { sut.route == .showWish(id: "w9") }
+    }
+
     // MARK: TC-11
 
     func test_GH201_TC11_만료되거나다른사람이들어간초대는_안내만보인다() {

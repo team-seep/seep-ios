@@ -53,6 +53,14 @@ async function callerUid(context) {
   return uid;
 }
 
+/** 앱이 읽는 오류로 바꾼다 */
+function callableError(error) {
+  if (!(error instanceof TogetherError)) return error;
+  // 막혔다는 것은 상대에게 알리지 않는다
+  const reason = error.reason === 'blocked' ? 'not-found' : error.reason;
+  return new functions.https.HttpsError('failed-precondition', reason, { reason });
+}
+
 // 초대 수락: 멤버를 늘리는 유일한 길. 앱은 details.reason 으로 안내 문구를 고른다
 export const joinTogether = functions
   .region('us-central1')
@@ -62,10 +70,7 @@ export const joinTogether = functions
     try {
       return await join({ db: getFirestore(), uid, token: data?.token, name: data?.name });
     } catch (error) {
-      if (!(error instanceof TogetherError)) throw error;
-      // 막혔다는 것은 상대에게 알리지 않는다
-      const reason = error.reason === 'blocked' ? 'not-found' : error.reason;
-      throw new functions.https.HttpsError('failed-precondition', reason, { reason });
+      throw callableError(error);
     }
   });
 
@@ -75,7 +80,11 @@ export const leaveTogether = functions
   .runWith({ timeoutSeconds: 30, memory: '256MB' })
   .https.onCall(async (data, context) => {
     const uid = await callerUid(context);
-    return leave({ db: getFirestore(), uid, sharedWishId: data?.sharedWishId });
+    try {
+      return await leave({ db: getFirestore(), uid, sharedWishId: data?.sharedWishId, onlyIfAlone: data?.onlyIfAlone === true });
+    } catch (error) {
+      throw callableError(error);
+    }
   });
 
 // 앱이 없는 사람이 여는 초대 페이지 (Hosting `/t/**` → 여기). App Check 를 강제하면 웹페이지가 Firestore 를 직접 못 읽어 서버가 그린다

@@ -1176,7 +1176,7 @@ final class WishFormViewModel {
             createdAt: original.createdAt
         )
 
-        switch dependency.wishRepository.updateWish(wish) {
+        switch dependency.wishRepository.updateWish(wish, original: original) {
         case .success(let saved):
             // 지운 알림까지 지우도록 수정 전 위시의 알림을 지우고 새로 예약한다
             dependency.notificationManager.cancelNotifications(wish: original)

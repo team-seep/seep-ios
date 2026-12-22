@@ -25,7 +25,7 @@ struct HomeWishItem: Equatable, Identifiable {
     /// 상대가 먼저 이뤘다고 한 싶이면 그 이름. 내가 이루면 nil (GH-201)
     let finishedPartnerName: String?
     /// `Wish ==`는 id 만 비교한다. 동기화로 바뀌는 글을 따로 둬야 셀이 다시 그려진다 (GH-201)
-    private let content: [String]
+    private let content: [AnyHashable]
 
     var id: String { wish.id }
 
@@ -41,7 +41,7 @@ struct HomeWishItem: Equatable, Identifiable {
         self.waitingSince = WaitingSince(wish: wish, now: now, calendar: calendar)
         self.isTogether = wish.together?.isWithPartner == true
         self.finishedPartnerName = !wish.isSuccess && wish.together?.isFinishedByPartner == true ? wish.together?.partnerName : nil
-        self.content = [wish.title, wish.emoji]
+        self.content = [wish.title, wish.emoji, wish.endDate, wish.deadlineKind]
     }
 
     /// 첫 태그 뱃지 문구. 기본 해시태그면 설명 문구, 직접 입력이면 그대로

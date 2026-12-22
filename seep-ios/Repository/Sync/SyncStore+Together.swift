@@ -20,8 +20,8 @@ struct TogetherApply {
     struct Result {
         var changedWishIds: Set<String> = []
         var news: [TogetherNews] = []
-        /// 맞추면서 삭제 표시한 내 줄(같이 하는 단계로 바뀐 내 단계, D-day 가 없어져 지운 알림). 지웠다고 다시 올린다
-        var deletedRows: [(collection: SyncCollection, id: String)] = []
+        /// 맞추면서 바뀌어 다시 올릴 줄: 삭제 표시한 내 줄(같이 하는 단계로 바뀐 내 단계, D-day 가 없어져 지운 알림), 내 이룬 표시를 채운 사본
+        var rowsToPush: [(collection: SyncCollection, id: String)] = []
     }
 
     private let copiesBefore: [String: SharedWishRecord]
@@ -52,6 +52,11 @@ struct TogetherApply {
         copy.memberUids = document.fields["memberUids"]?.stringValue ?? copy.memberUids
         copy.memberNames = document.fields["memberNames"]?.stringValue ?? copy.memberNames
         copy.leftAt = document.fields["leftAt"]?.doubleValue.map(Date.init(timeIntervalSinceReferenceDate:))
+        // 나간 사람의 "이뤘다" 표시는 서버 함수가 지운다. 남겨 두면 내 이룬 표시가 안 올라간다
+        if let finisher = copy.finishedByUid, !copy.members.contains(finisher) {
+            copy.finishedByUid = nil
+            copy.finishedAt = nil
+        }
         guard copy != before else { return }
         try copy.update(db)
     }
@@ -66,17 +71,26 @@ struct TogetherApply {
             guard var copy = try SharedWishStore.copy(id: sharedId, in: db) else { continue }
             try rememberLeftName(&copy, me: uid, in: db)
             for wishId in try SharedWishStore.wishIds(sharedWishId: sharedId, in: db) {
-                result.deletedRows += try replaceSoloSteps(wishId: wishId, in: db).map { (.wishStep, $0) }
+                result.rowsToPush += try replaceSoloSteps(wishId: wishId, in: db).map { (.wishStep, $0) }
                 if try SharedWishStore.align(wishId: wishId, with: copy, in: db) || hasChanged(copy) || hasChangedSteps(of: sharedId, in: db) {
                     result.changedWishIds.insert(wishId)
                 }
                 if copy.date == nil {
-                    result.deletedRows += try removeNotifications(wishId: wishId, in: db).map { (.wishNotification, $0) }
+                    result.rowsToPush += try removeNotifications(wishId: wishId, in: db).map { (.wishNotification, $0) }
+                }
+                // 둘 다 이뤘는데 먼저 이룬 상대가 취소하면 표시가 빈다. 내가 이룬 것을 알린다
+                if copy.finishedByUid == nil, try isFinishedByMe(wishId: wishId, in: db) {
+                    try SharedWishStore.markFinished(wishId: wishId, now: Date(), in: db)
+                    result.rowsToPush.append((.sharedWish, sharedId))
                 }
                 if let news = try news(of: copy, wishId: wishId, me: uid, in: db) { result.news.append(news) }
             }
         }
         return result
+    }
+
+    private func isFinishedByMe(wishId: String, in db: Database) throws -> Bool {
+        try WishRecord.fetchOne(db, key: wishId)?.isSuccess == true
     }
 
     /// 내 다른 기기에서 지웠거나 그만 같이 하기로 한 위시의 사본을 이 기기에서도 지운다
