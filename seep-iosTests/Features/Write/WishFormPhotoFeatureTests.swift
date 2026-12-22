@@ -35,12 +35,12 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         photoStorage.savePhotoResult = .success("new.jpg")
 
         // When
-        form.send(.pickPhoto(imageData))
-        let preview = form.photoPreview
+        form.send(.pickPhotos([imageData]))
+        let photoCount = form.photoTrayItems.count
         form.send(.tapSave)
 
         // Then
-        XCTAssertEqual(preview, .data(imageData))
+        XCTAssertEqual(photoCount, 1)
         XCTAssertEqual(form.visibleBlocks, [.photo])
         let added = wishRepository.addedWishes.first
         XCTAssertEqual(photoStorage.savePhotoCalls.map(\.wishId), [added?.id])
@@ -57,9 +57,10 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         photoStorage.savePhotoResult = .success("wish-1-new.jpg")
 
         // When
-        form.send(.tapPhoto)
+        form.send(.removePhoto(id: "wish-1-old.jpg"))
+        form.send(.tapChip(.photo))
         let route = form.route
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.tapSave)
 
         // Then
@@ -102,7 +103,7 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
     func test_GH61_TC21_사진편지를바꾸고버리면_저장도파일변경도없다() {
         // Given
         let form = makeEdit(photoWish())
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.tapChip(.letter))
         if case .letter(let sheet) = form.state.sheet {
             sheet.send(.inputLetter("편지"))
@@ -131,7 +132,7 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         wishRepository.addWishResult = .failure(.writeFailed)
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.tapSave)
 
         // Then
@@ -145,7 +146,7 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         photoStorage.savePhotoResult = .failure(.writeFailed)
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.tapSave)
 
         // Then
@@ -175,17 +176,19 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         XCTAssertTrue(photoStorage.deletedFileNames.isEmpty)
     }
 
-    func test_GH93_TC47_사진을받기전에새사진을고르면_새사진으로바뀐다() {
+    func test_GH93_TC47_사진을받기전에새사진을고르면_새사진이대표가되고받지못한사진도남는다() {
         // Given
         let form = makeEdit(notYetDownloadedWish())
         photoStorage.savePhotoResult = .success("wish-1-new.jpg")
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.tapSave)
 
         // Then
         XCTAssertEqual(wishRepository.updatedWishes.first?.photoFileName, "wish-1-new.jpg")
+        XCTAssertEqual(wishRepository.updatedWishes.first?.morePhotoFileNames, ["wish-1-remote.jpg"])
+        XCTAssertTrue(photoStorage.deletedFileNames.isEmpty)
     }
 
     // MARK: GH-171 TC3
@@ -194,7 +197,7 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         // Given 사진을 바꾸고 완료를 눌러 파일을 쓰는 중이다
         let form = makeEdit(photoWish())
         photoStorage.defersSavePhoto = true
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.tapSave)
         XCTAssertNil(form.route)
 
@@ -205,7 +208,7 @@ final class WishFormPhotoFeatureTests: WishFormFeatureTestCase {
         photoStorage.completePendingSave()
 
         // Then 저장한 위시로 끝난다
-        XCTAssertEqual(finishedWish(form)?.photoFileName, "wish-1-new.jpg")
+        XCTAssertEqual(finishedWish(form)?.photoFileNames, ["wish-1-old.jpg", "wish-1-new.jpg"])
         XCTAssertEqual(wishRepository.updatedWishes.count, 1)
     }
 

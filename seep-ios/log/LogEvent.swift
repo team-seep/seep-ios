@@ -180,6 +180,11 @@ enum LogObjectId: String {
     case saveCaptureBatch = "save_capture_batch"
     case changePhoto = "change_photo"
     case deletePhoto = "delete_photo"
+    /// 문서·사진 편집 시트 "사진 더하기"·"＋" 타일로 사진을 붙임(+count 붙은 장수) · 상세 사진을 눌러 크게 보기(+count 사진 수) ·
+    /// 사진 2장 이상인 싶 상세가 열림 (GH-206)
+    case addMorePhotos = "add_more_photos"
+    case openPhotoViewer = "open_photo_viewer"
+    case photoAlbum = "photo_album"
     case controlWrite = "control_write"
     case shortcutWrite = "shortcut_write"
     case widgetCheckStep = "widget_check_step"

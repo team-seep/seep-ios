@@ -94,8 +94,8 @@ protocol WishRepository: WishLetGoRepository {
     /// 근처 알림을 켠 살아 있고 못 이룬 위시. 개수 제한·다시 걸기에 쓴다 (GH-126 R-5, R-6)
     func fetchNearbyAlertWishes() -> [Wish]
     
-    /// 사진 파일 이름을 저장하고(빈 값이면 사진 없음), 반영된 위시를 돌려준다 (GH-36 R-9).
-    func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
+    /// 사진 파일 이름들을 순서대로 저장하고(맨 앞이 대표, 비면 사진 없음), 반영된 위시를 돌려준다 (GH-36 R-9, GH-206 R-3).
+    func updatePhotos(wishId: String, fileNames: [String]) -> Result<Wish, RepositoryError>
 
     /// 이룬 날 사진 파일 이름을 저장하고(빈 값이면 없음), 반영된 위시를 돌려준다. 위시 사진은 건드리지 않는다 (GH-153 R-2)
     func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError>
@@ -448,8 +448,11 @@ final class WishRepositoryImpl: WishRepository {
         return read { try WishRecordStore.fetchWishes(request, in: $0) } ?? []
     }
 
-    func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
-        return updateAndFetch(wishId: wishId) { $0.photoFileName = fileName }
+    func updatePhotos(wishId: String, fileNames: [String]) -> Result<Wish, RepositoryError> {
+        return updateAndFetch(wishId: wishId) { record in
+            record.photoFileName = fileNames.first ?? ""
+            record.morePhotoFileNames = WishPhotoNames.stored(Array(fileNames.dropFirst()))
+        }
     }
 
     func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
@@ -547,6 +550,7 @@ final class WishRepositoryImpl: WishRepository {
                 record.link = wish.link
                 // 수정 문서가 사진·편지 블록도 같이 저장한다 (GH-61 R-11)
                 record.photoFileName = wish.photoFileName
+                record.morePhotoFileNames = WishPhotoNames.stored(wish.morePhotoFileNames)
                 record.futureLetter = wish.futureLetter
                 record.futureLetterSealedAt = wish.futureLetterSealedAt
                 // 수정해 저장하면 손댄 것으로 보고 잠든 위시 판정 기준을 갱신한다 (GH-30 R-2)

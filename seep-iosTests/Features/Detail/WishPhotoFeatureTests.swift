@@ -6,7 +6,7 @@ import XCTest
 final class WishPhotoFeatureTests: ViewModelTestCase {
     private var mockRepository: MockWishRepository!
     private var mockStorage: MockWishPhotoStorage!
-    private var updates: [String] = []
+    private var updates: [[String]] = []
 
     override func setUp() {
         super.setUp()
@@ -32,6 +32,12 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         return viewModel
     }
 
+    private func editSheet(_ viewModel: WishPhotoViewModel) throws -> WishPhotoEditViewModel {
+        var sheet: WishPhotoEditViewModel?
+        if case .edit(let presented) = viewModel.route { sheet = presented }
+        return try XCTUnwrap(sheet)
+    }
+
     private func isErrorAlert(_ route: WishPhotoViewModel.Route?) -> Bool {
         if case .errorAlert = route { return true }
         return false
@@ -44,7 +50,7 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         let viewModel = makeViewModel(photoFileName: "")
 
         // When
-        let photoURL = viewModel.state.photoURL
+        let photoURL = viewModel.state.photos.first
 
         // Then
         XCTAssertNil(photoURL)
@@ -71,16 +77,16 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         let imageData = Data([0xFF, 0xD8, 0xFF])
 
         // When
-        viewModel.send(.pickPhoto(imageData))
+        viewModel.send(.pickPhotos([imageData]))
 
         // Then
         XCTAssertEqual(mockStorage.savePhotoCalls.map(\.wishId), ["wish-1"])
         XCTAssertEqual(mockStorage.savePhotoCalls.map(\.imageData), [imageData])
-        XCTAssertEqual(mockRepository.updatePhotoCalls.map(\.wishId), ["wish-1"])
-        XCTAssertEqual(mockRepository.updatePhotoCalls.map(\.fileName), ["wish-1-new.jpg"])
-        XCTAssertEqual(viewModel.state.photoURL?.lastPathComponent, "wish-1-new.jpg")
+        XCTAssertEqual(mockRepository.updatePhotosCalls.map(\.wishId), ["wish-1"])
+        XCTAssertEqual(mockRepository.updatePhotosCalls.map(\.fileNames), [["wish-1-new.jpg"]])
+        XCTAssertEqual(viewModel.state.photos.first?.url.lastPathComponent, "wish-1-new.jpg")
         XCTAssertTrue(viewModel.hasPhoto)
-        XCTAssertEqual(updates, ["wish-1-new.jpg"])
+        XCTAssertEqual(updates, [["wish-1-new.jpg"]])
         XCTAssertTrue(mockStorage.deletedFileNames.isEmpty)
     }
 
@@ -88,14 +94,14 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         // Given
         let viewModel = makeViewModel()
         mockStorage.savePhotoResult = .success("wish-1-new.jpg")
-        mockRepository.updatePhotoResult = .failure(.writeFailed)
+        mockRepository.updatePhotosResult = .failure(.writeFailed)
 
         // When
-        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.pickPhotos([Data([0x01])]))
 
         // Then
         XCTAssertEqual(mockStorage.deletedFileNames, ["wish-1-new.jpg"])
-        XCTAssertNil(viewModel.state.photoURL)
+        XCTAssertNil(viewModel.state.photos.first)
         XCTAssertTrue(updates.isEmpty)
         XCTAssertTrue(isErrorAlert(viewModel.route))
     }
@@ -106,36 +112,34 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         mockStorage.savePhotoResult = .failure(.invalidImage)
 
         // When
-        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.pickPhotos([Data([0x01])]))
 
         // Then
-        XCTAssertTrue(mockRepository.updatePhotoCalls.isEmpty)
-        XCTAssertNil(viewModel.state.photoURL)
+        XCTAssertTrue(mockRepository.updatePhotosCalls.isEmpty)
+        XCTAssertNil(viewModel.state.photos.first)
         XCTAssertTrue(isErrorAlert(viewModel.route))
     }
 
     // MARK: GH-36 TC3
 
-    func test_GH36_TC3_사진을바꾸면_새파일이름이저장되고_이전파일삭제가호출된다() {
+    func test_GH36_TC3_편집에서사진을새것으로바꾸면_새파일이름이저장되고_이전파일삭제가호출된다() throws {
         // Given
         mockStorage.existingFileNames = ["wish-1-old.jpg"]
         let viewModel = makeViewModel(photoFileName: "wish-1-old.jpg")
         mockStorage.savePhotoResult = .success("wish-1-new.jpg")
 
         // When
-        viewModel.send(.tapChange)
+        viewModel.send(.tapEdit)
+        let sheet = try editSheet(viewModel)
+        sheet.send(.remove(id: "wish-1-old.jpg"))
+        sheet.send(.pickPhotos([Data([0x01])]))
+        sheet.send(.tapDone)
 
         // Then
-        XCTAssertEqual(viewModel.route, .photoPicker)
-
-        // When
-        viewModel.send(.pickPhoto(Data([0x01])))
-
-        // Then
-        XCTAssertEqual(mockRepository.updatePhotoCalls.map(\.fileName), ["wish-1-new.jpg"])
+        XCTAssertEqual(mockRepository.updatePhotosCalls.map(\.fileNames), [["wish-1-new.jpg"]])
         XCTAssertEqual(mockStorage.deletedFileNames, ["wish-1-old.jpg"])
-        XCTAssertEqual(viewModel.state.photoURL?.lastPathComponent, "wish-1-new.jpg")
-        XCTAssertEqual(updates, ["wish-1-new.jpg"])
+        XCTAssertEqual(viewModel.state.photos.map(\.fileName), ["wish-1-new.jpg"])
+        XCTAssertEqual(updates, [["wish-1-new.jpg"]])
     }
 
     // MARK: GH-36 TC4
@@ -150,19 +154,19 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         viewModel.send(.tapDelete)
 
         // Then
-        XCTAssertEqual(mockRepository.updatePhotoCalls.map(\.wishId), ["wish-1"])
-        XCTAssertEqual(mockRepository.updatePhotoCalls.map(\.fileName), [""])
+        XCTAssertEqual(mockRepository.updatePhotosCalls.map(\.wishId), ["wish-1"])
+        XCTAssertEqual(mockRepository.updatePhotosCalls.map(\.fileNames), [[]])
         XCTAssertEqual(mockStorage.deletedFileNames, ["wish-1-old.jpg"])
-        XCTAssertNil(viewModel.state.photoURL)
+        XCTAssertNil(viewModel.state.photos.first)
         XCTAssertFalse(viewModel.hasPhoto)
-        XCTAssertEqual(updates, [""])
+        XCTAssertEqual(updates, [[]])
     }
 
     func test_GH36_TC4_위시저장에실패하면_파일을지우지않고_에러알럿을띄운다() {
         // Given
         mockStorage.existingFileNames = ["wish-1-old.jpg"]
         let viewModel = makeViewModel(photoFileName: "wish-1-old.jpg")
-        mockRepository.updatePhotoResult = .failure(.writeFailed)
+        mockRepository.updatePhotosResult = .failure(.writeFailed)
 
         // When
         viewModel.send(.tapDelete)
@@ -183,7 +187,7 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         let viewModel = makeViewModel(photoFileName: "wish-1-restored.jpg")
 
         // Then
-        XCTAssertNil(viewModel.state.photoURL)
+        XCTAssertNil(viewModel.state.photos.first)
         XCTAssertFalse(viewModel.hasPhoto)
     }
 
@@ -203,13 +207,13 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         XCTAssertEqual(events.first?.extraParameters?[.objectType] as? LogObjectType, .button)
     }
 
-    func test_GH36_TC9_바꾸기를탭하면_change_photo클릭로그가1건전송된다() {
+    func test_GH36_TC9_편집을탭하면_change_photo클릭로그가1건전송된다() {
         // Given
         mockStorage.existingFileNames = ["wish-1-old.jpg"]
         let viewModel = makeViewModel(photoFileName: "wish-1-old.jpg")
 
         // When
-        viewModel.send(.tapChange)
+        viewModel.send(.tapEdit)
 
         // Then
         let events = clickEvents(objectId: .changePhoto)
@@ -238,7 +242,7 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         let viewModel = makeViewModel()
 
         // When
-        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.pickPhotos([Data([0x01])]))
 
         // Then
         let events = logManager.sentEvents
@@ -251,10 +255,10 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
     func test_GH36_TC9_사진저장에실패하면_save_photo이벤트를보내지않는다() {
         // Given
         let viewModel = makeViewModel()
-        mockRepository.updatePhotoResult = .failure(.writeFailed)
+        mockRepository.updatePhotosResult = .failure(.writeFailed)
 
         // When
-        viewModel.send(.pickPhoto(Data([0x01])))
+        viewModel.send(.pickPhotos([Data([0x01])]))
 
         // Then
         XCTAssertTrue(logManager.sentEvents.compactMap { $0 as? CustomEvent }.isEmpty)
@@ -283,7 +287,7 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
         viewModel.send(.reload(Wish(id: "wish-1", photoFileName: "wish-1-b.jpg")))
 
         // Then
-        XCTAssertEqual(viewModel.state.photoURL?.lastPathComponent, "wish-1-b.jpg")
+        XCTAssertEqual(viewModel.state.photos.first?.url.lastPathComponent, "wish-1-b.jpg")
     }
 
     // MARK: GH-61 TC25
@@ -295,12 +299,12 @@ final class WishPhotoFeatureTests: ViewModelTestCase {
 
         // When
         viewModel.send(.tapAdd)
-        viewModel.send(.tapChange)
+        viewModel.send(.tapEdit)
         viewModel.send(.tapDelete)
 
         // Then
         XCTAssertNil(viewModel.route)
-        XCTAssertTrue(mockRepository.updatePhotoCalls.isEmpty)
+        XCTAssertTrue(mockRepository.updatePhotosCalls.isEmpty)
         XCTAssertTrue(logManager.sentEvents.isEmpty)
     }
 

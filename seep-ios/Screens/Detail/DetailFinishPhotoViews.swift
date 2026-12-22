@@ -5,6 +5,8 @@ import SwiftUI
 /// 이룬 날 사진이 있으면 두 칸(4:5, 라운드 12, 사이 10) + 캡션 + 기간 문장, 없으면 "＋ 이룬 날 사진 남기기" 한 줄
 struct DetailFinishPhotoSection: View {
     let finishPhoto: WishFinishPhotoViewModel
+    /// "담을 때" 사진이 여러 장이면 누를 때 모두 넘겨 본다 (GH-206 R-6)
+    var onTapAlbum: (() -> Void)?
 
     private let spacing: CGFloat = 10
 
@@ -57,7 +59,11 @@ struct DetailFinishPhotoSection: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
-                finishPhoto.send(.tapPhoto(side))
+                if side == .before, let onTapAlbum {
+                    onTapAlbum()
+                } else {
+                    finishPhoto.send(.tapPhoto(side))
+                }
             } label: {
                 FinishPhotoTile(url: url, placeholder: side == .before ? .emoji(emoji) : .pending)
             }

@@ -26,7 +26,7 @@ final class WishFormPhotoTextFeatureTests: WishFormFeatureTestCase {
 
     private func pickProductPhoto(_ form: WishFormViewModel, lines: [RecognizedTextLine]? = nil) {
         photoTextRecognizer.result = lines ?? productLines
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
     }
 
     // MARK: GH-144 TC4
@@ -206,10 +206,11 @@ final class WishFormPhotoTextFeatureTests: WishFormFeatureTestCase {
         // Given: 인식이 늦게 끝난다
         let form = makeWrite(category: .wantToGet, title: "")
         photoTextRecognizer.isDeferred = true
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
 
         // When: 첫 사진 결과가 오기 전에 사진을 바꾼다
-        form.send(.pickPhoto(otherImageData))
+        form.state.photos.photos.map(\.id).forEach { form.send(.removePhoto(id: $0)) }
+        form.send(.pickPhotos([otherImageData]))
         photoTextRecognizer.complete(at: 0, with: productLines)
         let afterStale = form.state.isPhotoTextSuggestionVisible
         photoTextRecognizer.complete(at: 1, with: usdLines)
@@ -225,7 +226,7 @@ final class WishFormPhotoTextFeatureTests: WishFormFeatureTestCase {
         // Given
         let form = makeWrite(category: .wantToGet, title: "")
         photoTextRecognizer.isDeferred = true
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
 
         // When
         form.send(.removeBlock(.photo))
@@ -247,7 +248,7 @@ final class WishFormPhotoTextFeatureTests: WishFormFeatureTestCase {
         form.send(.onAppear)
 
         // Then
-        XCTAssertEqual(form.state.photo, .stored(fileName: "wish-1-old.jpg"))
+        XCTAssertEqual(form.state.photos.photos, [.stored(fileName: "wish-1-old.jpg")])
         XCTAssertEqual(photoTextRecognizer.recognizedImages.count, 0)
         XCTAssertFalse(form.state.isPhotoTextSuggestionVisible)
     }
@@ -272,7 +273,8 @@ final class WishFormPhotoTextFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(impressions.first?.extraParameters?[.hasAmount] as? Bool, true)
 
         // When: 사진을 바꾸면 다시 1건
-        form.send(.pickPhoto(otherImageData))
+        form.state.photos.photos.map(\.id).forEach { form.send(.removePhoto(id: $0)) }
+        form.send(.pickPhotos([otherImageData]))
         XCTAssertEqual(impressions.count, 2)
     }
 

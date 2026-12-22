@@ -63,21 +63,6 @@ struct WishFormBudgetItem: Equatable, Identifiable {
     }
 }
 
-/// 문서의 사진 블록 값 (GH-61 R-10, R-11). 고른 사진은 저장할 때 파일로 쓴다
-enum WishFormPhoto: Equatable {
-    case none
-    /// 이미 저장된 사진 파일
-    case stored(fileName: String)
-    /// 새로 고른 사진 원본
-    case picked(Data)
-}
-
-/// 사진 블록 미리보기 소스
-enum WishFormPhotoPreview: Equatable {
-    case file(URL)
-    case data(Data)
-}
-
 /// 문서의 편지 블록 값. `sealedAt`이 nil 이면 이번에 봉인한 편지 — 저장 시각이 봉인일이 된다 (GH-61 R-11)
 struct WishFormLetter: Equatable {
     let text: String
@@ -169,11 +154,15 @@ extension WishFormViewModel {
         case tapHashtag
         /// 버리기 확인에서 "버리기" (GH-70 R-18)
         case confirmDiscard
-        /// 사진 고르기에서 고른 이미지 원본 / 읽지 못함 (GH-61 R-10)
-        case pickPhoto(Data)
+        /// 사진 고르기에서 고른 이미지 원본들, 고른 순서대로 / 읽지 못함 (GH-61 R-10, GH-206 R-2)
+        case pickPhotos([Data])
         case pickPhotoFailed
-        /// 사진 블록의 사진을 눌러 다시 고른다
-        case tapPhoto
+        /// 사진 블록 "사진 더하기"·"＋ n장 더" 타일 (GH-206 R-1)
+        case tapAddPhoto
+        /// 썸네일의 ✕ (GH-206 R-1)
+        case removePhoto(id: String)
+        /// 썸네일을 끌어 `to` 사진 자리로 옮긴다 (GH-206 R-3)
+        case movePhoto(id: String, to: String)
         /// 편지 시트에서 봉인했다
         case sealLetter(String)
         /// 봉인 카드를 눌렀다 → 다시 쓸지 묻는다 (R-4)
@@ -256,7 +245,8 @@ extension WishFormViewModel {
         var linkPreview: WishFormLinkPreview = .hidden
         /// 붙인 장소. 작성의 가고 싶어요에서만 고르고 저장한다 (GH-31 R-1)
         var place: WishPlace?
-        var photo: WishFormPhoto = .none
+        /// 붙인 사진들, 대표가 맨 앞 (GH-206). 아직 이 기기에 파일이 없는 것도 들어 있다
+        var photos = WishPhotoDraft()
         var letter: WishFormLetter?
         /// 고른 태그, 단 순서대로 (GH-136)
         var tagSelection = WishTagSelection()
@@ -272,7 +262,7 @@ extension WishFormViewModel {
         var budgetItems: [WishFormBudgetItem] = []
         var saveButtonState: WishFormSaveButtonState
         var sheet: WishFormSheet?
-        /// 칩으로 꺼낸 메모·단계·링크·목표 금액 블록. 날짜·알림·장소는 값 자체로 펼침을 정한다
+        /// 칩으로 꺼낸 메모·단계·링크·목표 금액 블록과 사진이 보이는 블록. 날짜·알림·장소는 값 자체로 펼침을 정한다
         var revealedBlocks: Set<WishDocumentBlock> = []
         /// 사진에서 찾은 제목 칩. 제목 최대 길이로 자른 글자 (GH-144 R-3, R-4)
         var photoTextTitles: [String] = []
