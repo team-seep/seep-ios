@@ -22,6 +22,13 @@ struct DetailStepsBody: View {
                             .strikethrough(step.isDone, color: .gray4)
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
+                        if let checkerName = checkerName(step) {
+                            Text(verbatim: checkerName)
+                                .font(.appleSemiBold(size: 12))
+                                .foregroundStyle(Color.gray4)
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -29,6 +36,18 @@ struct DetailStepsBody: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(step.isDone ? [.isButton, .isSelected] : .isButton)
             }
+        }
+    }
+}
+
+extension DetailStepsBody {
+    /// 같이 하는 단계를 체크한 사람 (GH-201). 혼자 싶이면 nil
+    private func checkerName(_ step: WishStep) -> String? {
+        guard step.isDone else { return nil }
+        switch step.checker {
+        case .me: return Strings.Together.Detail.checkedByMe
+        case .partner(let name): return TogetherName.display(name)
+        case nil: return nil
         }
     }
 }

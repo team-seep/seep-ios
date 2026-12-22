@@ -40,7 +40,12 @@ extension HomeViewModel {
         /// 셀의 다음 단계 칩 — 상세에 들어가지 않고 그 단계만 체크 (GH-142 R-3)
         case tapNextStep(Wish)
         case tapPinMenu(Wish)
+        /// 길게 눌러 삭제. 같이 이루는 싶이면 확인을 먼저 띄운다 (GH-201)
         case delete(Wish)
+        case confirmDeleteTogether(Wish)
+        case cancelDeleteTogether
+        /// 상세 "나도 이뤘어요"가 맡긴 이루기 (GH-201)
+        case takePendingFinish
         case tapSearch
         case tapPlaceMap
         case loadThumbnail(wishId: String, maxPixelSize: Int)
@@ -126,8 +131,15 @@ extension HomeViewModel {
         var yearReviewPresentation: YearReviewPresentation?
         /// 보내주기 시트 "그냥 지울게요" 뒤 삭제 확인 알럿 대상 (GH-30 R-7, GH-132 R-4)
         var releaseAlertWish: Wish?
+        /// 같이 이루는 싶을 지울 때 확인 알럿 대상 (GH-201)
+        var togetherDeleteWish: Wish?
         var errorMessage: String?
         var toast: HomeToast?
+
+        /// 여러 개 지우기로 고른 것 중 같이 이루는 싶이 있는지. 확인 문구에 한 줄을 덧붙인다 (GH-201)
+        var deletesTogetherWish: Bool {
+            items.contains { selectedIds.contains($0.id) && $0.isTogether }
+        }
 
         /// 고른 태그 칩. 태그가 아니면('전체'·'하는 중') nil (GH-136 R-3)
         var selectedTag: String? {
@@ -442,10 +454,23 @@ final class HomeViewModel {
             togglePin(wish: wish)
 
         case .delete(let wish):
-            dependency.wishRepository.deleteWish(id: wish.id)
-            // 지운 위시의 예약 알림이 남아 울리지 않게 같이 취소한다 (TC-106)
-            dependency.notificationManager.cancelNotifications(wish: wish)
-            cleanUpDeleted(wish)
+            if wish.together?.isWithPartner == true {
+                state.togetherDeleteWish = wish
+            } else {
+                delete(wish)
+            }
+
+        case .confirmDeleteTogether(let wish):
+            state.togetherDeleteWish = nil
+            delete(wish)
+
+        case .cancelDeleteTogether:
+            state.togetherDeleteWish = nil
+
+        case .takePendingFinish:
+            guard let wishId = dependency.router?.takePendingFinish(),
+                  let wish = wishes.first(where: { $0.id == wishId }) else { return }
+            send(.tapFinish(wish))
 
         case .tapSearch:
             sendClickLog(objectId: .search)
@@ -721,6 +746,13 @@ extension HomeViewModel {
         case .failure(let error):
             showError(error)
         }
+    }
+
+    private func delete(_ wish: Wish) {
+        dependency.wishRepository.deleteWish(id: wish.id)
+        // 지운 위시의 예약 알림이 남아 울리지 않게 같이 취소한다 (TC-106)
+        dependency.notificationManager.cancelNotifications(wish: wish)
+        cleanUpDeleted(wish)
     }
 
     private func cleanUpDeleted(_ wish: Wish) {

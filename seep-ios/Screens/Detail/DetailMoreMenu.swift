@@ -20,6 +20,9 @@ enum DetailMoreMenu {
         case restoreLetGo
         /// 보내준 싶 완전히 지우기 — 확인 뒤 기존 삭제 (GH-132 R-7)
         case deleteForever
+        /// 같이 이루는 싶에서만 (GH-201)
+        case leaveTogether
+        case reportTogether
 
         var title: String {
             switch self {
@@ -41,6 +44,10 @@ enum DetailMoreMenu {
                 return Strings.LetGo.Menu.restore
             case .deleteForever:
                 return Strings.LetGo.Menu.deleteForever
+            case .leaveTogether:
+                return Strings.Together.Menu.leave
+            case .reportTogether:
+                return Strings.Together.Menu.report
             }
         }
 
@@ -59,6 +66,8 @@ enum DetailMoreMenu {
         var isFinished = false
         /// 보내준 싶인지 (GH-132 R-7)
         var isLetGo = false
+        /// 상대와 같이 이루는 중인지 (GH-201)
+        var isTogether = false
     }
 
     /// 취소하기는 액션 시트의 cancel 항목이라 목록에 넣지 않는다
@@ -73,6 +82,10 @@ enum DetailMoreMenu {
                 items.append(.addCalendar(isAdded: context.isCalendarAdded))
             }
             items.append(.share)
+            if context.isTogether {
+                items.append(.leaveTogether)
+                items.append(.reportTogether)
+            }
             if !context.isFinished {
                 items.append(.letGo)
             }

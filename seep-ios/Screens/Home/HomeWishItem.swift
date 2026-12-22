@@ -20,6 +20,13 @@ struct HomeWishItem: Equatable, Identifiable {
     /// 날짜 없는 진행 중 싶이 담긴 지 얼마나 됐는지 — D-day 뱃지가 '일정없음' 대신 "담은 지 2년"을 쓴다 (GH-133 R-1)
     let waitingSince: WaitingSince?
 
+    /// 상대와 같이 이루는 중 (GH-201)
+    let isTogether: Bool
+    /// 상대가 먼저 이뤘다고 한 싶이면 그 이름. 내가 이루면 nil (GH-201)
+    let finishedPartnerName: String?
+    /// `Wish ==`는 id 만 비교한다. 동기화로 바뀌는 글을 따로 둬야 셀이 다시 그려진다 (GH-201)
+    private let content: [String]
+
     var id: String { wish.id }
 
     init(wish: Wish, photoStorage: WishPhotoStorage, now: Date = Date(), calendar: Calendar = .current) {
@@ -32,6 +39,9 @@ struct HomeWishItem: Equatable, Identifiable {
         self.photoFileName = photoStorage.photoURL(fileName: wish.photoFileName) != nil ? wish.photoFileName : nil
         self.inProgressDays = WishStartStatus.inProgressDays(of: wish, now: now, calendar: calendar)
         self.waitingSince = WaitingSince(wish: wish, now: now, calendar: calendar)
+        self.isTogether = wish.together?.isWithPartner == true
+        self.finishedPartnerName = !wish.isSuccess && wish.together?.isFinishedByPartner == true ? wish.together?.partnerName : nil
+        self.content = [wish.title, wish.emoji]
     }
 
     /// 첫 태그 뱃지 문구. 기본 해시태그면 설명 문구, 직접 입력이면 그대로

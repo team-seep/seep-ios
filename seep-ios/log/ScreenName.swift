@@ -65,6 +65,8 @@ extension ScreenName {
     static let newyearChallengeImport = ScreenName(rawValue: "newyear_challenge_import")
     /// App Store 인앱 이벤트 딥링크로 열림 (GH-166)
     static let appStoreEvent = ScreenName(rawValue: "app_store_event")
+    /// 같이 이루기 초대 수락 화면 (GH-201)
+    static let togetherInvite = ScreenName(rawValue: "together_invite")
     /// 공유 시트 "싶에 담기" 확장 (GH-130)
     static let shareExtension = ScreenName(rawValue: "share_extension")
 }

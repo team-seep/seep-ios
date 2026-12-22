@@ -1012,6 +1012,13 @@ final class WishFormViewModel {
             return
         }
 
+        // 같이 이루는 싶의 제목·단계는 상대에게 보인다. 저장하기 전에 거른다 (GH-201)
+        if case .edit(let original) = config.mode, original.together?.isSharing == true,
+           ([state.title] + state.steps.map(\.title)).contains(where: TogetherText.hasForbiddenWord) {
+            route = .toast(Strings.Together.Error.forbiddenText)
+            return
+        }
+
         let wishId: String
         switch config.mode {
         case .add: wishId = UUID().uuidString

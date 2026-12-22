@@ -196,3 +196,10 @@ protocol TogetherNameStoring: AnyObject {
 }
 
 extension Preference: TogetherNameStoring {}
+
+/// 로그인하지 않고 연 초대를 기억한다. 로그인하면 수락 화면을 다시 띄운다
+protocol TogetherTokenStoring: AnyObject {
+    var pendingTogetherToken: String { get set }
+}
+
+extension Preference: TogetherTokenStoring {}

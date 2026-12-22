@@ -16,6 +16,15 @@ struct WishTogether: Hashable {
     /// 상대가 먼저 이뤘다고 했다
     var isFinishedByPartner = false
 
+    /// 상대가 들어와 있다. 초대 중이거나 상대가 나갔으면 아니다
+    var isWithPartner: Bool { partnerName != nil }
+
+    /// 단계·제목이 상대에게 보이는(보일) 상태. 상대가 나간 뒤에는 아니다
+    var isSharing: Bool {
+        if case .partnerLeft = status { return false }
+        return true
+    }
+
     var partnerName: String? {
         if case .together(let name) = status { return name }
         return nil

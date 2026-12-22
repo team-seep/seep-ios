@@ -47,6 +47,8 @@ extension WishDetailViewModel {
         case letGoSheetDismissed
         /// 보낸 뒤 토스트 "되돌리기" (GH-132 R-8)
         case undoLetGo
+        /// 상대가 먼저 이뤘을 때 "나도 이뤘어요" (GH-201)
+        case tapFinishToo
         case routeHandled
     }
 
@@ -78,6 +80,8 @@ extension WishDetailViewModel {
         case restoredClose(toast: String, category: Category)
         /// 보내준 싶 "완전히 지우기" 확인 (GH-132 R-7)
         case confirmDeleteForever
+        /// 상세를 닫고 홈에서 평소 이루기 흐름을 연다 (GH-201)
+        case requestFinish(Wish)
     }
 
     /// 자동 시작을 부른 동작 (`auto_start_wish` 의 `trigger`)
@@ -122,6 +126,7 @@ extension WishDetailViewModel {
         let linkPreviewCache: LinkPreviewCaching
         let calendarManager: CalendarManagerProtocol
         let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
+        let togetherManager: TogetherManagerProtocol
         let now: () -> Date
         let calendar: Calendar
 
@@ -135,6 +140,7 @@ extension WishDetailViewModel {
             linkPreviewCache: LinkPreviewCaching = LinkPreviewCache.shared,
             calendarManager: CalendarManagerProtocol = CalendarManager.shared,
             nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
+            togetherManager: TogetherManagerProtocol = TogetherManager.shared,
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
@@ -147,6 +153,7 @@ extension WishDetailViewModel {
             self.linkPreviewCache = linkPreviewCache
             self.calendarManager = calendarManager
             self.nearbyAlertScheduler = nearbyAlertScheduler
+            self.togetherManager = togetherManager
             self.now = now
             self.calendar = calendar
         }

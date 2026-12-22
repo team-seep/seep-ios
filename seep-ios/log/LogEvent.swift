@@ -375,4 +375,10 @@ enum LogObjectId: String {
     case shareSave = "share_save"
     /// 공유 확장 "취소" (GH-130)
     case shareCancel = "share_cancel"
+    /// 초대 시트 '초대 링크 보내기' (GH-201)
+    case inviteTogether = "invite_together"
+    /// 수락 화면 '같이 할래요' (GH-201)
+    case acceptTogether = "accept_together"
+    /// '그만 같이 하기' 확인 (GH-201)
+    case leaveTogether = "leave_together"
 }
