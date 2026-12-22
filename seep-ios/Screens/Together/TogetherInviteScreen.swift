@@ -3,6 +3,8 @@ import SwiftUI
 /// 초대 수락 화면 (GH-201, 디자인 After 2). `gray2` 바탕: ✕ → "{이름}님이 / **같이 이루자**고 해요" → 싶 카드 → 설명 카드 → 이름 칸 → 버튼
 struct TogetherInviteScreen: View {
     @State private var viewModel: TogetherInviteViewModel
+    @State private var isEditingName = false
+    private static let nameFieldId = "name"
     @Environment(AppRouter.self) private var router
     @Environment(\.openURL) private var openURL
 
@@ -72,37 +74,54 @@ struct TogetherInviteScreen: View {
 
     private func inviteContent(_ invite: TogetherInvite) -> some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    TogetherInviteHeader(invite: invite)
-                    Text(Strings.Together.Accept.explanation)
-                        .font(.appleRegular(size: 14))
-                        .lineSpacing(22 - 14 * 1.2)
-                        .foregroundStyle(Color.gray5)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
-                        .padding(.top, 12)
-                    TogetherNameField(
-                        label: Strings.Together.Accept.nameLabelFormat(TogetherName.display(invite.inviterName)),
-                        text: Binding(get: { viewModel.state.name }, set: { viewModel.send(.inputName($0)) }),
-                        errorMessage: viewModel.state.errorMessage,
-                        background: .gray1
-                    )
-                    .padding(.top, 16)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        TogetherInviteHeader(invite: invite)
+                        Text(Strings.Together.Accept.explanation)
+                            .font(.appleRegular(size: 14))
+                            .lineSpacing(22 - 14 * 1.2)
+                            .foregroundStyle(Color.gray5)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                            .background(Color.gray1, in: RoundedRectangle(cornerRadius: 12))
+                            .padding(.top, 12)
+                        TogetherNameField(
+                            label: Strings.Together.Accept.nameLabelFormat(TogetherName.display(invite.inviterName)),
+                            text: Binding(get: { viewModel.state.name }, set: { viewModel.send(.inputName($0)) }),
+                            errorMessage: viewModel.state.errorMessage,
+                            background: .gray1,
+                            onFocusChange: { isEditingName = $0 }
+                        )
+                        .padding(.top, 16)
+                        .padding(.bottom, 20)
+                        .id(Self.nameFieldId)
+                    }
+                    .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+                // 시스템은 커서까지만 올려 칸 아래와 오류가 버튼에 가린다. 키보드가 다 올라온 뒤 칸 전체를 보인다
+                .task(id: "\(isEditingName)\(viewModel.state.errorMessage ?? "")") {
+                    guard isEditingName else { return }
+                    try? await Task.sleep(for: .milliseconds(350))
+                    withAnimation { proxy.scrollTo(Self.nameFieldId, anchor: .bottom) }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
 
             SeepCTA(title: Strings.Together.Accept.confirm, isEnabled: canAccept, fillsWidth: true) {
                 viewModel.send(.tapAccept)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.vertical, 8)
+            // 키보드가 올라온 동안은 이름 칸과 오류가 가려지지 않게 접는다
+            if !isEditingName { secondaryButtons }
+        }
+    }
+
+    private var secondaryButtons: some View {
+        VStack(spacing: 0) {
             Button {
                 viewModel.send(.tapClose)
             } label: {

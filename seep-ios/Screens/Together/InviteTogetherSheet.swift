@@ -66,6 +66,8 @@ struct InviteTogetherSheet: View {
                 .font(.appleSemiBold(size: 14))
                 .foregroundStyle(Color.gray5)
                 .fixedSize(horizontal: false, vertical: true)
+                // 폭을 정하지 않으면 Grid 가 열을 글보다 좁게 잡아 자리가 남아도 줄이 바뀐다
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

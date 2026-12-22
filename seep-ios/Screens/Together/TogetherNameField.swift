@@ -7,6 +7,7 @@ struct TogetherNameField: View {
     let errorMessage: String?
     /// 초대 시트는 흰 바탕 위 `gray2`, 수락 화면은 `gray2` 바탕 위 흰 칸
     let background: Color
+    var onFocusChange: (Bool) -> Void = { _ in }
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -22,6 +23,7 @@ struct TogetherNameField: View {
             .font(.appleRegular(size: 16))
             .foregroundStyle(Color.gray5)
             .focused($isFocused)
+            .onChange(of: isFocused) { _, isFocused in onFocusChange(isFocused) }
             .submitLabel(.done)
             .onSubmit { isFocused = false }
             .padding(.horizontal, 16)
