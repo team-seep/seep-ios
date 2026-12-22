@@ -23,6 +23,7 @@ struct WishPhotoEditSheet: View {
             }
             WishPhotoTray(
                 items: viewModel.trayItems,
+                isLoading: viewModel.state.isLoadingPhotos,
                 onAdd: { viewModel.send(.tapAdd) },
                 onRemove: { viewModel.send(.remove(id: $0)) },
                 onMove: { viewModel.send(.move(id: $0, to: $1)) }
@@ -36,6 +37,7 @@ struct WishPhotoEditSheet: View {
         .wishPhotosPicker(
             isPresented: $isPickerPresented,
             remainingCount: draft.remainingCount,
+            onLoading: { viewModel.send(.loadingPhotos($0)) },
             onPick: { viewModel.send(.pickPhotos($0)) },
             onFailure: { viewModel.send(.pickFailed) }
         )

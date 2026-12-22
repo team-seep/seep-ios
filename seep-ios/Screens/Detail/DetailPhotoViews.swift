@@ -68,6 +68,8 @@ private struct PhotoFrame: View {
     let url: URL
     /// 부모가 다시 그려질 때마다 디코딩하지 않게 url 이 바뀔 때만 읽는다
     @State private var image: CGImage?
+    /// 파일은 있는데 깨져서 읽지 못했다
+    @State private var isUnreadable = false
 
     var body: some View {
         Color.gray2
@@ -80,11 +82,18 @@ private struct PhotoFrame: View {
                         .resizable()
                         .scaledToFill()
                         .allowsHitTesting(false)
+                } else if isUnreadable {
+                    Image(systemName: "photo")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Color.gray3)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .contentShape(RoundedRectangle(cornerRadius: 12))
-            .task(id: url) { image = await WishPhotoDecoder.image(url: url) }
+            .task(id: url) {
+                image = await WishPhotoDecoder.image(url: url)
+                isUnreadable = image == nil && !Task.isCancelled
+            }
     }
 }
 

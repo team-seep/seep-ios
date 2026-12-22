@@ -68,6 +68,21 @@ struct WishPhotoDraft: Equatable {
     }
 }
 
+/// 고치는 사이 다른 기기에서 바뀐 사진을 이번 저장과 합친다 (GH-206 TC-12)
+enum WishPhotoMerge {
+    /// - Parameters:
+    ///   - edited: 이번에 저장하려는 이름
+    ///   - initial: 고치기 시작할 때의 이름
+    ///   - latest: 지금 저장돼 있는 이름. 모르면(위시를 못 읽으면) nil
+    /// - Returns: 그사이 들어온 사진은 뒤에 남기고 그사이 지워진 사진은 뺀다. 합쳐서 10장을 넘어도 사진을 잃지 않게 자르지 않는다
+    static func merge(edited: [String], initial: [String], latest: [String]?) -> [String] {
+        guard let latest else { return edited }
+        guard edited != initial else { return latest }
+        let kept = edited.filter { !initial.contains($0) || latest.contains($0) }
+        return kept + latest.filter { !initial.contains($0) && !kept.contains($0) }
+    }
+}
+
 /// 새로 고른 사진들을 순서대로 파일로 쓴다. 하나라도 실패하면 이번에 쓴 파일을 모두 지운다 (GH-36 R-3, GH-206 TC-18)
 struct WishPhotoFileWriter {
     struct Output: Equatable {
@@ -133,7 +148,12 @@ struct WishPhotoAlbumSaver {
             switch result {
             case .failure(let error):
                 completion(.failure(error))
-            case .success(let output):
+            case .success(var output):
+                output.fileNames = WishPhotoMerge.merge(
+                    edited: output.fileNames,
+                    initial: previousFileNames,
+                    latest: wishRepository.fetchWish(id: wishId)?.photoFileNames
+                )
                 switch wishRepository.updatePhotos(wishId: wishId, fileNames: output.fileNames) {
                 case .success:
                     writer.delete(previousFileNames.filter { !output.fileNames.contains($0) })

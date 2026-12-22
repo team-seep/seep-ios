@@ -8,6 +8,8 @@ extension WishPhotoEditViewModel {
         /// 고른 사진 원본, 고른 순서대로
         case pickPhotos([Data])
         case pickFailed
+        /// 고른 사진 원본을 읽기 시작했다/끝냈다. iCloud 사진은 몇 초 걸린다
+        case loadingPhotos(Bool)
         case remove(id: String)
         /// 끌어서 `to` 사진 자리로 옮긴다
         case move(id: String, to: String)
@@ -31,6 +33,8 @@ extension WishPhotoEditViewModel {
         var draft: WishPhotoDraft
         /// 고른 사진을 파일로 쓰는 중. 두 번 저장하지 않게 한다
         var isSaving = false
+        /// 고른 사진을 읽는 중. 그사이 확인을 누르면 사진이 빠진 채 저장되므로 막는다
+        var isLoadingPhotos = false
     }
 
     struct Dependency {
@@ -65,11 +69,17 @@ final class WishPhotoEditViewModel {
     func send(_ action: Action) {
         switch action {
         case .tapAdd:
+            guard !state.isLoadingPhotos else {
+                route = .toast(Strings.PhotoAlbum.loading)
+                return
+            }
             route = state.draft.isFull ? .toast(Self.limitMessage) : .photoPicker
         case .pickPhotos(let images):
             addPhotos(images)
         case .pickFailed:
             route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
+        case .loadingPhotos(let isLoading):
+            state.isLoadingPhotos = isLoading
         case .remove(let id):
             guard !state.isSaving else { return }
             state.draft.remove(id: id)
@@ -103,6 +113,10 @@ final class WishPhotoEditViewModel {
 
     private func save() {
         guard !state.isSaving else { return }
+        guard !state.isLoadingPhotos else {
+            route = .toast(Strings.PhotoAlbum.loading)
+            return
+        }
         guard state.draft.hasChanges else {
             route = .dismiss
             return

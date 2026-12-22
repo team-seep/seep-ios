@@ -157,6 +157,8 @@ extension WishFormViewModel {
         /// 사진 고르기에서 고른 이미지 원본들, 고른 순서대로 / 읽지 못함 (GH-61 R-10, GH-206 R-2)
         case pickPhotos([Data])
         case pickPhotoFailed
+        /// 고른 사진 원본을 읽기 시작했다/끝냈다. iCloud 사진은 몇 초 걸린다
+        case loadingPhotos(Bool)
         /// 사진 블록 "사진 더하기"·"＋ n장 더" 타일 (GH-206 R-1)
         case tapAddPhoto
         /// 썸네일의 ✕ (GH-206 R-1)
@@ -247,6 +249,8 @@ extension WishFormViewModel {
         var place: WishPlace?
         /// 붙인 사진들, 대표가 맨 앞 (GH-206). 아직 이 기기에 파일이 없는 것도 들어 있다
         var photos = WishPhotoDraft()
+        /// 고른 사진을 읽는 중. 그사이 저장하면 사진이 빠지므로 막는다 (GH-206)
+        var isLoadingPhotos = false
         var letter: WishFormLetter?
         /// 고른 태그, 단 순서대로 (GH-136)
         var tagSelection = WishTagSelection()

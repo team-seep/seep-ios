@@ -341,6 +341,7 @@ struct WishDocumentBlocks: View {
         ) {
             WishPhotoTray(
                 items: viewModel.photoTrayItems,
+                isLoading: state.isLoadingPhotos,
                 onAdd: addPhoto,
                 onRemove: { viewModel.send(.removePhoto(id: $0)) },
                 onMove: { viewModel.send(.movePhoto(id: $0, to: $1)) }

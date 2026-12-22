@@ -25573,6 +25573,42 @@
         }
       }
     },
+    "photo_album.loading" : {
+      "comment" : "사진 여러 장 · 고른 사진을 읽는 중에 저장·확인·사진 더하기를 눌렀을 때 토스트 (GH-206)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading your photos. Just a moment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真を読み込んでいます。少しお待ちください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 불러오고 있어요. 잠시만 기다려주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载照片，请稍候。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在載入照片，請稍候。"
+          }
+        }
+      }
+    },
     "photo_album.make_cover" : {
       "comment" : "사진 여러 장 · 썸네일의 VoiceOver 동작. 맨 앞으로 옮긴다 (GH-206)",
       "extractionState" : "manual",

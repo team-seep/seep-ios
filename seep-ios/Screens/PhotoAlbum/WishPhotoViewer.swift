@@ -141,6 +141,8 @@ struct WishPhotoViewer: View {
 private struct WishPhotoViewerPage: View {
     let url: URL
     @State private var image: CGImage?
+    /// 파일은 있는데 깨져서 읽지 못했다
+    @State private var isUnreadable = false
 
     var body: some View {
         ZStack {
@@ -149,9 +151,16 @@ private struct WishPhotoViewerPage: View {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFit()
+            } else if isUnreadable {
+                Image(systemName: "photo")
+                    .font(.system(size: 40))
+                    .foregroundStyle(Color.onAccent.opacity(0.6))
             }
         }
         .accessibilityElement()
-        .task(id: url) { image = await WishPhotoDecoder.image(url: url) }
+        .task(id: url) {
+            image = await WishPhotoDecoder.image(url: url)
+            isUnreadable = image == nil && !Task.isCancelled
+        }
     }
 }

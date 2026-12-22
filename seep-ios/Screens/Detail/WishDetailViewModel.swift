@@ -129,6 +129,7 @@ final class WishDetailViewModel {
             isCalendarVisible: calendar?.state.isVisible ?? false,
             isCalendarAdded: calendar?.state.isAdded ?? false,
             hasPhoto: photo?.isDeletable ?? false,
+            isPhotoEditVisible: !state.sections.contains(.photo) && (photo?.isEditableFromMenu ?? false),
             isFinished: state.wish?.isSuccess ?? false,
             isLetGo: isLetGo
         ))
@@ -142,6 +143,8 @@ final class WishDetailViewModel {
         case .share:
             guard let wish = state.wish else { return }
             route = .sharePhoto(wish)
+        case .editPhotos:
+            photo?.send(.tapEdit)
         case .deletePhoto:
             photo?.send(.tapDelete)
         case .chainNext:

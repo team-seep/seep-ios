@@ -2100,6 +2100,8 @@ internal enum Strings {
     internal static func limitFormat(_ p1: Int) -> String {
       return Strings.tr("Localization", "photo_album.limit_format", p1, fallback: "사진은 %d장까지 담을 수 있어요")
     }
+    /// 사진을 불러오고 있어요. 잠시만 기다려주세요.
+    internal static var loading: String { Strings.tr("Localization", "photo_album.loading", fallback: "사진을 불러오고 있어요. 잠시만 기다려주세요.") }
     /// 대표 사진으로 하기
     internal static var makeCover: String { Strings.tr("Localization", "photo_album.make_cover", fallback: "대표 사진으로 하기") }
     /// 아직 받지 못한 사진

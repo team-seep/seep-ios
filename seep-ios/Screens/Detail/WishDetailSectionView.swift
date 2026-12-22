@@ -122,7 +122,7 @@ struct WishDetailSectionView: View {
                 DetailFinishPhotoSection(
                     finishPhoto: finishPhoto,
                     onTapAlbum: viewModel.photo.flatMap { photo in
-                        photo.state.photos.count > 1 ? { photo.send(.tapPhoto) } : nil
+                        photo.isAlbumViewable ? { photo.send(.tapPhoto) } : nil
                     }
                 )
             }

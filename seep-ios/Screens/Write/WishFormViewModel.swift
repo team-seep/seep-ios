@@ -357,6 +357,8 @@ final class WishFormViewModel {
             addPhotos(images)
         case .pickPhotoFailed:
             route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
+        case .loadingPhotos(let isLoading):
+            state.isLoadingPhotos = isLoading
         case .tapAddPhoto:
             presentPhotoPicker(isAddingMore: true)
         case .removePhoto(let id):
@@ -559,6 +561,10 @@ final class WishFormViewModel {
     // MARK: 사진 (GH-206)
 
     private func presentPhotoPicker(isAddingMore: Bool) {
+        guard !state.isLoadingPhotos else {
+            route = .toast(Strings.PhotoAlbum.loading)
+            return
+        }
         guard !state.photos.isFull else {
             route = .toast(WishPhotoEditViewModel.limitMessage)
             return
@@ -1041,22 +1047,13 @@ final class WishFormViewModel {
     private func save() {
         // 고른 사진을 쓰는 중에 또 누르면 아무것도 바꾸지 않는다
         guard !isSaving else { return }
-        // 시트를 거치지 않고 저장해도 치다 만 태그를 잃지 않게 넣는다 (GH-136 R-2)
-        commitCustomTagInput()
-        var hasError = false
-        if state.title.isEmpty {
-            state.titleError = Strings.writeErrorTitleEmpty
-            hasError = true
-        }
-        if state.isDeadlineEnabled && state.deadline == nil {
-            state.deadlineError = Strings.writeErrorDateEmpty
-            hasError = true
-        }
-        // 링크 형식 안내는 링크 칸이 이미 보여준다 (GH-29 R-2)
-        guard !hasError, !state.link.blocksSave(category: state.category) else {
-            route = .dismissKeyboard
+        guard !state.isLoadingPhotos else {
+            route = .toast(Strings.PhotoAlbum.loading)
             return
         }
+        // 시트를 거치지 않고 저장해도 치다 만 태그를 잃지 않게 넣는다 (GH-136 R-2)
+        commitCustomTagInput()
+        guard validate() else { return }
 
         let wishId: String
         switch config.mode {
@@ -1074,7 +1071,12 @@ final class WishFormViewModel {
             isSaving = false
             switch result {
             case .success(var output):
-                output.fileNames = latestFileNamesIfUntouched() ?? output.fileNames
+                // 여러 장을 쓰는 사이 제목을 지웠을 수 있다. 그대로 저장하지 않고 다시 확인한다
+                guard validate() else {
+                    writer.delete(output.newFileNames)
+                    return
+                }
+                output.fileNames = mergedWithLatest(output.fileNames)
                 finishSave(wishId: wishId, photos: output, writer: writer)
             case .failure(let error):
                 route = .toast(error.localizedDescription)
@@ -1082,10 +1084,33 @@ final class WishFormViewModel {
         }
     }
 
-    /// 사진을 건드리지 않은 수정은 지금 저장돼 있는 이름을 그대로 둔다 — 고치는 사이 다른 기기의 사진이 동기화됐을 수 있다 (GH-206 TC-12)
-    private func latestFileNamesIfUntouched() -> [String]? {
-        guard case .edit(let original) = config.mode, !state.photos.hasChanges else { return nil }
-        return dependency.wishRepository.fetchWish(id: original.id)?.photoFileNames
+    /// 저장할 수 있는 입력인지. 아니면 칸마다 안내를 띄우고 키보드를 내린다
+    private func validate() -> Bool {
+        var hasError = false
+        if state.title.isEmpty {
+            state.titleError = Strings.writeErrorTitleEmpty
+            hasError = true
+        }
+        if state.isDeadlineEnabled && state.deadline == nil {
+            state.deadlineError = Strings.writeErrorDateEmpty
+            hasError = true
+        }
+        // 링크 형식 안내는 링크 칸이 이미 보여준다 (GH-29 R-2)
+        guard !hasError, !state.link.blocksSave(category: state.category) else {
+            route = .dismissKeyboard
+            return false
+        }
+        return true
+    }
+
+    /// 고치는 사이 다른 기기의 사진이 동기화됐을 수 있어 지금 저장돼 있는 이름과 합친다 (GH-206 TC-12)
+    private func mergedWithLatest(_ fileNames: [String]) -> [String] {
+        guard case .edit(let original) = config.mode else { return fileNames }
+        return WishPhotoMerge.merge(
+            edited: fileNames,
+            initial: original.photoFileNames,
+            latest: dependency.wishRepository.fetchWish(id: original.id)?.photoFileNames
+        )
     }
 
     private func finishSave(wishId: String, photos: WishPhotoFileWriter.Output, writer: WishPhotoFileWriter) {

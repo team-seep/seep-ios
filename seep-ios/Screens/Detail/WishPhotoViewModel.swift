@@ -89,6 +89,16 @@ final class WishPhotoViewModel {
         hasPhoto && fileNames.count == 1
     }
 
+    /// 사진 섹션이 숨은 상세(이룬 날 사진이 나란히 보일 때)의 ⋯ 메뉴에 "사진 편집"을 넣을지 (GH-206 R-7)
+    var isEditableFromMenu: Bool {
+        isEditable && !fileNames.isEmpty
+    }
+
+    /// "담을 때" 칸을 누르면 전체 화면 넘겨 보기를 열지 (GH-206 R-6)
+    var isAlbumViewable: Bool {
+        hasPhoto && fileNames.count > 1
+    }
+
     var remainingCount: Int {
         max(0, WishPhotoNames.maxCount - fileNames.count)
     }

@@ -68,7 +68,8 @@ struct DetailFinishPhotoSection: View {
                 FinishPhotoTile(url: url, placeholder: side == .before ? .emoji(emoji) : .pending)
             }
             .buttonStyle(.plain)
-            .disabled(url == nil)
+            // 대표만 아직 못 받았어도 나머지 사진은 전체 화면으로 볼 수 있다 (GH-206 R-6)
+            .disabled(url == nil && !(side == .before && onTapAlbum != nil))
             .accessibilityLabel(Text(Strings.Detail.FinishPhoto.tileAccessibilityFormat(caption, date)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: caption)

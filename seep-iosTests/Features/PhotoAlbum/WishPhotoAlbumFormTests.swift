@@ -1,3 +1,4 @@
+import ImageIO
 import XCTest
 
 @testable import seep_ios
@@ -32,6 +33,63 @@ final class WishPhotoAlbumFormTests: WishFormFeatureTestCase {
         XCTAssertEqual(added?.photoFileName, "a.jpg")
         XCTAssertEqual(added?.morePhotoFileNames, ["b.jpg", "c.jpg"])
         XCTAssertEqual(logManager.sentEvents.filter { $0.name == .savePhoto }.count, 1)
+    }
+
+    func test_GH206_TC1_고른사진을읽는중에저장하면_저장하지않고안내하고_다읽은뒤에는사진과함께저장된다() {
+        // Given
+        let form = makeWrite(category: .wantToGo)
+        photoStorage.savePhotoResult = .success("a.jpg")
+        form.send(.loadingPhotos(true))
+
+        // When
+        form.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(form.route, .toast(Strings.PhotoAlbum.loading))
+        XCTAssertTrue(wishRepository.addedWishes.isEmpty)
+
+        // When
+        form.send(.loadingPhotos(false))
+        form.send(.pickPhotos([image(1)]))
+        form.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(wishRepository.addedWishes.first?.photoFileNames, ["a.jpg"])
+    }
+
+    func test_GH206_TC1_아주큰원본은_줄여서들고있고_작은원본은그대로둔다() async throws {
+        // Given: 압축되지 않는 노이즈 사진 (긴 변 3200)
+        let large = try noisePNG(width: 3200, height: 1000)
+        XCTAssertGreaterThan(large.count, WishPhotoDecoder.maxOriginalBytes)
+
+        // When
+        let reduced = await WishPhotoDecoder.reduced(large)
+        let small = await WishPhotoDecoder.reduced(image(1))
+
+        // Then
+        XCTAssertLessThan(reduced.count, large.count)
+        XCTAssertEqual(DetailImageDecoder.cgImage(data: reduced, maxPixelSize: 5000)?.width, WishPhotoDecoder.reducedPixelSize)
+        XCTAssertEqual(small, image(1))
+    }
+
+    private func noisePNG(width: Int, height: Int) throws -> Data {
+        var generator = SystemRandomNumberGenerator()
+        var pixels = Data(count: width * height * 4)
+        pixels.withUnsafeMutableBytes { buffer in
+            let words = buffer.bindMemory(to: UInt64.self)
+            for index in words.indices { words[index] = generator.next() }
+        }
+        let provider = try XCTUnwrap(CGDataProvider(data: pixels as CFData))
+        let image = try XCTUnwrap(CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        ))
+        let output = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return output as Data
     }
 
     // MARK: GH-206 TC2
@@ -170,6 +228,30 @@ final class WishPhotoAlbumFormTests: WishFormFeatureTestCase {
         XCTAssertTrue(photoStorage.deletedFileNames.isEmpty)
     }
 
+    func test_GH206_TC12_사진을더하는사이다른기기사진이들어오면_둘다남는다() {
+        // Given
+        let form = makeEdit(albumWish(count: 1))
+        wishRepository.fetchWishResult = [albumWish(count: 2)]
+        photoStorage.savePhotoResult = .success("new.jpg")
+
+        // When
+        form.send(.pickPhotos([image(1)]))
+        form.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(wishRepository.updatedWishes.first?.photoFileNames, ["wish-1-1.jpg", "new.jpg", "wish-1-2.jpg"])
+        XCTAssertTrue(photoStorage.deletedFileNames.isEmpty)
+    }
+
+    func test_GH206_TC12_다른기기에서지운사진은_되살아나지않고_내가지운사진도남지않는다() {
+        // Given / When
+        let merged = WishPhotoMerge.merge(edited: ["c", "a", "new"], initial: ["a", "b", "c"], latest: ["b", "c", "remote"])
+
+        // Then: a 는 다른 기기가, b 는 내가 지웠다
+        XCTAssertEqual(merged, ["c", "new", "remote"])
+        XCTAssertEqual(WishPhotoMerge.merge(edited: ["b"], initial: ["a"], latest: nil), ["b"])
+    }
+
     // MARK: GH-206 TC13
 
     func test_GH206_TC13_사진더하기로붙이면_붙은장수와함께add_more_photos가1건전송된다() {
@@ -233,5 +315,23 @@ final class WishPhotoAlbumFormTests: WishFormFeatureTestCase {
         // Then
         XCTAssertEqual(photoStorage.deletedFileNames, ["a.jpg", "b.jpg"])
         guard case .toast = form.route else { return XCTFail("에러 토스트가 없다") }
+    }
+
+    func test_GH206_TC18_사진을쓰는사이제목을지우면_저장하지않고새파일을지운다() {
+        // Given
+        let form = makeWrite(category: .wantToGo)
+        photoStorage.savePhotoResult = .success("a.jpg")
+        photoStorage.defersSavePhoto = true
+        form.send(.pickPhotos([image(1)]))
+        form.send(.tapSave)
+
+        // When
+        form.send(.inputTitle(""))
+        photoStorage.completePendingSave()
+
+        // Then
+        XCTAssertTrue(wishRepository.addedWishes.isEmpty)
+        XCTAssertEqual(form.state.titleError, Strings.writeErrorTitleEmpty)
+        XCTAssertEqual(photoStorage.deletedFileNames, ["a.jpg"])
     }
 }

@@ -91,6 +91,17 @@ final class WishPhotoAlbumDetailTests: ViewModelTestCase {
         XCTAssertEqual(photo.state.selectedIndex, 2)
     }
 
+    func test_GH206_TC6_대표만못받았어도_담을때칸에서받은사진을연다() throws {
+        // Given
+        let photo = makePhoto(count: 2)
+        storage.existingFileNames = ["2.jpg"]
+        photo.send(.reload(Wish(id: "wish-1", photoFileName: "1.jpg", morePhotoFileNames: ["2.jpg"])))
+
+        // When / Then
+        XCTAssertTrue(photo.isAlbumViewable)
+        XCTAssertEqual(try viewer(photo).state.photos.map(\.fileName), ["2.jpg"])
+    }
+
     // MARK: GH-206 TC7
 
     func test_GH206_TC7_저장을누르면_권한을묻고_허용하면사진을넣고토스트를띄운다() {
@@ -218,6 +229,89 @@ final class WishPhotoAlbumDetailTests: ViewModelTestCase {
         // Given / When / Then
         XCTAssertTrue(makePhoto(count: 1).isDeletable)
         XCTAssertFalse(makePhoto(count: 2).isDeletable)
+    }
+
+    func test_GH206_TC17_이룬날사진이있어사진섹션이없으면_더보기의사진편집으로연다() {
+        // Given
+        let names = ["1.jpg", "2.jpg"]
+        storage.existingFileNames = Set(names + ["finish.jpg"])
+        var wish = Wish(id: "wish-1", title: "성수 카페", isSuccess: true, photoFileName: names[0], morePhotoFileNames: [names[1]])
+        XCTAssertFalse(moreMenuItems(wish).contains(.editPhotos), "사진 섹션에 편집이 있다")
+
+        // When
+        wish.finishPhotoFileName = "finish.jpg"
+        let detail = makeDetail(wish)
+        detail.send(.tapMore)
+        detail.send(.routeHandled)
+        detail.send(.selectMoreItem(.editPhotos))
+
+        // Then
+        let items = moreMenuItems(wish)
+        XCTAssertTrue(items.contains(.editPhotos))
+        XCTAssertFalse(items.contains(.deletePhoto))
+        guard case .edit = detail.photo?.route else { return XCTFail("편집 시트가 열리지 않았다") }
+    }
+
+    private func moreMenuItems(_ wish: Wish) -> [DetailMoreMenu.Item] {
+        let detail = makeDetail(wish)
+        detail.send(.tapMore)
+        guard case .moreMenu(let items) = detail.route else { return [] }
+        return items
+    }
+
+    private func makeDetail(_ wish: Wish) -> WishDetailViewModel {
+        repository.fetchWishResult = [wish]
+        let detail = WishDetailViewModel(
+            config: .init(wishId: wish.id, mode: .fromFinish),
+            dependency: .init(
+                wishRepository: repository,
+                notificationManager: MockNotificationManager(),
+                logManager: logManager,
+                photoStorage: storage,
+                linkMetadataProvider: MockLinkMetadataProvider(),
+                linkPreviewCache: MockLinkPreviewCache(),
+                calendarManager: MockCalendarManager()
+            )
+        )
+        detail.send(.onAppear)
+        return detail
+    }
+
+    func test_GH206_TC17_고른사진을읽는중에확인하면_닫지않고안내한다() throws {
+        // Given
+        let sheet = try editSheet(makePhoto(count: 1))
+
+        // When
+        sheet.send(.loadingPhotos(true))
+        sheet.send(.tapDone)
+
+        // Then
+        XCTAssertEqual(sheet.route, .toast(Strings.PhotoAlbum.loading))
+
+        // When
+        sheet.send(.loadingPhotos(false))
+        sheet.send(.pickPhotos([Data([0x01])]))
+        sheet.send(.tapDone)
+
+        // Then
+        XCTAssertEqual(repository.updatePhotosCalls.count, 1)
+        XCTAssertEqual(sheet.route, .dismiss)
+    }
+
+    func test_GH206_TC17_편집하는사이다른기기사진이들어오면_지우지않고뒤에남긴다() throws {
+        // Given
+        let photo = makePhoto(count: 1)
+        storage.savePhotoResult = .success("new.jpg")
+        let sheet = try editSheet(photo)
+        repository.fetchWishResult = [Wish(id: "wish-1", photoFileName: "1.jpg", morePhotoFileNames: ["remote.jpg"])]
+
+        // When
+        sheet.send(.pickPhotos([Data([0x01])]))
+        sheet.send(.tapDone)
+
+        // Then
+        XCTAssertEqual(repository.updatePhotosCalls.map(\.fileNames), [["1.jpg", "new.jpg", "remote.jpg"]])
+        XCTAssertTrue(storage.deletedFileNames.isEmpty)
     }
 
     // MARK: GH-206 TC18

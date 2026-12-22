@@ -1,3 +1,4 @@
+import ImageIO
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -36,6 +37,8 @@ struct WishPhotoTray: View {
     }
 
     let items: [WishPhotoTrayItem]
+    /// 고른 사진을 읽는 중이면 "＋" 자리에 진행 표시를 보인다
+    let isLoading: Bool
     let onAdd: () -> Void
     let onRemove: (String) -> Void
     let onMove: (_ id: String, _ targetId: String) -> Void
@@ -125,9 +128,14 @@ struct WishPhotoTray: View {
     private var addTile: some View {
         Button(action: onAdd) {
             VStack(spacing: 4) {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.seepBlue)
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.seepBlue)
+                }
                 Text(Strings.PhotoAlbum.remainingFormat(remainingCount))
                     .font(.appleMedium(size: 11))
                     .foregroundStyle(Color.gray4)
@@ -158,7 +166,7 @@ private struct WishPhotoDropDelegate: DropDelegate {
     @Binding var draggingId: String?
     let onMove: (String, String) -> Void
 
-    /// 다른 앱에서 끌어온 것은 받지 않는다
+    /// 이 줄에서 끌기 시작한 썸네일이 있을 때만 받는다
     func validateDrop(info: DropInfo) -> Bool {
         draggingId != nil
     }
@@ -186,6 +194,8 @@ struct WishPhotoThumbnail: View {
 
     @Environment(\.displayScale) private var displayScale
     @State private var image: CGImage?
+    /// 파일은 있는데 깨져서 읽지 못했다
+    @State private var isUnreadable = false
 
     var body: some View {
         Color.gray2
@@ -196,7 +206,7 @@ struct WishPhotoThumbnail: View {
                         .resizable()
                         .scaledToFill()
                         .allowsHitTesting(false)
-                } else if source == .pending {
+                } else if source == .pending || isUnreadable {
                     Image(systemName: "photo")
                         .font(.system(size: size * 0.3))
                         .foregroundStyle(Color.gray3)
@@ -213,12 +223,33 @@ struct WishPhotoThumbnail: View {
                 case .photo(let photo): image = await WishPhotoDecoder.image(photo: photo, maxPixelSize: pixelSize)
                 case .pending: image = nil
                 }
+                isUnreadable = image == nil && !Task.isCancelled
             }
     }
 }
 
 /// 여러 장을 한꺼번에 그려도 화면이 멈추지 않게 메인 스레드 밖에서 디코딩한다
 enum WishPhotoDecoder {
+    /// 이보다 큰 원본(RAW·4800만 화소)은 줄여 들고 있는다. 저장할 때까지 10장을 메모리에 두기 때문이다
+    static let maxOriginalBytes = 4_000_000
+    /// 줄인 사진의 긴 변. 사진 속 글자를 읽을 수 있을 만큼은 남긴다 (GH-144)
+    static let reducedPixelSize = 3000
+
+    /// 큰 원본만 줄인다. 줄이지 못하면 원본을 그대로 돌려준다
+    static func reduced(_ data: Data) async -> Data {
+        guard data.count > maxOriginalBytes else { return data }
+        return await Task.detached(priority: .userInitiated) {
+            guard let image = DetailImageDecoder.cgImage(data: data, maxPixelSize: reducedPixelSize) else { return data }
+            let output = NSMutableData()
+            guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else {
+                return data
+            }
+            CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+            guard CGImageDestinationFinalize(destination), output.length < data.count else { return data }
+            return output as Data
+        }.value
+    }
+
     static func image(url: URL, maxPixelSize: Int = 1600) async -> CGImage? {
         await Task.detached(priority: .userInitiated) {
             DetailImageDecoder.cgImage(url: url, maxPixelSize: maxPixelSize)
@@ -239,7 +270,7 @@ extension Array where Element == PhotosPickerItem {
         var images: [Data] = []
         for item in self {
             if let data = try? await item.loadTransferable(type: Data.self) {
-                images.append(data)
+                images.append(await WishPhotoDecoder.reduced(data))
             }
         }
         return (images, images.count < count)
@@ -251,12 +282,14 @@ extension View {
     func wishPhotosPicker(
         isPresented: Binding<Bool>,
         remainingCount: Int,
+        onLoading: @escaping (Bool) -> Void = { _ in },
         onPick: @escaping ([Data]) -> Void,
         onFailure: @escaping () -> Void
     ) -> some View {
         modifier(WishPhotosPickerModifier(
             isPresented: isPresented,
             remainingCount: remainingCount,
+            onLoading: onLoading,
             onPick: onPick,
             onFailure: onFailure
         ))
@@ -266,6 +299,7 @@ extension View {
 private struct WishPhotosPickerModifier: ViewModifier {
     @Binding var isPresented: Bool
     let remainingCount: Int
+    let onLoading: (Bool) -> Void
     let onPick: ([Data]) -> Void
     let onFailure: () -> Void
     @State private var items: [PhotosPickerItem] = []
@@ -282,8 +316,10 @@ private struct WishPhotosPickerModifier: ViewModifier {
             .onChange(of: items) { _, picked in
                 guard !picked.isEmpty else { return }
                 items = []
+                onLoading(true)
                 Task { @MainActor in
                     let result = await picked.loadImages()
+                    onLoading(false)
                     if !result.images.isEmpty { onPick(result.images) }
                     if result.hasFailure { onFailure() }
                 }

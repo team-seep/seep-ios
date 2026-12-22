@@ -110,6 +110,7 @@ struct WishDocumentEditor: View {
         .wishPhotosPicker(
             isPresented: $isPhotoPickerPresented,
             remainingCount: state.photos.remainingCount,
+            onLoading: { viewModel.send(.loadingPhotos($0)) },
             onPick: { viewModel.send(.pickPhotos($0)) },
             onFailure: { viewModel.send(.pickPhotoFailed) }
         )
