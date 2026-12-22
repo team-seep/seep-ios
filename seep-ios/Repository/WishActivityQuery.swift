@@ -51,6 +51,20 @@ enum WishActivityQuery {
             append(wish, kind: .stepDone(stepTitle: step.title), rowId: step.id, date: date)
         }
 
+        // 같이 하는 단계는 내가 체크한 것만 내 활동이다 (GH-201)
+        if let uid = try SharedWishStore.currentUid(in: db) {
+            let wishBySharedId = Dictionary(wishes.compactMap { wish in wish.sharedWishId.map { ($0, wish) } }, uniquingKeysWith: { first, _ in first })
+            let sharedSteps = try SharedWishStepRecord
+                .filter(SharedWishStepRecord.Columns.deletedAt == nil && SharedWishStepRecord.Columns.isDone == true)
+                .filter(SharedWishStepRecord.Columns.checkedByUid == uid)
+                .filter(doneAt >= lower && doneAt < upper)
+                .fetchAll(db)
+            for step in sharedSteps {
+                guard let wish = wishBySharedId[step.sharedWishId], let date = step.doneAt else { continue }
+                append(wish, kind: .stepDone(stepTitle: step.title), rowId: step.id, date: date)
+            }
+        }
+
         let createdAt = Column("createdAt")
         let savings = try WishSavingRecord
             .filter(WishSavingRecord.Columns.deletedAt == nil && createdAt >= lower && createdAt < upper)

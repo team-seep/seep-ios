@@ -157,6 +157,9 @@ targetTemplates:
         product: FirebaseAuth
       - package: Firebase
         product: FirebaseFirestore
+      # 같이 이루기 수락·나가기 함수 (GH-201)
+      - package: Firebase
+        product: FirebaseFunctions
       - package: Firebase
         product: FirebaseStorage
       - package: Firebase
@@ -204,12 +207,14 @@ targetTemplates:
       - seep-ios/Repository/LegacyRealm/WishStepDTO.swift
       - seep-ios/Repository/WidgetCheckRepository.swift
       - seep-ios/Repository/WidgetWishRepository.swift
+      - seep-ios/Repository/SharedWishStore.swift
       - seep-ios/Repository/WishRecordStore.swift
       - seep-ios/Support/AppLanguage.swift
       - seep-ios/Support/DisplayDate.swift
       - seep-ios/Support/Extensions/DateExtensions.swift
       - seep-ios/Support/WidgetCheckStore.swift
       - seep-ios/model/Category.swift
+      - seep-ios/model/dto/SharedWishRecord.swift
       - seep-ios/model/dto/WishRecord.swift
       - seep-ios/model/presentation/DeadlineKind.swift
       - seep-ios/model/presentation/LockScreenDday.swift
@@ -225,6 +230,7 @@ targetTemplates:
       - seep-ios/model/presentation/WishPlace.swift
       - seep-ios/model/presentation/WishSaving.swift
       - seep-ios/model/presentation/WishStep.swift
+      - seep-ios/model/presentation/WishTogether.swift
       - seep-ios/Resources/Assets.xcassets
       - seep-ios/Resources/Font/AppleSDGothicNeoEB00.ttf
       - seep-ios/Resources/Localizable.xcstrings
@@ -270,6 +276,7 @@ targetTemplates:
       - seep-ios/Repository/LegacyRealm/WishDTO.swift
       - seep-ios/Repository/LegacyRealm/WishStepDTO.swift
       - seep-ios/Repository/ShareWishRepository.swift
+      - seep-ios/Repository/SharedWishStore.swift
       - seep-ios/Repository/WishRecordStore.swift
       - seep-ios/Screens/ShareWish/SharedContent.swift
       - seep-ios/Screens/ShareWish/ShareWishView.swift
@@ -295,6 +302,7 @@ targetTemplates:
       - seep-ios/log/ParameterName.swift
       - seep-ios/log/ScreenName.swift
       - seep-ios/model/Category.swift
+      - seep-ios/model/dto/SharedWishRecord.swift
       - seep-ios/model/dto/WishRecord.swift
       - seep-ios/model/presentation/DeadlineKind.swift
       - seep-ios/model/presentation/SeepNotification.swift
@@ -306,6 +314,7 @@ targetTemplates:
       - seep-ios/model/presentation/WishPlace.swift
       - seep-ios/model/presentation/WishSaving.swift
       - seep-ios/model/presentation/WishStep.swift
+      - seep-ios/model/presentation/WishTogether.swift
       - seep-ios/Resources/Font/AppleSDGothicNeoEB00.ttf
       - seep-ios/Resources/Localization.xcstrings
     dependencies:
@@ -343,12 +352,15 @@ targets:
           REALM_NAME: dev.realm
           # App Store 인앱 이벤트 링크 스킴. 운영 앱과 같이 깔아도 겹치지 않게 따로 쓴다 (GH-166 R-13)
           APP_URL_SCHEME: seep-dev
+          # 초대 링크(유니버설 링크) 도메인. `TogetherLink.host`와 같아야 한다 (GH-201)
+          TOGETHER_LINK_HOST: seep-dev.web.app
           FIREBASE_ENV: Dev
         Release:
           DISPLAY_NAME: 싶
           PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios
           REALM_NAME: default.realm
           APP_URL_SCHEME: seep
+          TOGETHER_LINK_HOST: seep-ios.web.app
           FIREBASE_ENV: Prod
 
   widgetExtension:
@@ -389,6 +401,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: macgongmon.seep-ios.dev
         REALM_NAME: dev.realm
         APP_URL_SCHEME: seep-dev
+        TOGETHER_LINK_HOST: seep-dev.web.app
         FIREBASE_ENV: Dev
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: ["$(inherited)", DEV_APP]
 

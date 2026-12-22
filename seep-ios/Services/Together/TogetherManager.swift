@@ -1,0 +1,198 @@
+import Foundation
+
+/// 같이 이루기 (GH-201): 초대·다시 보내기·취소·수락·그만 같이 하기. 서버가 받아들인 뒤에만 이 기기를 바꾼다.
+/// 던지는 오류는 모두 `TogetherError`다
+protocol TogetherManagerProtocol: AnyObject {
+    /// 같이 하기를 쓸 수 있는 앱인지. 동기화가 꺼져 있으면(Remote Config) 로그인도 할 수 없다
+    var isAvailable: Bool { get }
+    var isSignedIn: Bool { get }
+    /// 마지막에 쓴 "상대에게 보일 내 이름"
+    var savedName: String { get }
+
+    func invite(wishId: String, name: String) async throws -> URL
+    /// 아직 쓸 수 있는 링크면 같은 링크, 아니면 새 링크. 상대가 나간 뒤 "다시 초대"도 이 길이다
+    func resendInvite(sharedWishId: String) async throws -> URL
+    /// 수락 전에 취소한다. 그사이 상대가 들어왔으면 취소하지 않고 `full`을 던진다
+    func cancelInvite(sharedWishId: String) async throws
+    func leave(sharedWishId: String, blocksPartner: Bool) async throws
+
+    func fetchInvite(token: String) async throws -> TogetherInvite
+    /// 이 초대의 싶이 이미 내 목록에 있으면 그 위시 id
+    func linkedWishId(invite: TogetherInvite) -> String?
+    /// 수락하고 새로 생긴(또는 이미 있던) 위시 id 를 돌려준다
+    func accept(token: String, name: String) async throws -> String
+}
+
+final class TogetherManager: TogetherManagerProtocol {
+    static let shared = TogetherManager()
+
+    struct Dependency {
+        let repository: TogetherRepository
+        let remote: RemoteTogetherStore
+        let syncEngine: SyncEngineProtocol
+        let remoteConfigRepository: RemoteConfigRepository
+        let nameStore: TogetherNameStoring
+        let now: () -> Date
+        let makeToken: () -> String
+
+        init(
+            repository: TogetherRepository = TogetherRepositoryImpl(),
+            remote: RemoteTogetherStore = FirebaseRemoteTogetherStore(),
+            syncEngine: SyncEngineProtocol = SyncEngine.shared,
+            remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
+            nameStore: TogetherNameStoring = Preference.shared,
+            now: @escaping () -> Date = Date.init,
+            makeToken: @escaping () -> String = TogetherLink.makeToken
+        ) {
+            self.repository = repository
+            self.remote = remote
+            self.syncEngine = syncEngine
+            self.remoteConfigRepository = remoteConfigRepository
+            self.nameStore = nameStore
+            self.now = now
+            self.makeToken = makeToken
+        }
+    }
+
+    static let inviteLifetime: TimeInterval = 7 * 24 * 60 * 60
+
+    private let dependency: Dependency
+    private var repository: TogetherRepository { dependency.repository }
+
+    init(dependency: Dependency = Dependency()) {
+        self.dependency = dependency
+    }
+
+    var isAvailable: Bool { dependency.remoteConfigRepository.fetchSyncEnabled() }
+    var isSignedIn: Bool { repository.currentUid() != nil }
+    var savedName: String { dependency.nameStore.togetherName }
+
+    func invite(wishId: String, name: String) async throws -> URL {
+        let uid = try signedInUid()
+        let name = try validName(name)
+        guard let copy = repository.draftCopy(wishId: wishId, name: name, now: dependency.now()) else { throw TogetherError.failed }
+        // 이미 적어 둔 단계·제목도 상대에게 보이므로 여기서 한 번 거른다
+        guard !([copy.wish.title] + copy.steps.map(\.title)).contains(where: TogetherText.hasForbiddenWord) else {
+            throw TogetherError.forbiddenWord
+        }
+        let invite = makeInvite(copy: copy.wish, name: name, stepCount: copy.steps.count, uid: uid)
+        try await dependency.remote.create(copy, invite: invite, uid: uid, schemaVersion: repository.schemaVersion)
+        guard case .success = repository.link(copy, toWish: wishId, invite: SentInvite(token: invite.token, expiresAt: invite.expiresAt)) else {
+            // 만드는 사이 위시를 지웠다. 서버에 남은 사본을 치운다
+            try? await dependency.remote.leave(sharedWishId: copy.wish.id)
+            throw TogetherError.failed
+        }
+        dependency.nameStore.togetherName = name
+        return try url(token: invite.token)
+    }
+
+    func resendInvite(sharedWishId: String) async throws -> URL {
+        let uid = try signedInUid()
+        guard let copy = repository.copy(sharedWishId: sharedWishId) else { throw TogetherError.notFound }
+        if let sent = repository.sentInvite(sharedWishId: sharedWishId), sent.expiresAt > dependency.now() {
+            do {
+                if try await dependency.remote.fetchInvite(token: sent.token).isUsed == false { return try url(token: sent.token) }
+            } catch TogetherError.notFound {
+                // 상대가 나가거나 취소돼 지워진 초대다. 아래에서 새로 만든다
+            }
+        }
+        let invite = makeInvite(
+            copy: copy,
+            name: copy.names[uid] ?? "",
+            stepCount: repository.stepCount(sharedWishId: sharedWishId),
+            uid: uid
+        )
+        do {
+            try await dependency.remote.createInvite(invite)
+        } catch TogetherError.failed {
+            // 그사이 누가 들어왔으면 규칙이 막는다. 받아와 화면을 맞춘다
+            await dependency.syncEngine.sync(trigger: .manual)
+            throw repository.copy(sharedWishId: sharedWishId)?.partnerUid(me: uid) == nil ? TogetherError.failed : TogetherError.full
+        }
+        repository.saveInvite(SentInvite(token: invite.token, expiresAt: invite.expiresAt), sharedWishId: sharedWishId)
+        return try url(token: invite.token)
+    }
+
+    func cancelInvite(sharedWishId: String) async throws {
+        let uid = try signedInUid()
+        // 그사이 상대가 수락했으면 취소가 "그만 같이 하기"가 되어 버린다. 먼저 받아와 확인한다
+        guard await dependency.syncEngine.sync(trigger: .manual).failedStage == nil else { throw TogetherError.offline }
+        guard repository.copy(sharedWishId: sharedWishId)?.partnerUid(me: uid) == nil else { throw TogetherError.full }
+        try await dependency.remote.leave(sharedWishId: sharedWishId)
+        try finishLeaving(sharedWishId: sharedWishId)
+    }
+
+    func leave(sharedWishId: String, blocksPartner: Bool) async throws {
+        let uid = try signedInUid()
+        if blocksPartner, let partnerUid = repository.copy(sharedWishId: sharedWishId)?.partnerUid(me: uid) {
+            // 차단을 먼저 쓴다. 나간 뒤에는 상대 uid 를 알 수 없다
+            try await dependency.remote.block(partnerUid: partnerUid, uid: uid)
+        }
+        // 못 올린 내 체크가 상대에게 남게 한 번 올리고 나간다. 실패해도 나가기는 막지 않는다
+        await dependency.syncEngine.sync(trigger: .localChange)
+        try await dependency.remote.leave(sharedWishId: sharedWishId)
+        try finishLeaving(sharedWishId: sharedWishId)
+    }
+
+    func fetchInvite(token: String) async throws -> TogetherInvite {
+        try await dependency.remote.fetchInvite(token: token)
+    }
+
+    func linkedWishId(invite: TogetherInvite) -> String? {
+        isSignedIn ? repository.wishId(sharedWishId: invite.sharedWishId) : nil
+    }
+
+    func accept(token: String, name: String) async throws -> String {
+        _ = try signedInUid()
+        let name = try validName(name)
+        let copy = try await dependency.remote.join(token: token, name: name)
+        guard case .success(let wishId) = repository.addAccepted(copy) else { throw TogetherError.failed }
+        dependency.nameStore.togetherName = name
+        return wishId
+    }
+
+    // MARK: - Private
+
+    private func signedInUid() throws -> String {
+        guard let uid = repository.currentUid() else { throw TogetherError.notSignedIn }
+        return uid
+    }
+
+    private func validName(_ name: String) throws -> String {
+        guard let name = TogetherText.cleanedName(name) else { throw TogetherError.invalidName }
+        guard !TogetherText.hasForbiddenWord(name) else { throw TogetherError.forbiddenWord }
+        return name
+    }
+
+    private func finishLeaving(sharedWishId: String) throws {
+        guard case .success = repository.convertToSolo(sharedWishId: sharedWishId) else { throw TogetherError.failed }
+    }
+
+    private func makeInvite(copy: SharedWishRecord, name: String, stepCount: Int, uid: String) -> TogetherInvite {
+        TogetherInvite(
+            token: dependency.makeToken(),
+            sharedWishId: copy.id,
+            inviterUid: uid,
+            inviterName: name,
+            title: copy.title,
+            emoji: copy.emoji,
+            category: Category(rawValue: copy.category) ?? .wantToDo,
+            endDate: copy.date,
+            deadlineKind: DeadlineKind(stored: copy.deadlineKind),
+            stepCount: stepCount,
+            expiresAt: dependency.now().addingTimeInterval(Self.inviteLifetime)
+        )
+    }
+
+    private func url(token: String) throws -> URL {
+        guard let url = TogetherLink.url(token: token) else { throw TogetherError.failed }
+        return url
+    }
+}
+
+/// "상대에게 보일 내 이름"을 기억한다. 이 기기에서만 쓴다
+protocol TogetherNameStoring: AnyObject {
+    var togetherName: String { get set }
+}
+
+extension Preference: TogetherNameStoring {}

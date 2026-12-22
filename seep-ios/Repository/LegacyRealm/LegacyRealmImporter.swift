@@ -214,6 +214,7 @@ struct LegacyRealmImporter {
                 letGoAt: nil,
                 letGoReason: "",
                 letGoNote: "",
+                sharedWishId: nil,
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

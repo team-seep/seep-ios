@@ -74,6 +74,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var letGoReason: String
     /// 보낼 때 남긴 한 줄(최대 50자). 비어 있으면 없음
     var letGoNote: String
+    /// 같이 이루는 공유 사본(`sharedWish`) id. nil 이면 혼자 싶. 로그아웃해도 남겨 다시 로그인하면 이어진다 (GH-201, 마이그레이션 v24)
+    var sharedWishId: String?
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -87,6 +89,7 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
         static let previousWishId = Column(CodingKeys.previousWishId)
         static let nearbyAlertOn = Column(CodingKeys.nearbyAlertOn)
         static let letGoAt = Column(CodingKeys.letGoAt)
+        static let sharedWishId = Column(CodingKeys.sharedWishId)
         static let deletedAt = Column(CodingKeys.deletedAt)
     }
 }
@@ -295,6 +298,8 @@ extension WishRecord {
         self.letGoAt = wish.letGo?.at
         self.letGoReason = wish.letGo?.reason?.rawValue ?? ""
         self.letGoNote = wish.letGo?.note ?? ""
+        // 새로 담는 싶은 늘 혼자 싶이다. 같이 이루기는 `TogetherRepository`가 잇는다 (GH-201)
+        self.sharedWishId = nil
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil

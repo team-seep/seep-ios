@@ -62,6 +62,8 @@ struct Wish: Equatable, Hashable {
     var challengeMembership: WishChallengeMembership?
     /// 지우지 않고 보내준 기록. nil 이면 보내지 않음 (GH-132)
     var letGo: WishLetGo?
+    /// 같이 이루는 중이면 그 상태. nil 이면 혼자 싶 (GH-201)
+    var together: WishTogether?
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)
