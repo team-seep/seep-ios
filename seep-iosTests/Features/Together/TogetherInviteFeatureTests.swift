@@ -163,6 +163,22 @@ final class TogetherInviteFeatureTests: ViewModelTestCase {
         XCTAssertEqual(router.togetherInvite?.token, token)
     }
 
+    func test_GH201_TC5_상세에서고치는중이면_끝난뒤에수락화면이뜨고_소식으로화면을옮기지않는다() {
+        // Given
+        let router = makeRouter()
+        router.isEditingDetail = true
+
+        // When
+        router.openTogetherInvite(token: token)
+        router.openWishDetail(id: "w1")
+
+        // Then
+        XCTAssertNil(router.togetherInvite)
+        XCTAssertTrue(router.wishPath.isEmpty)
+        router.isEditingDetail = false
+        XCTAssertEqual(router.togetherInvite?.token, token)
+    }
+
     func test_GH201_TC5_초대링크만_수락화면으로읽는다() {
         let host = TogetherLink.host
         XCTAssertEqual(TogetherLink.url(token: token).flatMap { WidgetDeepLink(string: $0.absoluteString) }, .together(token: token))

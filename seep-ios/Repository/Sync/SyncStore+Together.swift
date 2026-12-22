@@ -12,6 +12,22 @@ struct TogetherNews: Equatable {
     var hasLeft = false
 
     var isEmpty: Bool { checkedCount == 0 && !hasJoined && !hasFinished && !hasLeft }
+
+    /// 같은 싶의 소식은 하나로 묶는다
+    static func merged(_ news: [TogetherNews]) -> [TogetherNews] {
+        news.reduce(into: []) { result, item in
+            guard let index = result.firstIndex(where: { $0.wishId == item.wishId }) else {
+                result.append(item)
+                return
+            }
+            var merged = item
+            merged.checkedCount += result[index].checkedCount
+            merged.hasJoined = item.hasJoined || result[index].hasJoined
+            merged.hasFinished = item.hasFinished || result[index].hasFinished
+            merged.hasLeft = item.hasLeft || (result[index].hasLeft && !item.hasJoined)
+            result[index] = merged
+        }
+    }
 }
 
 /// 받은 문서를 적용하면서 같이 이루는 싶을 맞춘다 (GH-201, 설계 §4.2). 적용 전 상태를 들고 있다가 `finish`에서
@@ -71,6 +87,13 @@ struct TogetherApply {
             guard var copy = try SharedWishStore.copy(id: sharedId, in: db) else { continue }
             try rememberLeftName(&copy, me: uid, in: db)
             for wishId in try SharedWishStore.wishIds(sharedWishId: sharedId, in: db) {
+                // 로그아웃한 동안 고친 것을 먼저 옮긴다. 옮기고 나면 복사해 둔 단계는 지운다
+                let relinked = try SharedWishRelink.apply(wishId: wishId, link: .init(copy: copy, uid: uid), now: Date(), in: db)
+                if relinked.isWishChanged {
+                    result.rowsToPush.append((.sharedWish, sharedId))
+                    copy = try SharedWishStore.copy(id: sharedId, in: db) ?? copy
+                }
+                result.rowsToPush += relinked.stepIds.map { (.sharedWishStep, $0) }
                 result.rowsToPush += try replaceSoloSteps(wishId: wishId, in: db).map { (.wishStep, $0) }
                 if try SharedWishStore.align(wishId: wishId, with: copy, in: db) || hasChanged(copy) || hasChangedSteps(of: sharedId, in: db) {
                     result.changedWishIds.insert(wishId)
@@ -200,6 +223,7 @@ extension SyncStore {
             }
             if unlinks {
                 try db.execute(sql: "UPDATE wish SET sharedWishId = NULL WHERE sharedWishId IS NOT NULL")
+                try SharedWishRelink.forgetAll(in: db)
             }
         }
     }

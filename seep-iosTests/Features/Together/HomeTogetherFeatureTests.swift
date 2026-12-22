@@ -111,4 +111,19 @@ final class WishFormTogetherFeatureTests: WishFormFeatureTestCase {
         // Then
         XCTAssertNotEqual(sut.route, .toast(Strings.Together.Error.forbiddenText))
     }
+
+    // MARK: TC-26
+
+    func test_GH201_TC26_수정문서는_열때의싶을같이넘겨_고친것만저장하게한다() {
+        // Given
+        let wish = makeWish(isShared: true)
+        let sut = makeEdit(wish)
+
+        // When
+        sut.send(.inputTitle("제주에서 두 달 살기"))
+        sut.send(.tapSave)
+
+        // Then
+        XCTAssertEqual(wishRepository.updateWishOriginals.map(\.title), [wish.title])
+    }
 }

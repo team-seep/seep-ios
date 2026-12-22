@@ -207,6 +207,7 @@ targetTemplates:
       - seep-ios/Repository/LegacyRealm/WishStepDTO.swift
       - seep-ios/Repository/WidgetCheckRepository.swift
       - seep-ios/Repository/WidgetWishRepository.swift
+      - seep-ios/Repository/SharedWishRelink.swift
       - seep-ios/Repository/SharedWishStore.swift
       - seep-ios/Repository/WishRecordStore.swift
       - seep-ios/Support/AppLanguage.swift
@@ -276,6 +277,7 @@ targetTemplates:
       - seep-ios/Repository/LegacyRealm/WishDTO.swift
       - seep-ios/Repository/LegacyRealm/WishStepDTO.swift
       - seep-ios/Repository/ShareWishRepository.swift
+      - seep-ios/Repository/SharedWishRelink.swift
       - seep-ios/Repository/SharedWishStore.swift
       - seep-ios/Repository/WishRecordStore.swift
       - seep-ios/Screens/ShareWish/SharedContent.swift

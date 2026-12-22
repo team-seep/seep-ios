@@ -230,9 +230,12 @@ enum SharedWishStore {
         let steps = try aliveSteps(sharedWishId: sharedWishId, in: db)
         let uid = try currentUid(in: db)
         for wishId in try wishIds(sharedWishId: sharedWishId, in: db) {
+            let soloIds = Dictionary(
+                steps.map { ($0.id, soloStepId($0.id, wishId: wishId, reason: reason)) }, uniquingKeysWith: { first, _ in first }
+            )
             for step in steps {
                 let record = WishStepRecord(
-                    id: soloStepId(step.id, wishId: wishId, reason: reason),
+                    id: soloIds[step.id] ?? UUID().uuidString,
                     wishId: wishId,
                     title: step.title,
                     isDone: step.isDone,
@@ -244,7 +247,9 @@ enum SharedWishStore {
                 )
                 try record.upsert(db)
             }
-            if reason == .left {
+            if reason == .signedOut {
+                try SharedWishRelink.save(wishId: wishId, sharedWishId: sharedWishId, soloIds: soloIds, in: db)
+            } else {
                 try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.sharedWishId = nil }
             }
         }
@@ -305,6 +310,7 @@ enum SharedWishStore {
     static func eraseAll(in db: Database) throws {
         try SharedWishStepRecord.deleteAll(db)
         try SharedWishRecord.deleteAll(db)
+        try SharedWishRelink.forgetAll(in: db)
         try db.execute(
             sql: "DELETE FROM syncState WHERE substr(key, 1, ?) = ?",
             arguments: [StateKey.invitePrefix.count, StateKey.invitePrefix]

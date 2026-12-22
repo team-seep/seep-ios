@@ -37,6 +37,8 @@ final class InviteTogetherSheetViewModel {
     private(set) var state = State()
     private(set) var route: Route?
     @ObservationIgnored var onInvited: ((URL) -> Void)?
+    /// 이미 함께하는 싶이었다. 받아온 값으로 상세를 다시 그린다
+    @ObservationIgnored var onAlreadyShared: (() -> Void)?
 
     private let config: Config
     private let dependency: Dependency
@@ -77,7 +79,9 @@ final class InviteTogetherSheetViewModel {
                 self?.route = .dismiss
             } catch {
                 self?.state.isWorking = false
-                self?.state.errorMessage = TogetherError(error).message
+                let error = TogetherError(error)
+                self?.state.errorMessage = error.message
+                if error == .full { self?.onAlreadyShared?() }
             }
         }
     }

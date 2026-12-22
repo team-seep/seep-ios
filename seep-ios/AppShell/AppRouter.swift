@@ -73,6 +73,10 @@ final class AppRouter {
     var togetherInvite: TogetherInvitePresentation?
     /// 시트·작성 화면이 떠 있어 미뤄 둔 초대. 다 닫히면 띄운다. 메신저에서 직접 누른 링크라 위젯 링크처럼 버리지 않는다 (GH-201)
     var waitingTogetherToken: String?
+    /// 상세에서 바로 수정하는 중이다. 초대·소식이 화면을 바꿔 적던 글을 버리지 않게 한다 (GH-201)
+    var isEditingDetail = false {
+        didSet { if oldValue, !isEditingDetail { presentWaitingTogetherInvite() } }
+    }
     /// "나도 이뤘어요"로 홈에 맡긴 이루기. 홈이 보이면 평소 완료 흐름을 연다 (GH-201)
     var pendingFinishWishId: String?
 

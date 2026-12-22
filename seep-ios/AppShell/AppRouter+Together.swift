@@ -15,7 +15,7 @@ extension AppRouter {
 
     /// 떠 있던 시트·작성 화면이 닫힐 때마다 불린다
     func presentWaitingTogetherInvite() {
-        guard let token = waitingTogetherToken, presentedModalCount == 0, writeCategory == nil else { return }
+        guard let token = waitingTogetherToken, presentedModalCount == 0, writeCategory == nil, !isEditingDetail else { return }
         waitingTogetherToken = nil
         togetherInvite = TogetherInvitePresentation(token: token)
     }
@@ -47,7 +47,7 @@ extension AppRouter {
 
     /// 그 싶의 상세를 연다. 쌓여 있던 화면은 비운다 (수락 직후, 소식 토스트 "보기")
     func openWishDetail(id: String) {
-        guard let wish = dependency.wishRepository.fetchWish(id: id) else { return }
+        guard !isEditingDetail, let wish = dependency.wishRepository.fetchWish(id: id) else { return }
         wishesDidChange()
         // 뒤로 가면 그 싶이 보이는 목록이게 한다
         if !isRegularLayout, !wish.isSuccess { homeCategory = wish.category }

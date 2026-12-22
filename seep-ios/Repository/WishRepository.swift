@@ -140,10 +140,6 @@ protocol WishRepository: WishLetGoRepository {
 }
 
 extension WishRepository {
-    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError> {
-        updateWish(wish)
-    }
-
     func fetchCompanionWishes(personId: String) -> [Wish] {
         fetchCompanionWishes(personId: personId, name: nil)
     }

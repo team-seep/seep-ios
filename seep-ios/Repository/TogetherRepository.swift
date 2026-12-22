@@ -17,8 +17,11 @@ protocol TogetherRepository {
     /// 나간 뒤 혼자 싶으로 바꾼다. 단계는 복사된다
     func convertToSolo(sharedWishId: String) -> Result<Void, RepositoryError>
 
+    /// 이어져 있던 사본 id 는 있는데 사본이 이 기기에 없다. 다시 로그인하고 아직 못 받았을 때다
+    func hasUnloadedLink(wishId: String) -> Bool
+    /// 사본의 단계 제목
+    func stepTitles(sharedWishId: String) -> [String]
     func copy(sharedWishId: String) -> SharedWishRecord?
-    func stepCount(sharedWishId: String) -> Int
     /// 이 사본에 이어진 내 위시 id
     func wishId(sharedWishId: String) -> String?
     func sentInvite(sharedWishId: String) -> SentInvite?
@@ -86,6 +89,7 @@ final class TogetherRepositoryImpl: TogetherRepository {
                 try step.update(db)
             }
             try SharedWishStore.setInvite(invite, sharedWishId: copy.wish.id, in: db)
+            try SharedWishRelink.forget(wishId: wishId, in: db)
         }
     }
 
@@ -124,8 +128,15 @@ final class TogetherRepositoryImpl: TogetherRepository {
         read { try SharedWishStore.copy(id: sharedWishId, in: $0) }
     }
 
-    func stepCount(sharedWishId: String) -> Int {
-        read { try SharedWishStore.aliveSteps(sharedWishId: sharedWishId, in: $0).count } ?? 0
+    func hasUnloadedLink(wishId: String) -> Bool {
+        read { db in
+            guard let wish = try WishRecord.fetchOne(db, key: wishId), let sharedWishId = wish.sharedWishId else { return false }
+            return try SharedWishStore.copy(id: sharedWishId, in: db) == nil
+        } ?? false
+    }
+
+    func stepTitles(sharedWishId: String) -> [String] {
+        read { try SharedWishStore.aliveSteps(sharedWishId: sharedWishId, in: $0).map(\.title) } ?? []
     }
 
     func wishId(sharedWishId: String) -> String? {

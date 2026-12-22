@@ -85,6 +85,8 @@ actor SyncEngine: SyncEngineProtocol {
 
     private let dependency: Dependency
     private var store: SyncStore { dependency.store }
+    /// 받았지만 아직 알리지 못한 상대 소식 (GH-201)
+    private var unreadNews: [TogetherNews] = []
 
     init(dependency: Dependency) {
         self.dependency = dependency
@@ -131,6 +133,7 @@ actor SyncEngine: SyncEngineProtocol {
             try? await push(uid: uid, into: &report)
             await sendPendingLeaves(uid: uid)
         }
+        unreadNews = []
         // 같이 하던 싶은 이 기기에 혼자 싶으로 남는다. 멤버 자격은 서버에 그대로라 다시 로그인하면 이어진다 (GH-201)
         store.convertAllToSolo(unlinks: unbindDevice, now: dependency.now())
         store.setValue(nil, for: SyncStore.StateKey.uid)
@@ -193,6 +196,13 @@ actor SyncEngine: SyncEngineProtocol {
             logPush(report, trigger: trigger)
             sendErrorLog(stage: "pull")
             return report
+        }
+        // 소식은 앱을 열 때만 알린다. "지금 동기화"처럼 다른 때 받은 소식은 다음에 열 때까지 들고 있는다 (GH-201)
+        if trigger == .manual {
+            unreadNews += report.news
+        } else {
+            report.news = TogetherNews.merged(unreadNews + report.news)
+            unreadNews = []
         }
         await verifySuspects(into: &report)
         await downloadMissingPhotos(uid: uid, into: &report)

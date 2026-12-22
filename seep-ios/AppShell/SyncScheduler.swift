@@ -41,7 +41,8 @@ final class SyncScheduler {
         while !environment.router.isMainReady {
             try? await Task.sleep(for: .milliseconds(200))
         }
-        if let wishId = toast.wishId {
+        // 고치는 중이면 "보기"를 빼 적던 글을 버리지 않게 한다
+        if let wishId = toast.wishId, !environment.router.isEditingDetail {
             environment.toastCenter.show(toast.message, actionTitle: Strings.Together.News.view) {
                 environment.router.openWishDetail(id: wishId)
             }

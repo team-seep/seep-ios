@@ -175,6 +175,7 @@ final class DetailTogetherViewModel {
             self?.pendingShareURL = url
             self?.onUpdate?()
         }
+        sheet.onAlreadyShared = { [weak self] in self?.onUpdate?() }
         pendingShareURL = nil
         route = .inviteSheet(InviteTogetherPresentation(viewModel: sheet))
     }

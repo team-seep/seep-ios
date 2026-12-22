@@ -93,7 +93,12 @@ private struct WishDetailContent: View {
 
     private func events<Content: View>(_ content: Content) -> some View {
         content
-            .onAppear { viewModel.send(.onAppear) }
+            .onAppear {
+                viewModel.send(.onAppear)
+                router?.isEditingDetail = editingViewModel != nil
+            }
+            .onDisappear { router?.isEditingDetail = false }
+            .onChange(of: editingViewModel != nil) { _, isEditing in router?.isEditingDetail = isEditing }
             // 아이패드 옆 열에 떠 있는 동안 홈 칩(GH-142) 등 다른 곳에서 이 위시를 바꾸면 다시 읽는다. 편집 중이면 건드리지 않는다
             .onChange(of: router?.wishesChangedToken) { _, _ in
                 if editingViewModel == nil { viewModel.send(.onAppear) }

@@ -99,12 +99,13 @@ final class FirebaseRemoteTogetherStore: RemoteTogetherStore {
             ], forDocument: firestore.collection(SyncCollection.sharedWishStep.collectionName).document(step.id))
         }
         batch.setData(Self.data(of: invite), forDocument: firestore.collection(Self.invites).document(invite.token))
-        try await Self.mapped { try await batch.commit() }
+        // 못 만들었다고 알린 뒤 연결이 돌아와 만들어지면 아무 싶과도 이어지지 않은 사본이 서버에 남는다. 치운다
+        try await Self.write(onLateSuccess: { try? await self.leave(sharedWishId: wish.id) }, { try await batch.commit() })
     }
 
     func createInvite(_ invite: TogetherInvite) async throws {
         let reference = firestore.collection(Self.invites).document(invite.token)
-        try await Self.mapped { try await reference.setData(Self.data(of: invite)) }
+        try await Self.write { try await reference.setData(Self.data(of: invite)) }
     }
 
     func fetchInvite(token: String) async throws -> TogetherInvite {
@@ -220,6 +221,17 @@ final class FirebaseRemoteTogetherStore: RemoteTogetherStore {
     }
 
     // MARK: - 오류
+
+    private static let writeTimeout: TimeInterval = 15
+
+    /// Firestore 쓰기는 연결이 끊겨도 실패하지 않고 기다린다. 시트가 멈추지 않게 정한 시간까지만 기다린다
+    private static func write(
+        onLateSuccess: @escaping () async -> Void = {}, _ operation: @escaping () async throws -> Void
+    ) async throws {
+        try await mapped {
+            guard try await Deadline.wait(seconds: writeTimeout, onLateSuccess: onLateSuccess, operation) != nil else { throw TogetherError.offline }
+        }
+    }
 
     @discardableResult
     private static func mapped<T>(_ operation: () async throws -> T) async throws -> T {

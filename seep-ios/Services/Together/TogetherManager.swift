@@ -35,6 +35,7 @@ final class TogetherManager: TogetherManagerProtocol {
         let syncEngine: SyncEngineProtocol
         let remoteConfigRepository: RemoteConfigRepository
         let nameStore: TogetherNameStoring
+        let network: NetworkStatusProviding
         let now: () -> Date
         let makeToken: () -> String
 
@@ -44,6 +45,7 @@ final class TogetherManager: TogetherManagerProtocol {
             syncEngine: SyncEngineProtocol = SyncEngine.shared,
             remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
             nameStore: TogetherNameStoring = Preference.shared,
+            network: NetworkStatusProviding = NetworkMonitor.shared,
             now: @escaping () -> Date = Date.init,
             makeToken: @escaping () -> String = TogetherLink.makeToken
         ) {
@@ -52,6 +54,7 @@ final class TogetherManager: TogetherManagerProtocol {
             self.syncEngine = syncEngine
             self.remoteConfigRepository = remoteConfigRepository
             self.nameStore = nameStore
+            self.network = network
             self.now = now
             self.makeToken = makeToken
         }
@@ -73,6 +76,12 @@ final class TogetherManager: TogetherManagerProtocol {
     func invite(wishId: String, name: String) async throws -> URL {
         let uid = try signedInUid()
         let name = try validName(name)
+        try checkConnection()
+        // 다시 로그인하고 아직 못 받은 같이 하는 싶이다. 새로 초대하면 함께하던 상대와 끊긴다
+        if repository.hasUnloadedLink(wishId: wishId) {
+            guard await dependency.syncEngine.sync(trigger: .manual).failedStage == nil else { throw TogetherError.offline }
+            guard repository.hasUnloadedLink(wishId: wishId) else { throw TogetherError.full }
+        }
         guard let copy = repository.draftCopy(wishId: wishId, name: name, now: dependency.now()) else { throw TogetherError.failed }
         // 이미 적어 둔 단계·제목도 상대에게 보이므로 여기서 한 번 거른다
         guard !([copy.wish.title] + copy.steps.map(\.title)).contains(where: TogetherText.hasForbiddenWord) else {
@@ -92,9 +101,15 @@ final class TogetherManager: TogetherManagerProtocol {
     func resendInvite(sharedWishId: String) async throws -> URL {
         let uid = try signedInUid()
         guard let copy = repository.copy(sharedWishId: sharedWishId) else { throw TogetherError.notFound }
+        try checkConnection()
+        // 상대가 나간 동안 고친 글은 수정 문서가 거르지 않는다
+        let stepTitles = repository.stepTitles(sharedWishId: sharedWishId)
+        guard !([copy.title] + stepTitles).contains(where: TogetherText.hasForbiddenWord) else { throw TogetherError.forbiddenWord }
         if let sent = repository.sentInvite(sharedWishId: sharedWishId), sent.expiresAt > dependency.now() {
             do {
-                if try await dependency.remote.fetchInvite(token: sent.token).isUsed == false { return try url(token: sent.token) }
+                let old = try await dependency.remote.fetchInvite(token: sent.token)
+                // 초대에는 만들 때의 제목·D-day 가 들어 있다. 그사이 고쳤으면 새로 만든다
+                if !old.isUsed, old.shows(copy, stepCount: stepTitles.count) { return try url(token: sent.token) }
             } catch TogetherError.notFound {
                 // 상대가 나가거나 취소돼 지워진 초대다. 아래에서 새로 만든다
             }
@@ -102,7 +117,7 @@ final class TogetherManager: TogetherManagerProtocol {
         let invite = makeInvite(
             copy: copy,
             name: copy.names[uid] ?? "",
-            stepCount: repository.stepCount(sharedWishId: sharedWishId),
+            stepCount: stepTitles.count,
             uid: uid
         )
         do {
@@ -118,6 +133,7 @@ final class TogetherManager: TogetherManagerProtocol {
 
     func cancelInvite(sharedWishId: String) async throws {
         _ = try signedInUid()
+        try checkConnection()
         do {
             try await dependency.remote.leave(sharedWishId: sharedWishId, onlyIfAlone: true)
         } catch TogetherError.full {
@@ -130,12 +146,14 @@ final class TogetherManager: TogetherManagerProtocol {
 
     func leave(sharedWishId: String, blocksPartner: Bool) async throws {
         let uid = try signedInUid()
+        try checkConnection()
         if blocksPartner, let partnerUid = repository.copy(sharedWishId: sharedWishId)?.partnerUid(me: uid) {
             // 차단을 먼저 쓴다. 나간 뒤에는 상대 uid 를 알 수 없다
             try await dependency.remote.block(partnerUid: partnerUid, uid: uid)
         }
         // 못 올린 내 체크가 상대에게 남게 한 번 올리고 나간다. 실패해도 나가기는 막지 않는다
-        await dependency.syncEngine.sync(trigger: .localChange)
+        let engine = dependency.syncEngine
+        _ = try? await Deadline.wait(seconds: 5) { await engine.sync(trigger: .localChange) }
         try await dependency.remote.leave(sharedWishId: sharedWishId)
         try finishLeaving(sharedWishId: sharedWishId)
     }
@@ -179,6 +197,10 @@ final class TogetherManager: TogetherManagerProtocol {
         return uid
     }
 
+    private func checkConnection() throws {
+        guard dependency.network.isConnected else { throw TogetherError.offline }
+    }
+
     private func validName(_ name: String) throws -> String {
         guard let name = TogetherText.cleanedName(name) else { throw TogetherError.invalidName }
         guard !TogetherText.hasForbiddenWord(name) else { throw TogetherError.forbiddenWord }
@@ -208,6 +230,14 @@ final class TogetherManager: TogetherManagerProtocol {
     private func url(token: String) throws -> URL {
         guard let url = TogetherLink.url(token: token) else { throw TogetherError.failed }
         return url
+    }
+}
+
+private extension TogetherInvite {
+    /// 초대에 담긴 내용이 지금 사본과 같은지
+    func shows(_ copy: SharedWishRecord, stepCount: Int) -> Bool {
+        title == copy.title && emoji == copy.emoji && endDate == copy.date
+            && deadlineKind == DeadlineKind(stored: copy.deadlineKind) && self.stepCount == stepCount
     }
 }
 

@@ -22,6 +22,10 @@ final class StubTogetherNameStore: TogetherNameStoring, TogetherTokenStoring, Re
     var reservedDeepLink = ""
 }
 
+final class StubTogetherNetwork: NetworkStatusProviding {
+    var isConnected = true
+}
+
 /// 한 사람의 기기: 메모리 DB·실제 저장소·엔진·매니저. 서버와 초대는 상대와 같이 쓴다
 final class TogetherTestDevice {
     let uid: String
@@ -30,6 +34,7 @@ final class TogetherTestDevice {
     let repository: TogetherRepositoryImpl
     let manager: TogetherManager
     let nameStore = StubTogetherNameStore()
+    let network = StubTogetherNetwork()
 
     init(uid: String, server: FakeSyncServer, shared: FakeTogetherStore.Shared, clock: Date) throws {
         self.uid = uid
@@ -43,6 +48,7 @@ final class TogetherTestDevice {
             syncEngine: device.engine,
             remoteConfigRepository: TogetherRemoteConfig(),
             nameStore: nameStore,
+            network: network,
             now: { nowBox?() ?? Date() }
         ))
         nowBox = { [unowned device] in device.clock }
