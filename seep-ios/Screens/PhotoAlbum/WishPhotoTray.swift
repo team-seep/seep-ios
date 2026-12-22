@@ -232,14 +232,21 @@ struct WishPhotoThumbnail: View {
 enum WishPhotoDecoder {
     /// 이보다 큰 원본(RAW·4800만 화소)은 줄여 들고 있는다. 저장할 때까지 10장을 메모리에 두기 때문이다
     static let maxOriginalBytes = 4_000_000
-    /// 줄인 사진의 긴 변. 사진 속 글자를 읽을 수 있을 만큼은 남긴다 (GH-144)
+    /// 줄인 사진의 긴 변. 세로로 긴 캡처는 글자를 읽을 수 있게 더 남긴다 (GH-144)
     static let reducedPixelSize = 3000
 
     /// 큰 원본만 줄인다. 줄이지 못하면 원본을 그대로 돌려준다
     static func reduced(_ data: Data) async -> Data {
         guard data.count > maxOriginalBytes else { return data }
         return await Task.detached(priority: .userInitiated) {
-            guard let image = DetailImageDecoder.cgImage(data: data, maxPixelSize: reducedPixelSize) else { return data }
+            guard let full = CGImageSourceCreateWithData(data as CFData, nil)
+                .flatMap({ CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }) else { return data }
+            let textPixelSize = PhotoTextRecognizer.thumbnailMaxPixelSize(
+                width: full[kCGImagePropertyPixelWidth] as? Int ?? 0,
+                height: full[kCGImagePropertyPixelHeight] as? Int ?? 0
+            )
+            let pixelSize = max(reducedPixelSize, textPixelSize)
+            guard let image = DetailImageDecoder.cgImage(data: data, maxPixelSize: pixelSize) else { return data }
             let output = NSMutableData()
             guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else {
                 return data

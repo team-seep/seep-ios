@@ -59,7 +59,7 @@ final class WishPhotoAlbumFormTests: WishFormFeatureTestCase {
 
     func test_GH206_TC1_아주큰원본은_줄여서들고있고_작은원본은그대로둔다() async throws {
         // Given: 압축되지 않는 노이즈 사진 (긴 변 3200)
-        let large = try noisePNG(width: 3200, height: 1000)
+        let large = try noisePNG(width: 3200, height: 1600)
         XCTAssertGreaterThan(large.count, WishPhotoDecoder.maxOriginalBytes)
 
         // When
@@ -70,6 +70,19 @@ final class WishPhotoAlbumFormTests: WishFormFeatureTestCase {
         XCTAssertLessThan(reduced.count, large.count)
         XCTAssertEqual(DetailImageDecoder.cgImage(data: reduced, maxPixelSize: 5000)?.width, WishPhotoDecoder.reducedPixelSize)
         XCTAssertEqual(small, image(1))
+    }
+
+    func test_GH206_TC1_세로로긴큰캡처는_글자를읽을만큼짧은변을남긴다() async throws {
+        // Given
+        let capture = try noisePNG(width: 1100, height: 6000)
+        XCTAssertGreaterThan(capture.count, WishPhotoDecoder.maxOriginalBytes)
+
+        // When
+        let reduced = await WishPhotoDecoder.reduced(capture)
+
+        // Then
+        let image = try XCTUnwrap(DetailImageDecoder.cgImage(data: reduced, maxPixelSize: 10000))
+        XCTAssertGreaterThanOrEqual(image.width, 1079)
     }
 
     private func noisePNG(width: Int, height: Int) throws -> Data {
@@ -118,6 +131,29 @@ final class WishPhotoAlbumFormTests: WishFormFeatureTestCase {
 
         // Then
         XCTAssertEqual(form.route, .toast(Strings.PhotoAlbum.limitFormat(10)))
+    }
+
+    func test_GH206_TC2_파일없이이름만10개면_사진칩이줄을꺼내고_지우고새로붙일수있다() {
+        // Given
+        let wish = albumWish(count: 10)
+        photoStorage.existingFileNames = []
+        let form = makeEdit(wish)
+        XCTAssertTrue(form.chips.contains(.photo))
+
+        // When
+        form.send(.tapChip(.photo))
+
+        // Then
+        XCTAssertNil(form.route)
+        XCTAssertEqual(form.photoTrayItems.filter { $0.source == .pending }.count, 10)
+        XCTAssertFalse(form.hasChanges)
+
+        // When
+        form.send(.removePhoto(id: "wish-1-1.jpg"))
+        form.send(.tapAddPhoto)
+
+        // Then
+        XCTAssertEqual(form.route, .photoPicker)
     }
 
     // MARK: GH-206 TC3

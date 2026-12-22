@@ -33,6 +33,8 @@ struct DetailPhotoBody: View {
             }
         } else if let item = state.photos.first {
             photoButton(item, label: Strings.Detail.Photo.title)
+        } else if photo.isEditable, state.isBusy {
+            ProgressView()
         } else if photo.isEditable {
             // 파일이 없으면 빈 상태로 보여준다 (GH-36 R-7)
             TextActionButton(title: Strings.Detail.Photo.add) { photo.send(.tapAdd) }
@@ -111,6 +113,7 @@ struct DetailPhotoEvents: ViewModifier {
             .wishPhotosPicker(
                 isPresented: $isPickerPresented,
                 remainingCount: photo?.remainingCount ?? 1,
+                onLoading: { photo?.send(.loadingPhotos($0)) },
                 onPick: { photo?.send(.pickPhotos($0)) },
                 onFailure: { photo?.send(.pickFailed) }
             )

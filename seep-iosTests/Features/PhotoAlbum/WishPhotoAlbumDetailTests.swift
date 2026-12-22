@@ -314,6 +314,45 @@ final class WishPhotoAlbumDetailTests: ViewModelTestCase {
         XCTAssertTrue(storage.deletedFileNames.isEmpty)
     }
 
+    func test_GH206_TC17_빈자리에서고른사진을읽거나쓰는중이면_사진고르기를또열지않는다() {
+        // Given
+        let photo = WishPhotoViewModel(
+            config: .init(wish: Wish(id: "wish-1"), isEditable: true),
+            dependency: .init(wishRepository: repository, photoStorage: storage, logManager: logManager)
+        )
+        storage.defersSavePhoto = true
+
+        // When / Then: 읽는 중
+        photo.send(.loadingPhotos(true))
+        photo.send(.tapAdd)
+        XCTAssertNil(photo.route)
+
+        // When / Then: 쓰는 중
+        photo.send(.loadingPhotos(false))
+        photo.send(.pickPhotos([Data([0x01])]))
+        XCTAssertTrue(photo.state.isBusy)
+        photo.send(.tapAdd)
+        XCTAssertNil(photo.route)
+
+        // When / Then: 끝났다
+        storage.completePendingSave()
+        XCTAssertFalse(photo.state.isBusy)
+        XCTAssertEqual(photo.state.photos.count, 1)
+    }
+
+    func test_GH206_TC17_파일없이이름만10개면_붙이기가편집시트를연다() {
+        // Given
+        let photo = makePhoto(count: 10)
+        storage.existingFileNames = []
+        photo.send(.reload(Wish(id: "wish-1", photoFileName: "1.jpg", morePhotoFileNames: (2...10).map { "\($0).jpg" })))
+
+        // When
+        photo.send(.tapAdd)
+
+        // Then
+        guard case .edit = photo.route else { return XCTFail("편집 시트가 열리지 않았다") }
+    }
+
     // MARK: GH-206 TC18
 
     func test_GH206_TC18_편집저장이실패하면_새파일을지우고시트를열어둔다() throws {

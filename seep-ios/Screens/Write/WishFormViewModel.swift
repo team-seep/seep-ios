@@ -565,6 +565,11 @@ final class WishFormViewModel {
             route = .toast(Strings.PhotoAlbum.loading)
             return
         }
+        // 이름만 10개 있고 이 기기에 파일이 없어 블록이 숨어 있다. 못 받은 사진을 지울 수 있게 줄을 꺼낸다
+        if state.photos.isFull, !isRevealed(.photo) {
+            state.revealedBlocks.insert(.photo)
+            return
+        }
         guard !state.photos.isFull else {
             route = .toast(WishPhotoEditViewModel.limitMessage)
             return

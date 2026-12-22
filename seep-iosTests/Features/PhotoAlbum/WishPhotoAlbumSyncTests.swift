@@ -108,6 +108,27 @@ final class WishPhotoAlbumSyncTests: XCTestCase {
         XCTAssertEqual(deviceA.store.pendingPhotoCount(), 0)
     }
 
+    func test_GH206_TC9_서버에없는사진이앞에많아도_뒤의사진을받는다() async throws {
+        // Given: 앞의 위시 11개(110장)는 서버에 파일이 없다
+        await signInBoth()
+        try addAlbum(["w1-a.jpg", "w1-b.jpg"])
+        await deviceA.engine.sync(trigger: .manual)
+        deviceA.tick()
+        for index in 0..<11 {
+            let names = (0..<10).map { "x\(index)-\($0).jpg" }
+            _ = try deviceA.repository.addWish(Wish(
+                id: "x\(index)", title: "사진 없음", photoFileName: names[0], morePhotoFileNames: Array(names.dropFirst())
+            )).get()
+        }
+        await deviceA.engine.sync(trigger: .manual)
+
+        // When
+        await deviceB.engine.sync(trigger: .manual)
+
+        // Then
+        XCTAssertEqual(deviceB.photoStorage.existingFileNames, ["w1-a.jpg", "w1-b.jpg"])
+    }
+
     // MARK: GH-206 TC12
 
     func test_GH206_TC12_B가사진을받기전에제목을고쳐도_A의목록이남는다() async throws {

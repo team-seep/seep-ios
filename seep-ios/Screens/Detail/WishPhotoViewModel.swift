@@ -13,6 +13,8 @@ extension WishPhotoViewModel {
         case pickPhotos([Data])
         /// 고른 사진을 읽지 못했다
         case pickFailed
+        /// 고른 사진 원본을 읽기 시작했다/끝냈다. iCloud 사진은 몇 초 걸린다
+        case loadingPhotos(Bool)
         /// ⋯ 메뉴 "사진 지우기" (한 장일 때만)
         case tapDelete
         /// 사진을 옆으로 넘겼다 (GH-206 R-5)
@@ -42,6 +44,10 @@ extension WishPhotoViewModel {
         var photos: [WishPhotoItem] = []
         /// 지금 보이는 사진 (GH-206 R-5)
         var selectedIndex = 0
+        var isLoadingPhotos = false
+        var isSaving = false
+        /// 고른 사진을 읽거나 쓰는 중. 그사이 또 고르면 뒤에 고른 사진을 잃으므로 "＋ 사진 붙이기" 대신 진행 표시를 보인다
+        var isBusy: Bool { isLoadingPhotos || isSaving }
     }
 
     struct Dependency {
@@ -77,7 +83,6 @@ final class WishPhotoViewModel {
     private let dependency: Dependency
     /// 노출 로그는 상세를 연 동안 한 번만 보낸다
     private var hasSentImpression = false
-    private var isSaving = false
 
     /// 파일이 없으면 사진이 없는 것으로 본다 (GH-36 R-7)
     var hasPhoto: Bool {
@@ -116,9 +121,14 @@ final class WishPhotoViewModel {
         case .onAppear:
             sendImpressionIfNeeded()
         case .tapAdd:
-            guard isEditable else { return }
+            guard isEditable, !state.isBusy else { return }
             sendClickLog(objectId: .addPhoto)
-            route = remainingCount > 0 ? .photoPicker : .errorAlert(WishPhotoEditViewModel.limitMessage)
+            if remainingCount > 0 {
+                route = .photoPicker
+            } else {
+                // 이름만 10개 있고 파일은 없다. 편집 시트에서 못 받은 사진을 지울 수 있게 한다
+                presentEdit()
+            }
         case .tapEdit:
             guard isEditable else { return }
             sendClickLog(objectId: .changePhoto)
@@ -127,6 +137,8 @@ final class WishPhotoViewModel {
             addPhotos(images)
         case .pickFailed:
             route = .errorAlert(WishPhotoStorageError.invalidImage.localizedDescription)
+        case .loadingPhotos(let isLoading):
+            state.isLoadingPhotos = isLoading
         case .tapDelete:
             guard isEditable, !fileNames.isEmpty else { return }
             sendClickLog(objectId: .deletePhoto)
@@ -169,12 +181,12 @@ final class WishPhotoViewModel {
     }
 
     private func save(_ photos: [WishFormPhoto]) {
-        guard !isSaving else { return }
-        isSaving = true
+        guard !state.isSaving else { return }
+        state.isSaving = true
         // 저장하는 사이 상세를 떠나도 위시에는 붙는다
         WishPhotoAlbumSaver(wishRepository: dependency.wishRepository, photoStorage: dependency.photoStorage)
             .save(photos, wishId: wishId, previousFileNames: fileNames) { [self] result in
-                isSaving = false
+                state.isSaving = false
                 switch result {
                 case .success(let output):
                     apply(fileNames: output.fileNames)
@@ -195,7 +207,8 @@ final class WishPhotoViewModel {
         }
         guard photos != state.photos else { return }
         // 목록이 바뀌면 대표부터 다시 보인다
-        state = State(photos: photos)
+        state.photos = photos
+        state.selectedIndex = 0
     }
 
     private func sendImpressionIfNeeded() {
