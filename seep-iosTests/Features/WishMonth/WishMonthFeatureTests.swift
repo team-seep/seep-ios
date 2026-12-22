@@ -426,6 +426,36 @@ final class WishMonthFeatureTests: ViewModelTestCase {
         XCTAssertTrue(router.showsFinishedDot)
     }
 
+    func test_GH207_TC20_다른곳에서이미이룬싶을체크하면_완료기록을덮어쓰지않는다() throws {
+        // Given: 달력을 연 뒤 위젯·다른 기기에서 이뤘다
+        try add(Wish(id: "tree", endDate: endOfDay(12, 25)))
+        let sut = makeSut()
+        sut.send(.onAppear)
+        _ = try repository.finishWish(wish: Wish(id: "tree")).get()
+        let finished = try XCTUnwrap(repository.fetchWish(id: "tree"))
+
+        // When
+        sut.send(.tapFinish(id: "tree"))
+
+        // Then
+        XCTAssertNil(sut.state.sheet)
+        XCTAssertEqual(repository.fetchWish(id: "tree")?.finishDate, finished.finishDate)
+        XCTAssertTrue(clickEvents(objectId: .finish).isEmpty)
+    }
+
+    func test_GH207_TC13_달력을연채로동기화되면_바로보인다() throws {
+        // Given
+        let sut = makeSut()
+        sut.send(.onAppear)
+
+        // When: 화면을 거치지 않고 DB 가 바뀐다
+        try add(Wish(id: "picnic", emoji: "🧺", endDate: endOfDay(12, 26)))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1)) // DB 변경 알림은 메인 큐로 온다
+
+        // Then
+        XCTAssertEqual(sut.state.month.days[25].emoji, "🧺")
+    }
+
     func test_GH207_TC20_새배지를얻으면_소감시트뒤에축하시트가뜬다() throws {
         // Given
         preference.celebratedBadgeIds = []
@@ -463,6 +493,7 @@ final class WishMonthFeatureTests: ViewModelTestCase {
         // Then
         XCTAssertEqual(sut.state.month.start, date(2027, 1, 1))
         XCTAssertEqual(sut.state.selectedDay, date(2027, 1, 1))
+        XCTAssertTrue(sut.pageStarts.contains(date(2027, 1, 1)))
 
         // When
         sut.send(.moveMonth(by: -1))

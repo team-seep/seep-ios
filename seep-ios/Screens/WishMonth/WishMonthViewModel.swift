@@ -9,6 +9,8 @@ extension WishMonthViewModel {
         case refresh
         /// ‹ › · 옆으로 넘기기
         case moveMonth(by: Int)
+        /// 옆으로 넘겨 멈춘 달
+        case showMonth(Date)
         case tapToday
         case selectDay(Date)
         /// "날짜 없이 기한만 정한 싶 n개" 줄 펼치기·접기
@@ -106,12 +108,17 @@ final class WishMonthViewModel {
     var calendar: Calendar { dependency.calendar }
 
     private let dependency: Dependency
+    /// 옆으로 넘길 수 있는 달들의 1일 (R-2)
+    let pageStarts: [Date]
     private var wishes: [Wish] = []
+    /// 칸에 놓을 싶. 옆으로 넘기는 중에 보이는 앞뒤 달도 이 값으로 그린다
+    private var wishesByDay: [Date: [Wish]] = [:]
     /// 완료 흐름(소감·배지)이 끝날 때까지 원래 칸에 흐리게 남겨 둘 싶의 완료 전 값 (홈과 같음, GH-64 R-14)
     private var finishingWish: Wish?
     /// 시트가 닫히면 할 일. 시트와 같이 뜨면 토스트·작성 화면이 가려진다
     private var pendingAfterSheet: PendingAction?
     private var toastId = 0
+    private var changeObservation: WishChangeObservation?
 
     private enum PendingAction {
         case toast(String)
@@ -126,14 +133,23 @@ final class WishMonthViewModel {
             month: WishMonth.make(containing: now, wishesByDay: [:], today: now, calendar: dependency.calendar),
             selectedDay: dependency.calendar.startOfDay(for: now)
         )
+        // 넘길 때마다 앞뒤 달을 갈아 끼우면 스크롤 위치가 어긋난다. 앞뒤 50년을 정해 두고 보이는 달만 그린다
+        let start = WishMonth.monthStart(of: now, calendar: dependency.calendar)
+        pageStarts = (-600...600).compactMap { dependency.calendar.date(byAdding: .month, value: $0, to: start) }
     }
 
     func send(_ action: Action) {
         switch action {
-        case .onAppear, .refresh:
+        case .onAppear:
+            observeChanges()
+            reload()
+        case .refresh:
             reload()
         case .moveMonth(let offset):
-            moveMonth(by: offset)
+            guard let moved = calendar.date(byAdding: .month, value: offset, to: state.month.start) else { return }
+            showMonth(moved)
+        case .showMonth(let start):
+            showMonth(start)
         case .tapToday:
             select(day: dependency.now())
         case .selectDay(let day):
@@ -156,6 +172,14 @@ final class WishMonthViewModel {
 
     // MARK: 달력
 
+    /// 달력을 열어 둔 사이 동기화로 바뀐 싶도 보이게 한다. 아이폰에서는 라우터가 DB 를 지켜보지 않는다
+    private func observeChanges() {
+        guard changeObservation == nil else { return }
+        changeObservation = dependency.wishRepository.observeChanges { [weak self] in
+            self?.reload()
+        }
+    }
+
     private func reload() {
         wishes = dependency.wishRepository.fetchActiveWishes()
         rebuild(month: state.month.start)
@@ -168,6 +192,7 @@ final class WishMonthViewModel {
         let byDay = Dictionary(grouping: ordered.filter { placementDay(of: $0) != nil }) { placementDay(of: $0) ?? .distantPast }
 
         state.month = WishMonth.make(containing: month, wishesByDay: byDay, today: today, calendar: calendar)
+        wishesByDay = byDay
         state.canAdd = state.selectedDay >= calendar.startOfDay(for: today)
         state.dayWishes = (byDay[state.selectedDay] ?? []).map { WishRowModel(wish: $0, today: today) }
         state.periodWishes = ordered
@@ -180,6 +205,12 @@ final class WishMonthViewModel {
         if state.periodWishes.isEmpty { state.isPeriodExpanded = false }
     }
 
+    /// `start`로 시작하는 달의 칸들
+    func page(startingAt start: Date) -> WishMonth {
+        guard start != state.month.start else { return state.month }
+        return WishMonth.make(containing: start, wishesByDay: wishesByDay, today: dependency.now(), calendar: dependency.calendar)
+    }
+
     /// 완료 흐름 중인 싶은 완료 전 자리를 지킨다
     private func placementSource(of wish: Wish) -> Wish {
         finishingWish.flatMap { $0.id == wish.id ? $0 : nil } ?? wish
@@ -190,12 +221,11 @@ final class WishMonthViewModel {
     }
 
     /// 옮긴 달의 1일을 고른다. 이번 달이면 오늘 — 아래 목록이 보이는 달과 어긋나지 않게
-    private func moveMonth(by offset: Int) {
+    private func showMonth(_ month: Date) {
         let calendar = dependency.calendar
-        guard let moved = calendar.date(byAdding: .month, value: offset, to: state.month.start) else { return }
         let now = dependency.now()
-        let isThisMonth = calendar.isDate(moved, equalTo: now, toGranularity: .month)
-        select(day: isThisMonth ? now : WishMonth.monthStart(of: moved, calendar: calendar))
+        let isThisMonth = calendar.isDate(month, equalTo: now, toGranularity: .month)
+        select(day: isThisMonth ? now : WishMonth.monthStart(of: month, calendar: calendar))
     }
 
     private func select(day: Date) {
@@ -291,7 +321,12 @@ extension WishMonthViewModel {
     }
 
     private func finish(id: String) {
-        guard state.sheet == nil, let wish = wishes.first(where: { $0.id == id }), !wish.isSuccess else { return }
+        guard state.sheet == nil else { return }
+        // 보고 있던 줄이 낡았을 수 있다(위젯·다른 기기에서 이룸). 다시 완료하면 이룬 날·소감·사진을 덮어쓴다
+        guard let wish = dependency.wishRepository.fetchWish(id: id), !wish.isSuccess, !wish.isLetGo else {
+            reload()
+            return
+        }
         dependency.logManager.sendEvent(event: ClickEvent(
             screen: screenName,
             objectType: .button,

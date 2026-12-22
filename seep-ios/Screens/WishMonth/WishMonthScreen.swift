@@ -28,11 +28,17 @@ private struct WishMonthView: View {
 
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// 달이 넘어가는 방향. 앞으로 가면 오른쪽에서 들어온다
-    @State private var slideEdge: Edge = .trailing
+    /// 달력 페이지에서 지금 보이는 달(1일). 손으로 넘기면 스크롤이, ‹ ›·오늘은 상태가 먼저 바뀐다
+    @State private var visibleMonth: Date?
 
     private var state: WishMonthViewModel.State { viewModel.state }
+
+    init(viewModel: WishMonthViewModel) {
+        self.viewModel = viewModel
+        _visibleMonth = State(initialValue: viewModel.state.month.start)
+    }
 
     var body: some View {
         ScrollView {
@@ -56,8 +62,7 @@ private struct WishMonthView: View {
             ToolbarItem(placement: .principal) { monthSwitcher }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    let now = Date()
-                    slide(forward: now > state.month.start) { viewModel.send(.tapToday) }
+                    viewModel.send(.tapToday)
                 } label: {
                     Text(Strings.WishCalendar.today)
                         .font(.appleBold(size: 15))
@@ -68,6 +73,10 @@ private struct WishMonthView: View {
         .trackScreen(viewModel.screenName)
         .onAppear { viewModel.send(.onAppear) }
         .onChange(of: router.wishesChangedToken) { _, _ in viewModel.send(.refresh) }
+        .onChange(of: scenePhase) { _, phase in
+            // 위젯은 다른 프로세스라 DB 관찰로 잡히지 않는다
+            if phase == .active { viewModel.send(.refresh) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             viewModel.send(.refresh)
         }
@@ -117,7 +126,7 @@ private struct WishMonthView: View {
 
     private func monthButton(systemName: String, label: String, offset: Int) -> some View {
         Button {
-            moveMonth(by: offset)
+            viewModel.send(.moveMonth(by: offset))
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: 14, weight: .semibold))
@@ -127,15 +136,6 @@ private struct WishMonthView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
-    }
-
-    private func moveMonth(by offset: Int) {
-        slide(forward: offset > 0) { viewModel.send(.moveMonth(by: offset)) }
-    }
-
-    private func slide(forward: Bool, _ change: () -> Void) {
-        slideEdge = forward ? .trailing : .leading
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25), change)
     }
 
     // MARK: 달력 카드
@@ -153,30 +153,44 @@ private struct WishMonthView: View {
                 }
             }
             .accessibilityHidden(true)
-            WishMonthGrid(month: state.month, selectedDay: state.selectedDay, calendar: viewModel.calendar) { day in
-                viewModel.send(.selectDay(day))
-            }
-            .id(state.month.start)
-            .transition(reduceMotion ? .opacity : .asymmetric(
-                insertion: .move(edge: slideEdge),
-                removal: .move(edge: slideEdge == .trailing ? .leading : .trailing)
-            ))
+            monthPager
         }
         .padding(.horizontal, 8)
         .padding(.top, 14)
         .padding(.bottom, 10)
         .background(Color.gray1)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .contentShape(Rectangle())
-        // 세로 스크롤을 막지 않게 같이 듣고, 옆으로 넘긴 것만 받는다 (R-2)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24).onEnded { value in
-                let width = value.translation.width
-                guard abs(width) > 50, abs(width) > abs(value.translation.height) * 1.5 else { return }
-                moveMonth(by: width < 0 ? 1 : -1)
-            }
-        )
         .padding(.horizontal, 16)
+    }
+
+    /// 옆으로 넘기는 달력 (R-2).
+    /// 드래그 제스처로 받으면 오른쪽으로 밀 때 iOS 26부터의 "화면 안쪽에서 뒤로 가기"가 먼저 받아 달력이 닫힌다
+    private var monthPager: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 0) {
+                ForEach(viewModel.pageStarts, id: \.self) { start in
+                    WishMonthGrid(month: viewModel.page(startingAt: start), selectedDay: state.selectedDay, calendar: viewModel.calendar) { day in
+                        viewModel.send(.selectDay(day))
+                    }
+                    .containerRelativeFrame(.horizontal)
+                    .accessibilityHidden(start != state.month.start)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollIndicators(.hidden)
+        .scrollPosition(id: $visibleMonth)
+        .frame(height: WishMonthGrid.height(rowCount: state.month.rowCount), alignment: .top)
+        .onChange(of: state.month.start) { _, start in
+            guard visibleMonth != start else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibleMonth = start }
+        }
+        .onScrollPhaseChange { _, phase in
+            // 넘기는 중에는 카드 높이가 흔들리지 않게 멈춘 뒤에 바꾼다
+            guard phase == .idle, let visibleMonth, visibleMonth != state.month.start else { return }
+            viewModel.send(.showMonth(visibleMonth))
+        }
     }
 
     // MARK: 날짜 없이 기한만 정한 싶 (R-4)
@@ -271,6 +285,15 @@ private struct WishMonthView: View {
                 .padSelectionBorder(isSelected: router.padSelection?.id == wish.id)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { viewModel.send(.tapWish(id: wish.id)) }
+                // 체크 원에 이름이 없어 한 줄로 묶어 읽고, 완료는 동작으로 준다 (R-10)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { viewModel.send(.tapWish(id: wish.id)) }
+                .accessibilityAction(
+                    named: Text(wish.isFinished ? Strings.Home.finishedAccessibility : Strings.Home.finishAccessibility)
+                ) {
+                    viewModel.send(.tapFinish(id: wish.id))
+                }
             }
         }
     }

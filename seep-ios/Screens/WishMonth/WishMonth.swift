@@ -32,6 +32,8 @@ struct WishMonth: Equatable {
     let leadingBlankCount: Int
     let days: [WishMonthDay]
 
+    var rowCount: Int { (leadingBlankCount + days.count + 6) / 7 }
+
     static func make(containing date: Date, wishesByDay: [Date: [Wish]], today: Date, calendar: Calendar) -> WishMonth {
         let start = monthStart(of: date, calendar: calendar)
         let startOfToday = calendar.startOfDay(for: today)

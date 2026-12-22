@@ -120,11 +120,11 @@ final class WishDayPickViewModel {
         guard state.canConfirm, let id = state.selectedId else { return }
         // 시트를 연 사이 동기화로 지워졌거나 이룬·보내준 싶은 바꾸지 않는다. 알림도 저장된 값으로 지운다
         guard let wish = dependency.wishRepository.fetchWish(id: id), !wish.isSuccess, !wish.isLetGo,
-              let nextDay = dependency.calendar.date(byAdding: .day, value: 1, to: day),
+              let dayEnd = dependency.calendar.dateInterval(of: .day, for: day)?.end,
               case .success(let saved) = dependency.wishRepository.updateDeadline(
                   wishId: id,
                   // 날짜 기한은 그날 23:59:59 로 저장한다 (작성 문서와 같음)
-                  endDate: nextDay.addingTimeInterval(-1),
+                  endDate: dayEnd.addingTimeInterval(-1),
                   kind: .date
               )
         else {

@@ -94,6 +94,7 @@ final class WishMonthWriteFeatureTests: HomeFeatureTestCase {
 
         // Then
         XCTAssertNil(router.writeDeadline)
+        XCTAssertFalse(router.writeKeepsCurrentScreen)
     }
 
     // MARK: Helpers

@@ -194,6 +194,7 @@ final class AppRouter {
         // 단축어로 연 작성에는 모아보기에서 미뤄 둔 사람·달력에서 미뤄 둔 날을 싣지 않는다
         writeCompanion = nil
         writeDeadline = nil
+        writeKeepsCurrentScreen = false
         if writeCategory != nil {
             writeCategory = category
             return deepLink

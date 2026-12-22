@@ -7,10 +7,18 @@ struct WishMonthGrid: View {
     let calendar: Calendar
     let onSelect: (Date) -> Void
 
+    private static let rowSpacing: CGFloat = 2
+
+    /// 달마다 줄 수(4~6)가 달라, 옆 달 높이에 맞춰지지 않게 보이는 달의 높이를 정한다
+    static func height(rowCount: Int) -> CGFloat {
+        CGFloat(rowCount) * WishMonthCell.height + CGFloat(max(rowCount - 1, 0)) * rowSpacing
+    }
+
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: Self.rowSpacing) {
             ForEach(0..<month.leadingBlankCount, id: \.self) { _ in
                 Color.clear
+                    .frame(height: WishMonthCell.height)
                     .accessibilityHidden(true)
             }
             ForEach(month.days) { day in
@@ -27,6 +35,8 @@ struct WishMonthGrid: View {
 }
 
 private struct WishMonthCell: View {
+    static let height: CGFloat = 60
+
     let day: WishMonthDay
     let isSelected: Bool
 
@@ -44,8 +54,8 @@ private struct WishMonthCell: View {
                 .opacity(day.isEmojiFinished ? 0.4 : 1)
                 .frame(height: 28)
         }
-        .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
         .overlay(alignment: .bottomTrailing) {
             if day.extraCount > 0 {
                 Text(verbatim: "+\(day.extraCount)")
