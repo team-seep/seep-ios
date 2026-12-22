@@ -203,6 +203,8 @@ struct WishPhotoThumbnail: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            // 잘려 안 보이는 부분까지 누르는 자리·VoiceOver 틀에 들어가지 않게 한다 (GH-95)
+            .contentShape([.interaction, .accessibility], RoundedRectangle(cornerRadius: cornerRadius))
             .task(id: source) {
                 // 가로세로 비가 큰 사진도 정사각을 채우도록 넉넉히 읽는다
                 let pixelSize = Int(size * displayScale * 2)
