@@ -62,7 +62,7 @@ private struct WishMonthView: View {
             ToolbarItem(placement: .principal) { monthSwitcher }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    viewModel.send(.tapToday)
+                    goToMonth(.tapToday)
                 } label: {
                     Text(Strings.WishCalendar.today)
                         .font(.appleBold(size: 15))
@@ -126,7 +126,7 @@ private struct WishMonthView: View {
 
     private func monthButton(systemName: String, label: String, offset: Int) -> some View {
         Button {
-            viewModel.send(.moveMonth(by: offset))
+            goToMonth(.moveMonth(by: offset))
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: 14, weight: .semibold))
@@ -136,6 +136,17 @@ private struct WishMonthView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
+    }
+
+    /// 손으로 넘긴 스크롤이 아직 멈추지 않았어도 버튼을 따른다. 달 값이 그대로면 onChange 가 오지 않아 직접 맞춘다
+    private func goToMonth(_ action: WishMonthViewModel.Action) {
+        viewModel.send(action)
+        scrollToSelectedMonth()
+    }
+
+    private func scrollToSelectedMonth() {
+        guard visibleMonth != state.month.start else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibleMonth = state.month.start }
     }
 
     // MARK: 달력 카드
@@ -182,10 +193,7 @@ private struct WishMonthView: View {
         .scrollIndicators(.hidden)
         .scrollPosition(id: $visibleMonth)
         .frame(height: WishMonthGrid.height(rowCount: state.month.rowCount), alignment: .top)
-        .onChange(of: state.month.start) { _, start in
-            guard visibleMonth != start else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibleMonth = start }
-        }
+        .onChange(of: state.month.start) { _, _ in scrollToSelectedMonth() }
         .onScrollPhaseChange { _, phase in
             // 넘기는 중에는 카드 높이가 흔들리지 않게 멈춘 뒤에 바꾼다
             guard phase == .idle, let visibleMonth, visibleMonth != state.month.start else { return }
@@ -285,17 +293,24 @@ private struct WishMonthView: View {
                 .padSelectionBorder(isSelected: router.padSelection?.id == wish.id)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .onTapGesture { viewModel.send(.tapWish(id: wish.id)) }
-                // 체크 원에 이름이 없어 한 줄로 묶어 읽고, 완료는 동작으로 준다 (R-10)
-                .accessibilityElement(children: .combine)
+                // 체크 원에 이름이 없어 한 줄로 읽고 완료는 동작으로 준다. 합치면(combine) 이름 없는 동작이 섞인다 (R-10)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: accessibilityLabel(of: wish)))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { viewModel.send(.tapWish(id: wish.id)) }
-                .accessibilityAction(
-                    named: Text(wish.isFinished ? Strings.Home.finishedAccessibility : Strings.Home.finishAccessibility)
-                ) {
-                    viewModel.send(.tapFinish(id: wish.id))
+                .accessibilityValue(Text(verbatim: wish.isFinished ? Strings.Home.finishedAccessibility : ""))
+                .accessibilityActions {
+                    if !wish.isFinished {
+                        Button(Strings.Home.finishAccessibility) { viewModel.send(.tapFinish(id: wish.id)) }
+                    }
                 }
             }
         }
+    }
+
+    private func accessibilityLabel(of wish: WishRowModel) -> String {
+        let dday = wish.dday.text(farFuture: Strings.homeInFarFurture, noDate: Strings.homeNoDeanline)
+        return [wish.title, dday, wish.tag].compactMap { $0 }.joined(separator: ", ")
     }
 
     // MARK: 시트
