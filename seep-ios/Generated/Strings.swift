@@ -2468,6 +2468,52 @@ internal enum Strings {
       internal static var title: String { Strings.tr("Localization", "widget_guide.lock.title", fallback: "잠금화면 위젯") }
     }
   }
+  internal enum WishCalendar {
+    /// ＋ 이 날 할 싶
+    internal static var add: String { Strings.tr("Localization", "wish_calendar.add", fallback: "＋ 이 날 할 싶") }
+    /// %1$@, 싶 %2$d개
+    internal static func dayAccessibilityFormat(_ p1: Any, _ p2: Int) -> String {
+      return Strings.tr("Localization", "wish_calendar.day_accessibility_format", String(describing: p1), p2, fallback: "%1$@, 싶 %2$d개")
+    }
+    /// 아직 비어 있어요
+    internal static var empty: String { Strings.tr("Localization", "wish_calendar.empty", fallback: "아직 비어 있어요") }
+    /// 다음 달
+    internal static var nextMonth: String { Strings.tr("Localization", "wish_calendar.next_month", fallback: "다음 달") }
+    /// 날짜 없이 기한만 정한 싶 %d개
+    internal static func periodFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "wish_calendar.period_format", p1, fallback: "날짜 없이 기한만 정한 싶 %d개")
+    }
+    /// 이전 달
+    internal static var previousMonth: String { Strings.tr("Localization", "wish_calendar.previous_month", fallback: "이전 달") }
+    /// 싶 달력
+    internal static var title: String { Strings.tr("Localization", "wish_calendar.title", fallback: "싶 달력") }
+    /// 오늘
+    internal static var today: String { Strings.tr("Localization", "wish_calendar.today", fallback: "오늘") }
+    internal enum Error {
+      /// 저장하지 못했어요. 다시 시도해 주세요.
+      internal static var saveFailed: String { Strings.tr("Localization", "wish_calendar.error.save_failed", fallback: "저장하지 못했어요. 다시 시도해 주세요.") }
+    }
+    internal enum Pick {
+      /// %@로 정하기
+      internal static func confirmFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_calendar.pick.confirm_format", String(describing: p1), fallback: "%@로 정하기")
+      }
+      /// 날짜를 안 정한 싶이에요. 고르면 이 날로 정해져요.
+      internal static var description: String { Strings.tr("Localization", "wish_calendar.pick.description", fallback: "날짜를 안 정한 싶이에요. 고르면 이 날로 정해져요.") }
+      /// %@, 뭐 할까요?
+      internal static func titleFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_calendar.pick.title_format", String(describing: p1), fallback: "%@, 뭐 할까요?")
+      }
+      /// ＋ 새로 적기
+      internal static var write: String { Strings.tr("Localization", "wish_calendar.pick.write", fallback: "＋ 새로 적기") }
+    }
+    internal enum Toast {
+      /// 🗓️ %@로 정했어요
+      internal static func scheduledFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_calendar.toast.scheduled_format", String(describing: p1), fallback: "🗓️ %@로 정했어요")
+      }
+    }
+  }
   internal enum WishDocument {
     /// 취소
     internal static var cancel: String { Strings.tr("Localization", "wish_document.cancel", fallback: "취소") }

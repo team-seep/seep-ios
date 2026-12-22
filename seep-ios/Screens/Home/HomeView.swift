@@ -129,6 +129,7 @@ struct HomeView: View {
                 onTapSelect: { viewModel.send(.tapSelect) },
                 onTapSort: { viewModel.send(.tapSortOrder) },
                 onTapPlaceMap: { viewModel.send(.tapPlaceMap) },
+                onTapCalendar: { viewModel.send(.tapWishCalendar) },
                 onTapSearch: { viewModel.send(.tapSearch) },
                 onToggleViewType: { viewModel.send(.toggleViewType) },
                 sortPopover: router.isRegularLayout ? sortPopover : nil

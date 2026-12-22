@@ -13,7 +13,8 @@ struct WriteScreenPresenter: ViewModifier {
                 WishFormScreen(
                     mode: .add(category),
                     previousWishId: router.writePreviousWishId,
-                    companions: router.writeCompanion.map { [$0] } ?? []
+                    companions: router.writeCompanion.map { [$0] } ?? [],
+                    deadline: router.writeDeadline
                 ) { savedWish in
                     let companion = router.writeCompanion
                     // 문서에서 그 사람을 빼고 저장했으면 모아보기에 안 나오므로 평소처럼 그 카테고리로 간다.
