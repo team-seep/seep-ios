@@ -84,6 +84,13 @@ jobs:
             -quiet 2>&1 | tee -a build/xcodebuild.log | grep -E "error:|Executed|Test Suite|BUILD" || true
           test -d build/tests.xcresult
 
+      # 켜 둔 채로는 결과를 읽는 xcresulttool 도 수십 분 멈춘다 (위와 같은 러너 문제)
+      - name: 시뮬레이터 끄기
+        if: always() && !cancelled()
+        timeout-minutes: 5
+        continue-on-error: true
+        run: xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
+
       - name: 결과 요약 (Job Summary)
         if: always() && !cancelled()   # 새 푸시로 취소된 실행은 요약·코멘트를 남기지 않는다
         run: |
