@@ -221,6 +221,7 @@
 		63BD00FB4A3023D877179132 /* LockScreenDday.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD659E527A34F0EDD07BD903 /* LockScreenDday.swift */; };
 		63C9E308A6C87A229F558308 /* AppleSDGothicNeoEB00.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A6D8C7D8C2D396C89B9DD3C2 /* AppleSDGothicNeoEB00.ttf */; };
 		63CF8DFB683F6BA32FFAD3DC /* WishLetGo.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3C826EDD912DD68F97206C /* WishLetGo.swift */; };
+		63DC113DE4B54F574E2C30A1 /* DayAgoNotificationFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE148E421DB0236B9D650181 /* DayAgoNotificationFix.swift */; };
 		6468E40B220162EC2B0D148E /* WishJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D791DD9ADB0DE2606530147 /* WishJournal.swift */; };
 		651B4A711D7F51A186A5DC4A /* SharedAppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0A612AACC082985A6FB753 /* SharedAppLock.swift */; };
 		65F41A4306F4701A90DE5E84 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 49EE461C41B94111C300529C /* Assets.xcassets */; };
@@ -447,6 +448,7 @@
 		CB6686CD556949848B533C76 /* SmallRemainEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D731A0378CA2467BF0B365 /* SmallRemainEntry.swift */; };
 		CB956F4FD703AF2132E80818 /* WidgetCheckRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D158944C664BF8E48976F97C /* WidgetCheckRepository.swift */; };
 		CBA17E4AFF152590E60E44CE /* DateExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6921E15A499A1408BD002C53 /* DateExtensions.swift */; };
+		CDDF8A22C4A833FCECE6C4EF /* DayAgoNotificationFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE148E421DB0236B9D650181 /* DayAgoNotificationFix.swift */; };
 		CE632909E513F22647D883AD /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8718E6B222A66556629E25CF /* Strings.swift */; };
 		CE66F7FBD424927F4E6FE189 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = E7FD66B73DAD9ACA8F70E996 /* GRDB */; };
 		D0152AFB15823715C2AF168D /* ShareWishRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DCA93C2510FE1D381427158 /* ShareWishRepository.swift */; };
@@ -870,6 +872,7 @@
 		F7A234C7528B33050C19B7F8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		FAEE1CF51F527DE9E4C5A342 /* OnThisDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnThisDay.swift; sourceTree = "<group>"; };
 		FB7E40757F0869218D4E49F6 /* Wish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wish.swift; sourceTree = "<group>"; };
+		FE148E421DB0236B9D650181 /* DayAgoNotificationFix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayAgoNotificationFix.swift; sourceTree = "<group>"; };
 		FE16BE92778C2CD06B13EFCF /* ChallengeMembershipRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeMembershipRepositoryTests.swift; sourceTree = "<group>"; };
 		FFF81CC7965F9ECDD1A33EC1 /* seep-ios.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "seep-ios.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -1458,6 +1461,7 @@
 				F74EFEC4E1202225C55BDFB2 /* AuthenticationManager.swift */,
 				EC435558EEAE1A9076A4C93D /* CalendarManager.swift */,
 				1EFF4412FAC798CE506FF4DE /* DatabaseMigrationFollowUp.swift */,
+				FE148E421DB0236B9D650181 /* DayAgoNotificationFix.swift */,
 				7657F2B495457B7469B35C32 /* LegacyImportRecovery.swift */,
 				C045AE245B9C32B1D948D876 /* NetworkMonitor.swift */,
 				08C19CC851A234D697272B48 /* NotificationLanguageRefresh.swift */,
@@ -2062,6 +2066,7 @@
 				2B852D950A6E6F1CCE963E84 /* DatabaseMigrationFollowUp.swift in Sources */,
 				42CDCE7E54B94A20E4A8BE31 /* DateExtensions.swift in Sources */,
 				2B60993A20CF7B948357233D /* DateUtils.swift in Sources */,
+				63DC113DE4B54F574E2C30A1 /* DayAgoNotificationFix.swift in Sources */,
 				BA54A01D9BEB4189DC94A9CD /* DeadlineKind.swift in Sources */,
 				D8339082EE4B698291366202 /* DisplayDate.swift in Sources */,
 				5D813CBED4996AAAE278A8BA /* FoundationModelsPhotoWishRecognizer.swift in Sources */,
@@ -2243,6 +2248,7 @@
 				F4B2509688F280546907570F /* DatabaseMigrationFollowUp.swift in Sources */,
 				E7F147CDD5B2A7DFE5093576 /* DateExtensions.swift in Sources */,
 				0A3EF469E069AD7092744094 /* DateUtils.swift in Sources */,
+				CDDF8A22C4A833FCECE6C4EF /* DayAgoNotificationFix.swift in Sources */,
 				6D2EA20530D7A67D51B65F01 /* DeadlineKind.swift in Sources */,
 				EB2CD223509693B1F9BD4A8C /* DisplayDate.swift in Sources */,
 				8C7F665C8FB32BBEE2C38320 /* FoundationModelsPhotoWishRecognizer.swift in Sources */,

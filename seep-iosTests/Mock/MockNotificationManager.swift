@@ -19,6 +19,13 @@ final class MockNotificationManager: NotificationManagerProtocol {
         savingPlanUpdatedWishes.append(wish)
     }
 
+    /// D-day 알림만 다시 맞춘 위시 (GH-211)
+    private(set) var deadlineUpdatedWishes: [Wish] = []
+
+    func updateDeadlineNotifications(wish: Wish) {
+        deadlineUpdatedWishes.append(wish)
+    }
+
     var authorizationStatusResult: NotificationAuthorization = .authorized
     private(set) var authorizationStatusCallCount = 0
 
