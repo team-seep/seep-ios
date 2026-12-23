@@ -51,22 +51,45 @@ jobs:
                       print(d["udid"]); sys.exit()
           ')"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          xcrun simctl boot "$UDID" || true
 
       # 서명은 ad-hoc(-). CODE_SIGNING_ALLOWED=NO 로 끄면 App Group 엔타이틀먼트가 빠져 테스트 호스트가 실행 직후 크래시한다
+      # 시뮬레이터를 켜기 전에 빌드한다. 20261216 xcode-27 이미지는 시뮬레이터가 켜져 있으면 러너가 계속 과부하라
+      # 컴파일이 10배쯤 느려져 45분을 넘긴다 (actions/runner-images#15553)
+      - name: 빌드 (build-for-testing)
+        run: |
+          mkdir -p build
+          set +e
+          xcodebuild build-for-testing \
+            -project seep-ios.xcodeproj \
+            -scheme seep-ios \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            -quiet 2>&1 | tee build/xcodebuild.log | grep -E "error:|BUILD"
+          exit "${PIPESTATUS[0]}"
+
+      - name: 시뮬레이터 켜기
+        run: xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+
       - name: xcodebuild test
         run: |
           set -o pipefail
-          mkdir -p build
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project seep-ios.xcodeproj \
             -scheme seep-ios \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -resultBundlePath build/tests.xcresult \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            -quiet 2>&1 | tee build/xcodebuild.log | grep -E "error:|Executed|Test Suite|BUILD" || true
+            -quiet 2>&1 | tee -a build/xcodebuild.log | grep -E "error:|Executed|Test Suite|BUILD" || true
           test -d build/tests.xcresult
+
+      # 켜 둔 채로는 결과를 읽는 xcresulttool 도 수십 분 멈춘다 (위와 같은 러너 문제)
+      - name: 시뮬레이터 끄기
+        if: always() && !cancelled()
+        timeout-minutes: 5
+        continue-on-error: true
+        run: xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
 
       - name: 결과 요약 (Job Summary)
         if: always() && !cancelled()   # 새 푸시로 취소된 실행은 요약·코멘트를 남기지 않는다
