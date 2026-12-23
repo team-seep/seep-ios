@@ -17,6 +17,12 @@ protocol NotificationManagerProtocol {
     /// D-day 알림만 위시의 기한에 맞춰 다시 예약한다. 같은 id 로 덮어쓰고, 울릴 날이 이미 지난 알림은 지운다 (GH-211)
     func updateDeadlineNotifications(wish: Wish)
 
+    /// 대기 중인 D-day 알림 id. 예전 버전이 남겨 지금 위시에 없는 것도 나온다 (GH-211)
+    func pendingDeadlineNotificationIds() async -> [String]
+
+    /// 주인 없는 D-day 알림을 id 로 지운다 (GH-211)
+    func removeDeadlineNotifications(ids: [String])
+
     /// 시스템 알림 권한. 설정 탭 "D-day 알림" 줄에 보여준다 (GH-64 R-25)
     func authorizationStatus() async -> NotificationAuthorization
 }
@@ -51,6 +57,7 @@ extension NotificationAuthorization {
 protocol LocalNotificationScheduling {
     func add(request: UNNotificationRequest)
     func removePendingRequests(identifiers: [String])
+    func pendingIdentifiers() async -> [String]
 }
 
 struct SystemNotificationScheduler: LocalNotificationScheduling {
@@ -65,6 +72,10 @@ struct SystemNotificationScheduler: LocalNotificationScheduling {
 
     func removePendingRequests(identifiers: [String]) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    func pendingIdentifiers() async -> [String] {
+        await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
     }
 }
 
@@ -131,6 +142,15 @@ final class NotificationManager: NotificationManagerProtocol {
         for request in SavingPlanNotification.requests(wish: wish) {
             scheduler.add(request: request)
         }
+    }
+
+    func pendingDeadlineNotificationIds() async -> [String] {
+        // D-day 알림만 UUID 를 그대로 id 로 쓴다. 적금·근처·기념일 알림은 접두사가 있다
+        await scheduler.pendingIdentifiers().filter { UUID(uuidString: $0) != nil }
+    }
+
+    func removeDeadlineNotifications(ids: [String]) {
+        scheduler.removePendingRequests(identifiers: ids)
     }
 
     func authorizationStatus() async -> NotificationAuthorization {

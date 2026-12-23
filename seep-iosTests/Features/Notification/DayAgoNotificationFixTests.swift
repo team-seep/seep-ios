@@ -50,11 +50,17 @@ final class DayAgoNotificationFixTests: XCTestCase {
             title: "제주도",
             endDate: deadline,
             notifications: types.map {
-                SeepNotification(id: "\(id)-\($0.rawValue)", type: $0, time: date(2026, 1, 1, 11, 0))
+                SeepNotification(id: Self.notificationId(id, $0), type: $0, time: date(2026, 1, 1, 11, 0))
             },
             isSuccess: isSuccess,
             letGo: letGo
         )
+    }
+
+    /// 앱처럼 UUID 인 알림 id. 위시·종류마다 늘 같다
+    private static func notificationId(_ wishId: String, _ type: SeepNotification.NotificationType) -> String {
+        let hex = "\(wishId)-\(type.rawValue)".utf8.reduce(UInt64(5381)) { ($0 &* 33) ^ UInt64($1) }
+        return String(format: "00000000-0000-4000-8000-%012llX", hex & 0xFFFF_FFFF_FFFF)
     }
 
     private func trigger(_ id: String) -> UNCalendarNotificationTrigger? {
@@ -82,11 +88,13 @@ final class DayAgoNotificationFixTests: XCTestCase {
         ))
     }
 
-    private func runFix() -> Int {
-        DayAgoNotificationFix(dependency: .init(
-            wishRepository: repository,
+    @MainActor
+    private func runFix(repository: WishRepository? = nil, hasImportError: Bool = false) async -> Int {
+        await DayAgoNotificationFix(dependency: .init(
+            wishRepository: repository ?? self.repository,
             notificationManager: manager,
-            preference: preference
+            preference: preference,
+            hasImportError: { hasImportError }
         )).run()
     }
 
@@ -105,7 +113,7 @@ final class DayAgoNotificationFixTests: XCTestCase {
             manager.reserveNotifications(wish: makeWish(deadline: deadline, types: [.dayAgo]))
 
             // Then
-            try assertFires("wish-dayAgo", at: expected)
+            try assertFires(Self.notificationId("wish", .dayAgo), at: expected)
         }
     }
 
@@ -123,7 +131,7 @@ final class DayAgoNotificationFixTests: XCTestCase {
             manager.reserveNotifications(wish: makeWish(deadline: deadline, types: [.twoDayAgo]))
 
             // Then
-            try assertFires("wish-twoDayAgo", at: expected)
+            try assertFires(Self.notificationId("wish", .twoDayAgo), at: expected)
         }
     }
 
@@ -137,9 +145,9 @@ final class DayAgoNotificationFixTests: XCTestCase {
         manager.reserveNotifications(wish: wish)
 
         // Then
-        try assertFires("wish-targetDay", at: date(2027, 1, 3, 11, 0))
-        try assertFires("wish-weekAgo", at: date(2026, 12, 27, 11, 0))
-        let everyDay = try XCTUnwrap(trigger("wish-everyDay"))
+        try assertFires(Self.notificationId("wish", .targetDay), at: date(2027, 1, 3, 11, 0))
+        try assertFires(Self.notificationId("wish", .weekAgo), at: date(2026, 12, 27, 11, 0))
+        let everyDay = try XCTUnwrap(trigger(Self.notificationId("wish", .everyDay)))
         XCTAssertTrue(everyDay.repeats)
         XCTAssertEqual(everyDay.dateComponents.hour, 11)
         XCTAssertEqual(everyDay.dateComponents.minute, 0)
@@ -154,39 +162,40 @@ final class DayAgoNotificationFixTests: XCTestCase {
         manager.reserveNotifications(wish: wish)
 
         // Then
-        XCTAssertEqual(Array(scheduler.pending.keys), ["wish-everyDay"])
+        XCTAssertEqual(Array(scheduler.pending.keys), [Self.notificationId("wish", .everyDay)])
     }
 
     // MARK: GH-211 TC4
 
-    func test_GH211_TC4_업데이트뒤첫실행에_잘못걸린예약이맞는날짜로바뀐다() throws {
+    func test_GH211_TC4_업데이트뒤첫실행에_잘못걸린예약이맞는날짜로바뀐다() async throws {
         // Given: v2.13.0은 기한 하루 뒤·이틀 뒤로 걸어 뒀다
         _ = repository.addWish(makeWish(deadline: date(2027, 1, 20, 0, 0), types: [.dayAgo, .twoDayAgo, .targetDay]))
-        seedPending("wish-dayAgo", at: date(2027, 1, 21, 11, 0))
-        seedPending("wish-twoDayAgo", at: date(2027, 1, 22, 11, 0))
-        seedPending("wish-targetDay", at: date(2027, 1, 20, 11, 0))
+        seedPending(Self.notificationId("wish", .dayAgo), at: date(2027, 1, 21, 11, 0))
+        seedPending(Self.notificationId("wish", .twoDayAgo), at: date(2027, 1, 22, 11, 0))
+        seedPending(Self.notificationId("wish", .targetDay), at: date(2027, 1, 20, 11, 0))
 
         // When
-        let count = runFix()
+        let count = await runFix()
 
         // Then
         XCTAssertEqual(count, 1)
         XCTAssertEqual(scheduler.pending.count, 3)
-        try assertFires("wish-dayAgo", at: date(2027, 1, 19, 11, 0))
-        try assertFires("wish-twoDayAgo", at: date(2027, 1, 18, 11, 0))
-        try assertFires("wish-targetDay", at: date(2027, 1, 20, 11, 0))
+        try assertFires(Self.notificationId("wish", .dayAgo), at: date(2027, 1, 19, 11, 0))
+        try assertFires(Self.notificationId("wish", .twoDayAgo), at: date(2027, 1, 18, 11, 0))
+        try assertFires(Self.notificationId("wish", .targetDay), at: date(2027, 1, 20, 11, 0))
     }
 
-    func test_GH211_TC4_이룬싶과보내준싶은_다시예약하지않는다() {
+    func test_GH211_TC4_이룬싶과보내준싶은_다시예약하지않는다() async {
         // Given
         let deadline = date(2027, 1, 20, 0, 0)
         _ = repository.addWish(makeWish(id: "finished", deadline: deadline, types: [.dayAgo], isSuccess: true))
         _ = repository.addWish(makeWish(
             id: "letGo", deadline: deadline, types: [.dayAgo], letGo: WishLetGo(at: now, storedReason: "", note: "")
         ))
+        seedPending(Self.notificationId("finished", .dayAgo), at: date(2027, 1, 21, 11, 0))
 
         // When
-        let count = runFix()
+        let count = await runFix()
 
         // Then
         XCTAssertEqual(count, 0)
@@ -195,14 +204,15 @@ final class DayAgoNotificationFixTests: XCTestCase {
 
     // MARK: GH-211 TC5
 
-    func test_GH211_TC5_다시예약은_한번만돈다() {
+    func test_GH211_TC5_다시예약은_한번만돈다() async {
         // Given
         _ = repository.addWish(makeWish(deadline: date(2027, 1, 20, 0, 0), types: [.dayAgo]))
-        XCTAssertEqual(runFix(), 1)
-        scheduler.removePendingRequests(identifiers: ["wish-dayAgo"])
+        let first = await runFix()
+        XCTAssertEqual(first, 1)
+        scheduler.removePendingRequests(identifiers: [Self.notificationId("wish", .dayAgo)])
 
         // When
-        let second = runFix()
+        let second = await runFix()
 
         // Then
         XCTAssertEqual(second, 0)
@@ -211,16 +221,48 @@ final class DayAgoNotificationFixTests: XCTestCase {
 
     // MARK: GH-211 TC6
 
-    func test_GH211_TC6_새날짜가이미지났으면_넣지않고예전예약도지운다() {
+    func test_GH211_TC6_새날짜가이미지났으면_넣지않고예전예약도지운다() async {
         // Given: 기한이 오늘이라 맞는 날짜(어제·그저께)는 지났고, 예전 예약은 내일·모레로 남아 있다
         _ = repository.addWish(makeWish(deadline: date(2026, 12, 23, 0, 0), types: [.dayAgo, .twoDayAgo]))
-        seedPending("wish-dayAgo", at: date(2026, 12, 24, 11, 0))
-        seedPending("wish-twoDayAgo", at: date(2026, 12, 25, 11, 0))
+        seedPending(Self.notificationId("wish", .dayAgo), at: date(2026, 12, 24, 11, 0))
+        seedPending(Self.notificationId("wish", .twoDayAgo), at: date(2026, 12, 25, 11, 0))
 
         // When
-        _ = runFix()
+        _ = await runFix()
 
         // Then
         XCTAssertTrue(scheduler.pending.isEmpty)
+    }
+
+    func test_GH211_TC6_주인없는예전예약은지우고_다른알림은남긴다() async {
+        // Given: 예전 버전이 싶을 수정·삭제하면서 남긴 예약(UUID)과 적금·근처·기념일 알림
+        let orphan = UUID().uuidString
+        let others = ["savingPlan-wish", "nearby-\(UUID().uuidString)", "onThisDay-0"]
+        ([orphan] + others).forEach { seedPending($0, at: date(2027, 1, 21, 11, 0)) }
+
+        // When
+        _ = await runFix()
+
+        // Then
+        XCTAssertEqual(Set(scheduler.pending.keys), Set(others))
+    }
+
+    func test_GH211_TC5_위시를못읽거나이전에실패했으면_예약을두고다음실행에서다시한다() async {
+        // Given
+        _ = repository.addWish(makeWish(deadline: date(2027, 1, 20, 0, 0), types: [.dayAgo]))
+        seedPending(Self.notificationId("wish", .dayAgo), at: date(2027, 1, 21, 11, 0))
+        let broken = MockWishRepository()
+        broken.fetchUnfinishedWishesResult = nil
+
+        // When
+        let unreadable = await runFix(repository: broken)
+        let importFailed = await runFix(hasImportError: true)
+
+        // Then
+        XCTAssertEqual([unreadable, importFailed], [0, 0])
+        XCTAssertEqual(scheduler.pending.count, 1)
+        XCTAssertFalse(preference.isDayAgoNotificationFixed)
+        let retried = await runFix()
+        XCTAssertEqual(retried, 1)
     }
 }

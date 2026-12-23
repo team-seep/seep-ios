@@ -26,6 +26,18 @@ final class MockNotificationManager: NotificationManagerProtocol {
         deadlineUpdatedWishes.append(wish)
     }
 
+    var pendingDeadlineNotificationIdsResult: [String] = []
+
+    func pendingDeadlineNotificationIds() async -> [String] {
+        pendingDeadlineNotificationIdsResult
+    }
+
+    private(set) var removedDeadlineNotificationIds: [String] = []
+
+    func removeDeadlineNotifications(ids: [String]) {
+        removedDeadlineNotificationIds.append(contentsOf: ids)
+    }
+
     var authorizationStatusResult: NotificationAuthorization = .authorized
     private(set) var authorizationStatusCallCount = 0
 
