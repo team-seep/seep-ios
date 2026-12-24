@@ -8,50 +8,30 @@ final class AppLockPolicyTests: XCTestCase {
 
     // MARK: GH-46 TC5
 
-    func test_GH46_TC5_잠금켜짐_백그라운드30초후복귀하면_잠그지않는다() {
+    func test_GH46_TC5_잠금켜짐_백그라운드60초안에복귀하면_잠그지않는다() {
         // Given
-        let now = backgroundAt.addingTimeInterval(30)
+        for elapsed in [30, 59.9] {
+            // When
+            let now = backgroundAt.addingTimeInterval(elapsed)
+            let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
 
-        // When
-        let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
-
-        // Then
-        XCTAssertFalse(shouldLock)
-    }
-
-    func test_GH46_TC5_잠금켜짐_백그라운드59초후복귀하면_잠그지않는다() {
-        // Given
-        let now = backgroundAt.addingTimeInterval(59.9)
-
-        // When
-        let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
-
-        // Then
-        XCTAssertFalse(shouldLock)
+            // Then
+            XCTAssertFalse(shouldLock, "\(elapsed)초")
+        }
     }
 
     // MARK: GH-46 TC6
 
-    func test_GH46_TC6_잠금켜짐_백그라운드61초후복귀하면_잠근다() {
-        // Given
-        let now = backgroundAt.addingTimeInterval(61)
+    func test_GH46_TC6_잠금켜짐_백그라운드60초이상이거나_경과가음수면_잠근다() {
+        // Given: 정확히 60초, 61초, 기기 시간을 1시간 되돌린 경우
+        for elapsed in [60.0, 61, -3600] {
+            // When
+            let now = backgroundAt.addingTimeInterval(elapsed)
+            let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
 
-        // When
-        let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
-
-        // Then
-        XCTAssertTrue(shouldLock)
-    }
-
-    func test_GH46_TC6_잠금켜짐_백그라운드정확히60초면_잠근다() {
-        // Given
-        let now = backgroundAt.addingTimeInterval(60)
-
-        // When
-        let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
-
-        // Then
-        XCTAssertTrue(shouldLock)
+            // Then
+            XCTAssertTrue(shouldLock, "\(elapsed)초")
+        }
     }
 
     func test_GH46_TC6_잠금켜짐_백그라운드기록이없으면_잠근다() {
@@ -60,17 +40,6 @@ final class AppLockPolicyTests: XCTestCase {
 
         // When
         let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: nil, now: now, isEnabled: true)
-
-        // Then
-        XCTAssertTrue(shouldLock)
-    }
-
-    func test_GH46_TC6_잠금켜짐_기기시간을되돌려경과가음수면_잠근다() {
-        // Given
-        let now = backgroundAt.addingTimeInterval(-3600)
-
-        // When
-        let shouldLock = AppLockPolicy.shouldLock(lastBackgroundAt: backgroundAt, now: now, isEnabled: true)
 
         // Then
         XCTAssertTrue(shouldLock)

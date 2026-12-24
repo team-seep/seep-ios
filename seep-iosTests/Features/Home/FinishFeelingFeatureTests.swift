@@ -18,7 +18,7 @@ final class FinishFeelingFeatureTests: ViewModelTestCase {
     }
 
     private func makeViewModel(_ wish: Wish? = nil) -> FinishNoteViewModel {
-        FinishNoteViewModel(config: .init(wish: wish ?? self.wish), dependency: .init(wishRepository: repository, logManager: logManager))
+        FinishNoteViewModel(config: .init(wish: wish ?? self.wish), dependency: .init(wishRepository: repository, photoStorage: MockWishPhotoStorage(), logManager: logManager))
     }
 
     private func clicks(objectId: LogObjectId) -> [any LogEventType] {

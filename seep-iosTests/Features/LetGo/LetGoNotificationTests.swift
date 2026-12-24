@@ -11,7 +11,11 @@ final class LetGoNotificationTests: XCTestCase {
     override func setUp() {
         super.setUp()
         scheduler = MockLocalNotificationScheduling()
-        manager = NotificationManager(scheduler: scheduler)
+        manager = NotificationManager(
+            scheduler: scheduler,
+            nearbyAlertScheduler: MockNearbyAlertScheduler(),
+            onThisDay: MockOnThisDayNotificationRefreshing()
+        )
     }
 
     override func tearDown() {
