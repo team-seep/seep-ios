@@ -267,10 +267,12 @@ final class WishPhotoAlbumDetailTests: ViewModelTestCase {
                 wishRepository: repository,
                 notificationManager: MockNotificationManager(),
                 logManager: logManager,
+                preference: Preference(name: "test-gh206-\(UUID().uuidString)"),
                 photoStorage: storage,
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
-                calendarManager: MockCalendarManager()
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler()
             )
         )
         detail.send(.onAppear)
