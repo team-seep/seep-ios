@@ -5,17 +5,15 @@ import SwiftUI
 struct SeepApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    private let environment = AppEnvironment.shared
-
     var body: some Scene {
         WindowGroup {
             if TestHost.isRunning {
                 Color.clear
             } else {
                 RootView()
-                    .environment(environment.router)
-                    .environment(environment.toastCenter)
-                    .environment(environment.appLock)
+                    .environment(AppEnvironment.shared.router)
+                    .environment(AppEnvironment.shared.toastCenter)
+                    .environment(AppEnvironment.shared.appLock)
             }
         }
     }

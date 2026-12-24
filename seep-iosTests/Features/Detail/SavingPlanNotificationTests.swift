@@ -11,7 +11,11 @@ final class SavingPlanNotificationTests: ViewModelTestCase {
     override func setUp() {
         super.setUp()
         scheduler = MockLocalNotificationScheduling()
-        manager = NotificationManager(scheduler: scheduler, onThisDay: MockOnThisDayNotificationRefreshing())
+        manager = NotificationManager(
+            scheduler: scheduler,
+            nearbyAlertScheduler: MockNearbyAlertScheduler(),
+            onThisDay: MockOnThisDayNotificationRefreshing()
+        )
     }
 
     override func tearDown() {
