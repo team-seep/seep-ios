@@ -90,6 +90,18 @@ jobs:
             2>&1 | tee -a build/xcodebuild.log | grep -aE --line-buffered "error:|Executed|Test Case|Test Suite|BUILD" || true
           test -d build/tests.xcresult
 
+      - name: "[임시] 병렬 실행 비교"
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          sysctl -n hw.ncpu hw.memsize; date
+          xcodebuild test-without-building -project seep-ios.xcodeproj -scheme seep-ios \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/SourcePackages -resultBundlePath build/parallel.xcresult \
+            -parallel-testing-enabled YES -parallel-testing-worker-count 2 -collect-test-diagnostics never \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= 2>&1 | grep -aE --line-buffered "error:|failed|TEST|Cloning|Clone 1.*started" | head -400 || true
+          date; xcrun simctl list devices | grep -i clone || true
+
       # 켜 둔 채로는 결과를 읽는 xcresulttool 도 수십 분 멈춘다 (위와 같은 러너 문제)
       - name: 시뮬레이터 끄기
         if: always() && !cancelled()
