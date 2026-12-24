@@ -117,28 +117,21 @@ final class LockScreenDdayTests: XCTestCase {
 
     // MARK: GH-47 TC6
 
-    func test_GH47_TC6_오늘마감이면_D0과오늘까지() {
-        // Given
-        let endDate = day(0, hour: 23)
+    func test_GH47_TC6_오늘마감이면_D0과오늘까지_3일뒤면_D3과월일요일까지() {
+        // Given: 3일 뒤는 2026-10-22(목)
+        let cases = [
+            (endDate: day(0, hour: 23), dday: "D-0", dueText: "오늘까지"),
+            (endDate: day(3), dday: "D-3", dueText: "10월 22일 (목)까지")
+        ]
 
-        // When
-        let text = DdayText.make(endDate: endDate, now: now, calendar: calendar)
+        for expected in cases {
+            // When
+            let text = DdayText.make(endDate: expected.endDate, now: now, calendar: calendar)
 
-        // Then
-        XCTAssertEqual(text.dday, "D-0")
-        XCTAssertEqual(text.dueText, "오늘까지")
-    }
-
-    func test_GH47_TC6_3일뒤마감이면_D3과월일요일까지() {
-        // Given 2026-10-22(목)
-        let endDate = day(3)
-
-        // When
-        let text = DdayText.make(endDate: endDate, now: now, calendar: calendar)
-
-        // Then
-        XCTAssertEqual(text.dday, "D-3")
-        XCTAssertEqual(text.dueText, "10월 22일 (목)까지")
+            // Then
+            XCTAssertEqual(text.dday, expected.dday)
+            XCTAssertEqual(text.dueText, expected.dueText)
+        }
     }
 
     // MARK: GH-47 TC7

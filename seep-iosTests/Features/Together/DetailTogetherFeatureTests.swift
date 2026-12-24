@@ -53,6 +53,7 @@ final class DetailTogetherFeatureTests: ViewModelTestCase {
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
                 togetherManager: manager
             )
         )

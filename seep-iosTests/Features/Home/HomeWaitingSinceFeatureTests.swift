@@ -63,22 +63,17 @@ final class HomeWaitingSinceFeatureTests: HomeFeatureTestCase {
 
     // MARK: GH-133 TC1~TC4
 
-    func test_GH133_TC1_오늘담은날짜없는싶이면_오늘담음() {
+    func test_GH133_TC1_오늘담았거나_담은시각이미래면_오늘담음() {
+        // Given / When / Then
         XCTAssertEqual(badgeText(noDateWish(createdAt: date(2026, 12, 12, hour: 0))), "오늘 담음")
         XCTAssertEqual(badgeText(noDateWish(createdAt: date(2026, 12, 12, hour: 14))), "오늘 담음")
-    }
-
-    func test_GH133_TC1_담은시각이미래여도_오늘담음() {
         XCTAssertEqual(badgeText(noDateWish(createdAt: date(2026, 12, 13))), "오늘 담음")
     }
 
-    func test_GH133_TC2_12일전에담았으면_담은지12일() {
+    func test_GH133_TC2_12일전이면_담은지12일_어제밤이면_담은지1일() {
+        // Given / When / Then
         XCTAssertEqual(badgeText(noDateWish(createdAt: daysAgo(12))), "담은 지 12일")
-    }
-
-    func test_GH133_TC2_어제밤에담았으면_담은지1일() {
-        // 경과는 시각이 아니라 날짜로 센다
-        XCTAssertEqual(badgeText(noDateWish(createdAt: date(2026, 12, 11, hour: 23))), "담은 지 1일")
+        XCTAssertEqual(badgeText(noDateWish(createdAt: date(2026, 12, 11, hour: 23))), "담은 지 1일") // 경과는 시각이 아니라 날짜로 센다
     }
 
     func test_GH133_TC3_29일전은_담은지29일_30일전은_담은지1개월() {
@@ -92,13 +87,11 @@ final class HomeWaitingSinceFeatureTests: HomeFeatureTestCase {
         XCTAssertEqual(elapsed, .months(1))
     }
 
-    func test_GH133_TC4_364일전은_담은지11개월_2년3개월전은_담은지2년() {
+    func test_GH133_TC4_364일전은_11개월_딱1년전은_1년_2년3개월전은_2년() {
+        // Given / When / Then
         XCTAssertEqual(badgeText(noDateWish(createdAt: daysAgo(364))), "담은 지 11개월")
-        XCTAssertEqual(badgeText(noDateWish(createdAt: date(2024, 9, 12))), "담은 지 2년")
-    }
-
-    func test_GH133_TC4_딱1년전이면_담은지1년() {
         XCTAssertEqual(badgeText(noDateWish(createdAt: date(2025, 12, 12))), "담은 지 1년")
+        XCTAssertEqual(badgeText(noDateWish(createdAt: date(2024, 9, 12))), "담은 지 2년")
     }
 
     // MARK: GH-133 TC5

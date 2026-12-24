@@ -357,6 +357,7 @@ final class SyncEngineTests: XCTestCase {
     private func makeNearbyDeviceB(center: MockNearbyAlertCenter) throws -> SyncTestDevice {
         try SyncTestDevice(server: server, photoServer: photoServer, clock: start.addingTimeInterval(5)) { repository in
             NotificationManager(
+                scheduler: MockLocalNotificationScheduling(),
                 nearbyAlertScheduler: NearbyAlertScheduler(center: center, wishRepository: repository),
                 onThisDay: MockOnThisDayNotificationRefreshing()
             )

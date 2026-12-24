@@ -18,7 +18,7 @@ final class FinishNoteFeatureTests: ViewModelTestCase {
     }
 
     private func makeViewModel() -> FinishNoteViewModel {
-        FinishNoteViewModel(config: .init(wish: wish), dependency: .init(wishRepository: repository, logManager: logManager))
+        FinishNoteViewModel(config: .init(wish: wish), dependency: .init(wishRepository: repository, photoStorage: MockWishPhotoStorage(), logManager: logManager))
     }
 
     private func objectIds(of events: [any LogEventType]) -> [String] {

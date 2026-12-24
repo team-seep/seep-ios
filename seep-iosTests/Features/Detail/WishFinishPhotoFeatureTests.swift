@@ -306,7 +306,9 @@ final class WishFinishPhotoCancelFeatureTests: ViewModelTestCase {
                 photoStorage: storage,
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
-                calendarManager: MockCalendarManager()
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
             )
         )
     }

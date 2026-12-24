@@ -11,7 +11,11 @@ final class SavingPlanNotificationTests: ViewModelTestCase {
     override func setUp() {
         super.setUp()
         scheduler = MockLocalNotificationScheduling()
-        manager = NotificationManager(scheduler: scheduler, onThisDay: MockOnThisDayNotificationRefreshing())
+        manager = NotificationManager(
+            scheduler: scheduler,
+            nearbyAlertScheduler: MockNearbyAlertScheduler(),
+            onThisDay: MockOnThisDayNotificationRefreshing()
+        )
     }
 
     override func tearDown() {
@@ -163,7 +167,17 @@ final class SavingPlanNotificationTests: ViewModelTestCase {
         let notifications = MockNotificationManager()
         let detail = WishDetailViewModel(
             config: .init(wishId: "wish-1", mode: .fromFinish),
-            dependency: .init(wishRepository: repository, notificationManager: notifications, logManager: logManager)
+            dependency: .init(
+                wishRepository: repository,
+                notificationManager: notifications,
+                logManager: logManager,
+                photoStorage: MockWishPhotoStorage(),
+                linkMetadataProvider: MockLinkMetadataProvider(),
+                linkPreviewCache: MockLinkPreviewCache(),
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
+            )
         )
 
         // When

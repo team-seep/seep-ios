@@ -86,7 +86,9 @@ final class DetailNearbyFeatureTests: ViewModelTestCase {
                 photoStorage: mockStorage,
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
-                calendarManager: MockCalendarManager()
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
             )
         )
     }

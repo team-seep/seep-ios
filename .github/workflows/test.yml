@@ -71,7 +71,12 @@ jobs:
       - name: 시뮬레이터 켜기
         run: xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
 
+      # 테스트 시작·끝 줄을 로그에 남긴다(-quiet 없음) — 멈추면 마지막 "started" 줄이 멈춘 테스트다.
+      # 보통 몇 분이면 끝난다. 25분을 넘기면 멈춘 것으로 보고 끊는다.
+      # 병렬(-parallel-testing-enabled)은 쓰지 않는다: 테스트 본체는 1분이 안 되는데, 시뮬레이터 복제본마다 앱을 띄우는 데 42~75초가 든다
+      # -collect-test-diagnostics never: 실패가 있으면 xcodebuild 가 simctl diagnose 로 최대 10분을 더 쓴다. xcresult·로그로 충분하다
       - name: xcodebuild test
+        timeout-minutes: 25
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -80,8 +85,9 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -resultBundlePath build/tests.xcresult \
+            -collect-test-diagnostics never \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            -quiet 2>&1 | tee -a build/xcodebuild.log | grep -E "error:|Executed|Test Suite|BUILD" || true
+            2>&1 | tee -a build/xcodebuild.log | grep -aE --line-buffered "error:|Executed|Test Case|Test Suite|BUILD" || true
           test -d build/tests.xcresult
 
       # 켜 둔 채로는 결과를 읽는 xcresulttool 도 수십 분 멈춘다 (위와 같은 러너 문제)
@@ -95,10 +101,12 @@ jobs:
         if: always() && !cancelled()   # 새 푸시로 취소된 실행은 요약·코멘트를 남기지 않는다
         run: |
           mkdir -p build
+          # 시간 초과로 끊기면 xcresult 가 깨져 있다. 읽지 못하면 없는 것으로 보고 "실행하지 못함"으로 알린다
+          xcrun xcresulttool get test-results summary --path build/tests.xcresult > /dev/null 2>&1 || rm -rf build/tests.xcresult
           if [ -d build/tests.xcresult ]; then
             scripts/test-summary.sh build/tests.xcresult > build/summary.md
           else
-            printf '### ❌ 테스트를 실행하지 못했습니다\n\n빌드 로그를 확인하세요.\n' > build/summary.md
+            printf '### ❌ 테스트를 끝까지 실행하지 못했습니다\n\n빌드 실패이거나 25분 시간 초과입니다. xcodebuild 로그의 마지막 started 줄을 확인하세요.\n' > build/summary.md
           fi
           cat build/summary.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -128,6 +136,16 @@ jobs:
         with:
           name: tests.xcresult
           path: build/tests.xcresult
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # 시간 초과로 끊기면 xcresult 가 온전하지 않을 수 있어 로그도 올린다
+      - name: xcodebuild 로그 아티팩트
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild.log
+          path: build/xcodebuild.log
           retention-days: 14
           if-no-files-found: ignore
 
