@@ -135,6 +135,7 @@
 		3C391B674157EF52AF8A54A5 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E9051E705ECFB0359F76FDD /* WidgetKit.framework */; };
 		3C6AAA7F136FC5BAA15FC1F2 /* WriteDeepLinkOpener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A5F23DA45285F754329ECE2 /* WriteDeepLinkOpener.swift */; };
 		3CB6F3485206D27E0379ECEC /* PendingLogQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FF30D248D10FA5B1AE1B49 /* PendingLogQueue.swift */; };
+		3D78B664A26A0E76F820293A /* TestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B72DE49E2422F9790A305E /* TestHost.swift */; };
 		3ECEA0B1F5F834432A58C21A /* PendingLogQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FF30D248D10FA5B1AE1B49 /* PendingLogQueue.swift */; };
 		3F45F96A3BC4CC5C674ACD6A /* PlaceSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB5AF9691AD529C765F8159 /* PlaceSearchService.swift */; };
 		401C523BB7A4FDDC27C298E6 /* UserDefaultsUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = D647A93C1AF24889464AD56E /* UserDefaultsUtils.swift */; };
@@ -409,6 +410,7 @@
 		BB2747C9ED0F864BC373E1C9 /* HashtagType.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC9BB318C87295E0AA683E42 /* HashtagType.swift */; };
 		BBEE8F94E91D47ECF01A4134 /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466458D31BE364546A6EAF1C /* SyncModels.swift */; };
 		BC0B31E6360BDF37E709FE8A /* WishStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C61661017325985EC539EDE /* WishStep.swift */; };
+		BC58DF7CDA7545AC1A70EF10 /* TestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B72DE49E2422F9790A305E /* TestHost.swift */; };
 		BCB3EE574B4DC3ED56A9FB4B /* LockScreenDdayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F95A4A8D97CBD4FAF766E5A /* LockScreenDdayTests.swift */; };
 		BCB788FFD7A1A7DD2BFCD588 /* RealmConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52ECB48C9236072F4A871449 /* RealmConfiguration.swift */; };
 		BD6C0E0312B8ED56DFBD7E3A /* WishStepDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E5FC1B86FB99D8053289ED /* WishStepDTO.swift */; };
@@ -793,6 +795,7 @@
 		92857D5DEEF16283D9A512E0 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
 		9353DE7A16F9A598C8AA9962 /* WishPhotoStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishPhotoStorageTests.swift; sourceTree = "<group>"; };
 		941D83F43EBD7C16167F427A /* LockScreenDdayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenDdayWidget.swift; sourceTree = "<group>"; };
+		95B72DE49E2422F9790A305E /* TestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHost.swift; sourceTree = "<group>"; };
 		972065AC622F8F17137D5FF9 /* SmallWriteEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallWriteEntry.swift; sourceTree = "<group>"; };
 		97396F9315511D15F0279EC3 /* MockPlaceSearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockPlaceSearchService.swift; sourceTree = "<group>"; };
 		98D6968F08B0BE8274E9F7E4 /* LockScreenRemainWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenRemainWidget.swift; sourceTree = "<group>"; };
@@ -1114,6 +1117,7 @@
 				6A447CFF3B1EA08156CC0C31 /* PlaceRegionRetryStore.swift */,
 				B9F36A730695E7311A0D4A03 /* Preference.swift */,
 				BE0A612AACC082985A6FB753 /* SharedAppLock.swift */,
+				95B72DE49E2422F9790A305E /* TestHost.swift */,
 				D647A93C1AF24889464AD56E /* UserDefaultsUtils.swift */,
 				84CD696F603FD35A5250F514 /* WidgetCheckStore.swift */,
 				5B0AD4A4DA3AC5E58242E831 /* WidgetReloader.swift */,
@@ -2113,6 +2117,7 @@
 				315F85D982F60D1989A74AF1 /* SyncEngine.swift in Sources */,
 				C656837691487F2F07EF60CF /* SyncModels.swift in Sources */,
 				FF681F886A1887802CE3D256 /* SyncStore.swift in Sources */,
+				BC58DF7CDA7545AC1A70EF10 /* TestHost.swift in Sources */,
 				401C523BB7A4FDDC27C298E6 /* UserDefaultsUtils.swift in Sources */,
 				34C18895FDE7FBDF505A1B21 /* ViewType.swift in Sources */,
 				2D1C25D10548EAFD3F6574E7 /* WidgetCheckAction.swift in Sources */,
@@ -2295,6 +2300,7 @@
 				57185CE08621E1FB45E97151 /* SyncEngine.swift in Sources */,
 				BBEE8F94E91D47ECF01A4134 /* SyncModels.swift in Sources */,
 				C5866DC7DD3B7F09A0DE7B07 /* SyncStore.swift in Sources */,
+				3D78B664A26A0E76F820293A /* TestHost.swift in Sources */,
 				3362B1A07BE1FB725289E6B7 /* UserDefaultsUtils.swift in Sources */,
 				553E910CFF2BB4812A09CF4D /* ViewType.swift in Sources */,
 				95E7895549BD8253365420AB /* WidgetCheckAction.swift in Sources */,

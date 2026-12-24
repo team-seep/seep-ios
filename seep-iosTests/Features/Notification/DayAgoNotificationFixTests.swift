@@ -18,6 +18,7 @@ final class DayAgoNotificationFixTests: XCTestCase {
         scheduler = MockLocalNotificationScheduling()
         manager = NotificationManager(
             scheduler: scheduler,
+            nearbyAlertScheduler: MockNearbyAlertScheduler(),
             onThisDay: MockOnThisDayNotificationRefreshing(),
             now: { [unowned self] in self.now }
         )

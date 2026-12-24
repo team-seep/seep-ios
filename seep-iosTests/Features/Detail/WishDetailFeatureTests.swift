@@ -66,6 +66,7 @@ final class WishDetailFeatureTests: ViewModelTestCase {
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: mockLinkPreviewCache,
                 calendarManager: mockCalendarManager,
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
                 now: { now },
                 calendar: calendar
             )

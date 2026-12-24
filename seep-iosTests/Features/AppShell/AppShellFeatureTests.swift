@@ -32,7 +32,7 @@ final class AppShellFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertEqual(center.message, "👏 이룬 싶에 담았어요")
-        waitUntil(timeout: 1) { center.message == nil }
+        waitUntil { center.message == nil }
     }
 
     @MainActor
