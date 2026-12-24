@@ -52,7 +52,10 @@ final class OnThisDayCardFeatureTests: ViewModelTestCase {
     private func makeSut(now: Date) -> FinishedViewModel {
         FinishedViewModel(dependency: .init(
             wishRepository: wishRepository,
+            remoteConfigRepository: StubRemoteConfigRepository(period: nil),
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
+            linkPreviewCache: MockLinkPreviewCache(),
             photoStorage: photoStorage,
             now: { now },
             calendar: calendar

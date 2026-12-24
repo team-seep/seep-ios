@@ -48,7 +48,8 @@ final class OnThisDayNotificationTests: ViewModelTestCase {
             preference: preference,
             authorizationStatus: { [unowned self] in authorization },
             now: { [unowned self] in now },
-            calendar: { calendar }
+            calendar: { calendar },
+            debounceInterval: .milliseconds(50)
         ))
     }
 
@@ -194,7 +195,7 @@ final class OnThisDayNotificationTests: ViewModelTestCase {
 
         // Then
         waitUntil { self.onThisDayRequests.count == 1 }
-        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
         XCTAssertEqual(scheduling.removedIdentifiers.count, 1)
     }
 

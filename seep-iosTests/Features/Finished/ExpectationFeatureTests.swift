@@ -48,6 +48,9 @@ final class ExpectationFeatureTests: ViewModelTestCase {
             wishRepository: repository,
             remoteConfigRepository: ExpectationStubRemoteConfig(),
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
+            linkPreviewCache: MockLinkPreviewCache(),
+            photoStorage: MockWishPhotoStorage(),
             now: { now },
             calendar: calendar
         ))
