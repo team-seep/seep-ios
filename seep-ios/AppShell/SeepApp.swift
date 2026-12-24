@@ -9,10 +9,14 @@ struct SeepApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(environment.router)
-                .environment(environment.toastCenter)
-                .environment(environment.appLock)
+            if TestHost.isRunning {
+                Color.clear
+            } else {
+                RootView()
+                    .environment(environment.router)
+                    .environment(environment.toastCenter)
+                    .environment(environment.appLock)
+            }
         }
     }
 }

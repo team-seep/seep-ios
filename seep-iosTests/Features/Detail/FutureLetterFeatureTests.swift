@@ -14,7 +14,16 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
         wishRepository.fetchWishResult = [wish]
         return WishDetailViewModel(
             config: .init(wishId: wish.id, mode: wish.isSuccess ? .fromFinish : .fromHome),
-            dependency: .init(wishRepository: wishRepository, logManager: logManager, photoStorage: photoStorage)
+            dependency: .init(
+                wishRepository: wishRepository,
+                notificationManager: MockNotificationManager(),
+                logManager: logManager,
+                photoStorage: photoStorage,
+                linkMetadataProvider: MockLinkMetadataProvider(),
+                linkPreviewCache: MockLinkPreviewCache(),
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler()
+            )
         )
     }
 

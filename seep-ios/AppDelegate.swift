@@ -17,6 +17,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         DeviceKind.current = UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+        guard !TestHost.isRunning else { return true }
         self.initilizeFirebase()
         self.copyDefaultToAppGroup()
         // 이 버전 전에 잠금을 켠 사용자도 공유 확장이 잠금을 따르게 App Group 에 한 번 옮겨 둔다 (GH-130 R-8)
@@ -38,9 +39,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         AppCheckSetup.configure()
         FirebaseApp.configure()
         
-        // 연말 회고 노출 기간 등 Remote Config 최신 값을 받아 둔다 (GH-34 R-9).
-        // 유닛 테스트가 콘솔 값에 흔들리지 않도록 테스트 호스트로 뜰 때는 받지 않는다
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        // 연말 회고 노출 기간 등 Remote Config 최신 값을 받아 둔다 (GH-34 R-9)
         Task {
             let remoteConfig = RemoteConfigRepositoryImpl()
             await remoteConfig.fetchAndActivate()
