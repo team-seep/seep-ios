@@ -5,15 +5,18 @@ import SwiftUI
 struct SeepApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    /// 앱이 만들어질 때 바로 읽는다(DB 도 이때 열린다). 유닛 테스트 호스트로 뜰 때만 만들지 않는다
+    private let environment = TestHost.isRunning ? nil : AppEnvironment.shared
+
     var body: some Scene {
         WindowGroup {
-            if TestHost.isRunning {
-                Color.clear
-            } else {
+            if let environment {
                 RootView()
-                    .environment(AppEnvironment.shared.router)
-                    .environment(AppEnvironment.shared.toastCenter)
-                    .environment(AppEnvironment.shared.appLock)
+                    .environment(environment.router)
+                    .environment(environment.toastCenter)
+                    .environment(environment.appLock)
+            } else {
+                Color.clear
             }
         }
     }
