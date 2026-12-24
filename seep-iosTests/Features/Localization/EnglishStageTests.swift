@@ -63,7 +63,8 @@ final class EnglishStageTests: WishFormFeatureTestCase {
             authenticationManager: MockAuthenticationManager(),
             notificationManager: notificationManager,
             logManager: logManager,
-            language: MockLanguageSwitcher(selectedCode: "en")
+            language: MockLanguageSwitcher(selectedCode: "en"),
+            onThisDayNotification: MockOnThisDayNotificationRefreshing()
         ))
 
         // When

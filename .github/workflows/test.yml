@@ -74,6 +74,7 @@ jobs:
       # 테스트 시작·끝 줄을 로그에 남긴다(-quiet 없음) — 멈추면 마지막 "started" 줄이 멈춘 테스트다.
       # 보통 몇 분이면 끝난다. 25분을 넘기면 멈춘 것으로 보고 끊는다.
       # 병렬(-parallel-testing-enabled)은 쓰지 않는다: 테스트 실행은 1분 안팎인데 시뮬레이터 복제본을 더 켜는 시간이 더 길다
+      # -collect-test-diagnostics never: 실패가 있으면 xcodebuild 가 simctl diagnose 로 최대 10분을 더 쓴다. xcresult·로그로 충분하다
       - name: xcodebuild test
         timeout-minutes: 25
         run: |
@@ -84,6 +85,7 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -resultBundlePath build/tests.xcresult \
+            -collect-test-diagnostics never \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             2>&1 | tee -a build/xcodebuild.log | grep -aE --line-buffered "error:|Executed|Test Case|Test Suite|BUILD" || true
           test -d build/tests.xcresult

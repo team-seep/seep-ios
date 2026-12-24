@@ -30,7 +30,13 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
     private func makeFinishNote(_ wish: Wish) -> FinishNoteViewModel {
         FinishNoteViewModel(
             config: .init(wish: wish),
-            dependency: .init(wishRepository: wishRepository, logManager: logManager, now: { [day] in day(31) }, calendar: calendar)
+            dependency: .init(
+                wishRepository: wishRepository,
+                photoStorage: photoStorage,
+                logManager: logManager,
+                now: { [day] in day(31) },
+                calendar: calendar
+            )
         )
     }
 
