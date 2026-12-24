@@ -14,7 +14,8 @@ extension SyncEngineTests {
         await deviceB.engine.sync(trigger: .manual)
         deviceA.tick(60)
         let calendarA = WishMonthViewModel(dependency: .init(
-            wishRepository: deviceA.repository, notificationManager: deviceA.notifications, logManager: deviceA.logManager
+            wishRepository: deviceA.repository, notificationManager: deviceA.notifications, logManager: deviceA.logManager,
+            preference: Preference(name: "test.wish.month.sync"), photoStorage: deviceA.photoStorage
         ))
         calendarA.send(.onAppear)
         calendarA.send(.tapAdd)
@@ -28,7 +29,8 @@ extension SyncEngineTests {
 
         // Then
         let calendarB = WishMonthViewModel(dependency: .init(
-            wishRepository: deviceB.repository, notificationManager: deviceB.notifications, logManager: deviceB.logManager
+            wishRepository: deviceB.repository, notificationManager: deviceB.notifications, logManager: deviceB.logManager,
+            preference: Preference(name: "test.wish.month.sync"), photoStorage: deviceB.photoStorage
         ))
         calendarB.send(.onAppear)
         XCTAssertEqual(calendarB.state.dayWishes.map(\.id), ["picnic"])

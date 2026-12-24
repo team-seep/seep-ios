@@ -26,7 +26,11 @@ final class DetailPlaceFeatureTests: ViewModelTestCase {
     private func makeViewModel(wish: Wish) -> DetailPlaceViewModel {
         DetailPlaceViewModel(
             config: .init(wish: wish),
-            dependency: .init(wishRepository: mockRepository, logManager: logManager)
+            dependency: .init(
+                wishRepository: mockRepository,
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                logManager: logManager
+            )
         )
     }
 

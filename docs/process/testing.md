@@ -105,7 +105,8 @@ xcodebuild test \
   - 실패 목록이 직전과 같음 → 코멘트 없음(푸시마다 반복하지 않는다)
   - 매번 **새 코멘트**로 단다(이력이 남도록, 이전 코멘트는 고치지 않는다). 직전 실패 목록은 봇이 단 마지막 코멘트의 숨김 마커 `<!-- test-failures {"failed": [...]} -->`에서 읽는다
   - 빌드가 깨져 테스트를 못 돌리면 "❌ 빌드 실패"로 달고, 직전 실패는 다음 실행에서 다시 확인한다
-- `tests.xcresult`를 아티팩트로 올린다(14일)
+- `tests.xcresult`와 `xcodebuild.log`를 아티팩트로 올린다(14일)
+- 테스트 단계는 25분에 끊는다. 로그에 테스트마다 시작·끝 줄이 남아, 멈추면 마지막 `started` 줄이 멈춘 테스트다
 - 실패한 테스트가 있으면 체크가 빨간불
 
 이슈 TC 대비 커버리지는 CI가 아니라 PR 본문 "TC" 표에서 본다(아래 "PR에 남기는 것"). 메서드명 `test_GH{n}_TC{n}_` 접두로 TC와 테스트를 잇기 때문에 **네이밍 규칙이 곧 증거 규칙**이다.
@@ -146,6 +147,10 @@ final class HomeViewModelTests: XCTestCase {
 ```
 
 - **Dependency는 목으로 주입**한다 (R2). `Preference`는 `Preference(name: "test")`처럼 테스트 전용 suite로.
+- **실제 시스템을 부르지 않는다.** 알림 센터·위치·네트워크·Firebase·App Group DB·실제 사진 폴더에 닿는 의존은 기본값(`.shared`)에 맡기지 말고 목을 넘긴다. 과부하 CI 러너에서 이런 호출 하나가 약 10분씩 멈춘 적이 있다.
+  테스트 호스트로 뜬 앱은 Firebase·DB·첫 화면을 띄우지 않는다(`Support/TestHost.swift`). 그래서 Firebase 의존을 목으로 바꾸지 않으면 테스트가 바로 실패한다.
+- **실제 시간을 기다리지 않는다.** 디바운스·시간 제한은 `Dependency`로 짧은 값을 넘긴다. 결과를 기다릴 때는 `waitUntil`(조건이 되면 바로 돌아온다)을 쓴다.
+- **같은 TC에서 입력값만 다른 순수 계산**은 메서드를 늘리지 말고 한 메서드에서 표(배열)로 돌린다.
 - **비동기 판단**: Input이 동기로 처리되면 `send` 후 바로 단언. `Task {}`·`receive(on:)`이 끼면 `expectation` + `wait(for:timeout:)`.
 - **Route 검증**: `if case .presentWrite = route { expectation.fulfill() }` 패턴.
 - **State 검증**: State가 private이면 Output으로 드러나는 결과로 검증한다. 접근 제어를 풀지 않는다.

@@ -35,7 +35,8 @@ final class InAppLanguageTests: ViewModelTestCase {
             authenticationManager: MockAuthenticationManager(),
             notificationManager: MockNotificationManager(),
             logManager: logManager,
-            language: language
+            language: language,
+            onThisDayNotification: MockOnThisDayNotificationRefreshing()
         ))
     }
 

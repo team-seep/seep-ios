@@ -14,14 +14,29 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
         wishRepository.fetchWishResult = [wish]
         return WishDetailViewModel(
             config: .init(wishId: wish.id, mode: wish.isSuccess ? .fromFinish : .fromHome),
-            dependency: .init(wishRepository: wishRepository, logManager: logManager, photoStorage: photoStorage)
+            dependency: .init(
+                wishRepository: wishRepository,
+                notificationManager: MockNotificationManager(),
+                logManager: logManager,
+                photoStorage: photoStorage,
+                linkMetadataProvider: MockLinkMetadataProvider(),
+                linkPreviewCache: MockLinkPreviewCache(),
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler()
+            )
         )
     }
 
     private func makeFinishNote(_ wish: Wish) -> FinishNoteViewModel {
         FinishNoteViewModel(
             config: .init(wish: wish),
-            dependency: .init(wishRepository: wishRepository, logManager: logManager, now: { [day] in day(31) }, calendar: calendar)
+            dependency: .init(
+                wishRepository: wishRepository,
+                photoStorage: photoStorage,
+                logManager: logManager,
+                now: { [day] in day(31) },
+                calendar: calendar
+            )
         )
     }
 

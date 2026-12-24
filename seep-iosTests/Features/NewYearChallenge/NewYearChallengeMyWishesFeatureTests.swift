@@ -24,6 +24,7 @@ final class NewYearChallengeMyWishesFeatureTests: ViewModelTestCase {
             remoteConfigRepository: StubRemoteConfigRepository(period: nil, newYearChallenge: challenge),
             store: StubNewYearChallengeStore(),
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
             now: { NewYearChallengeFixture.inPeriod },
             calendar: NewYearChallengeFixture.calendar,
             viewType: { [unowned self] in self.homeViewType }

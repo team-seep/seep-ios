@@ -106,7 +106,13 @@ final class WishMonthWriteFeatureTests: HomeFeatureTestCase {
                 wishRepository: repository,
                 notificationManager: notificationManager,
                 logManager: logManager,
-                photoStorage: photoStorage
+                userDefaults: UserDefaultsUtils(name: "test-gh207-wish-form"),
+                linkMetadataProvider: MockLinkMetadataProvider(),
+                linkPreviewCache: MockLinkPreviewCache(),
+                photoStorage: photoStorage,
+                photoTextRecognizer: MockPhotoTextRecognizer(),
+                photoWishRecognizer: MockPhotoWishRecognizer(),
+                linkPreviewDelay: nil
             )
         )
     }
