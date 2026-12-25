@@ -72,6 +72,17 @@ final class AppRouter {
     /// 작성·수정으로 위시가 바뀌면 올라가는 값. 풀스크린이 닫혀도 onAppear 가 다시 오지 않아 목록이 이 값으로 다시 읽는다
     private(set) var wishesChangedToken = 0
 
+    /// 떠 있는 같이 이루기 수락 화면. nil 이면 닫혀 있다 (GH-201)
+    var togetherInvite: TogetherInvitePresentation?
+    /// 시트·작성 화면이 떠 있어 미뤄 둔 초대. 다 닫히면 띄운다. 메신저에서 직접 누른 링크라 위젯 링크처럼 버리지 않는다 (GH-201)
+    var waitingTogetherToken: String?
+    /// 상세에서 바로 수정하는 중이다. 초대·소식이 화면을 바꿔 적던 글을 버리지 않게 한다 (GH-201)
+    var isEditingDetail = false {
+        didSet { if oldValue, !isEditingDetail { presentWaitingTogetherInvite() } }
+    }
+    /// "나도 이뤘어요"로 홈에 맡긴 이루기. 홈이 보이면 평소 완료 흐름을 연다 (GH-201)
+    var pendingFinishWishId: String?
+
     // MARK: 아이패드 (GH-99)
 
     /// 화면 폭이 regular 인지. `setRegularLayout(_:)`으로만 바꾼다 (R-2)
@@ -103,7 +114,7 @@ final class AppRouter {
     /// regular 동안 DB 변경을 듣는다. 상세 열에서 바꾼 내용을 목록 열에 반영한다 (TC-4)
     private var wishChangeObservation: WishChangeObservation?
 
-    private let dependency: Dependency
+    let dependency: Dependency
 
     /// 링크를 맡아 두는 `Preference`가 카테고리도 기억한다. 테스트 스텁이면 nil (GH-86)
     private var categoryStore: HomeCategoryStoring? {
@@ -138,6 +149,7 @@ final class AppRouter {
     func modalDidDisappear() {
         presentedModalCount = max(0, presentedModalCount - 1)
         presentPendingIntentIfPossible()
+        presentWaitingTogetherInvite()
     }
 
     func select(_ tab: MainTab) {
@@ -314,6 +326,10 @@ final class AppRouter {
             writeCategory = category
             return true
         }
+        if case .together(let token) = deepLink {
+            openTogetherInvite(token: token)
+            return true
+        }
         // 다른 화면이 떠 있으면 링크를 버린다. 남기면 다음 실행 때 엉뚱한 화면이 열린다 (GH-50)
         guard !isShowingAboveRoot else { return false }
 
@@ -332,17 +348,7 @@ final class AppRouter {
             if source == .nearbyAlert, wish.isSuccess {
                 return handle(.home(source: source))
             }
-            if isRegularLayout {
-                // 아이패드에서는 그 위시의 사이드바 항목 + 상세 열을 연다 (GH-99 R-13)
-                selectPadSection(wish.isSuccess ? .finished : .category(wish.category))
-                padSelection = PadWishSelection(id: id, isFinished: wish.isSuccess)
-            } else if wish.isSuccess {
-                selectedTab = .finished
-                finishedPath = [.wishDetail(id: id, isFinished: true)]
-            } else {
-                selectedTab = .wish
-                wishPath = [.wishDetail(id: id, isFinished: false)]
-            }
+            showDetail(of: wish)
             return true
 
         case .home:
@@ -359,6 +365,9 @@ final class AppRouter {
                 pendingChallengeLink = true
             }
             return true
+
+        case .together:
+            return false // 위에서 처리했다
         }
     }
 

@@ -9,6 +9,30 @@ protocol RemoteWishStore {
 
     /// `serverUpdatedAt`이 `cursor`보다 큰 내 문서를 오래된 순으로
     func pull(_ collection: SyncCollection, uid: String, after cursor: RemoteTimestamp?) async throws -> [SyncDocument]
+
+    /// 공유 사본 하나와 그 단계를 한 배치로 올린다 (GH-201). 규칙이 막으면 `SharedPushError.rejected`,
+    /// 연결 문제 등 다시 해 볼 만한 오류는 그대로 던진다
+    func pushShared(_ documents: [SyncDocument], memberUids: [String], metadata: SyncMetadata) async throws
+
+    /// 지금 서버의 공유 사본. 지워졌거나 내가 멤버가 아니면 nil
+    func fetchSharedWish(id: String) async throws -> SyncDocument?
+}
+
+enum SharedPushError: Error {
+    /// 멤버 정보가 오래됐거나 이제 멤버가 아니다
+    case rejected
+}
+
+/// 앱에서 Firestore 를 여는 한 곳. 설정은 처음 쓰기 전에 한 번만 바꿀 수 있어 저장소들이 같은 인스턴스를 쓴다
+enum SeepFirestore {
+    static let shared: Firestore = {
+        let firestore = Firestore.firestore()
+        // 로컬 기준 데이터는 GRDB 다. Firestore 디스크 캐시까지 두면 같은 데이터를 두 번 저장한다 (설계 §3)
+        let settings = firestore.settings
+        settings.cacheSettings = MemoryCacheSettings()
+        firestore.settings = settings
+        return firestore
+    }()
 }
 
 final class FirestoreRemoteWishStore: RemoteWishStore {
@@ -26,14 +50,7 @@ final class FirestoreRemoteWishStore: RemoteWishStore {
     private static let batchLimit = 450
     private static let pageSize = 500
 
-    private lazy var firestore: Firestore = {
-        let firestore = Firestore.firestore()
-        // 로컬 기준 데이터는 GRDB 다. Firestore 디스크 캐시까지 두면 같은 데이터를 두 번 저장한다 (설계 §3)
-        let settings = firestore.settings
-        settings.cacheSettings = MemoryCacheSettings()
-        firestore.settings = settings
-        return firestore
-    }()
+    private var firestore: Firestore { SeepFirestore.shared }
 
     func push(_ documents: [SyncDocument], metadata: SyncMetadata) async throws {
         for start in stride(from: 0, to: documents.count, by: Self.batchLimit) {
@@ -73,13 +90,68 @@ final class FirestoreRemoteWishStore: RemoteWishStore {
         return documents
     }
 
-    private static func document(collection: SyncCollection, snapshot: QueryDocumentSnapshot) -> SyncDocument? {
-        let data = snapshot.data()
+    // MARK: 공유 사본 (GH-201)
+
+    /// 사본에서 앱이 바꿀 수 있는 필드. 멤버·카테고리는 규칙이 막는다 (설계 §4.2)
+    private static let sharedContentFields = ["title", "emoji", "date", "deadlineKind", "finishedByUid", "finishedAt", "updatedAt"]
+
+    func pushShared(_ documents: [SyncDocument], memberUids: [String], metadata: SyncMetadata) async throws {
+        let batch = firestore.batch()
+        for document in documents {
+            let reference = firestore.collection(document.collection.collectionName).document(document.id)
+            var data: [String: Any] = [
+                Field.serverUpdatedAt: FieldValue.serverTimestamp(),
+                Field.schemaVersion: metadata.schemaVersion
+            ]
+            if document.collection == .sharedWish {
+                for field in Self.sharedContentFields {
+                    data[field] = document.fields[field].map(Self.firestoreValue)
+                }
+                // 사본은 초대할 때 만든다. 서버에서 사라진 사본을 되살리지 않게 고치기만 한다
+                batch.updateData(data, forDocument: reference)
+            } else {
+                data.merge(document.fields.mapValues(Self.firestoreValue)) { _, new in new }
+                data[Field.memberUids] = memberUids
+                data[Field.purgeAt] = document.isDeleted ? Timestamp(date: metadata.purgeAt) : FieldValue.delete()
+                batch.setData(data, forDocument: reference, merge: true)
+            }
+        }
+        do {
+            try await batch.commit()
+        } catch where Self.isRejection(error) {
+            throw SharedPushError.rejected
+        }
+    }
+
+    func fetchSharedWish(id: String) async throws -> SyncDocument? {
+        do {
+            let snapshot = try await firestore.collection(SyncCollection.sharedWish.collectionName).document(id).getDocument(source: .server)
+            guard snapshot.exists else { return nil }
+            return Self.document(collection: .sharedWish, snapshot: snapshot)
+        } catch where Self.isRejection(error) {
+            return nil
+        }
+    }
+
+    private static func isRejection(_ error: Error) -> Bool {
+        let error = error as NSError
+        guard error.domain == FirestoreErrorDomain else { return false }
+        return [FirestoreErrorCode.permissionDenied, .notFound, .invalidArgument, .failedPrecondition]
+            .contains { $0.rawValue == error.code }
+    }
+
+    private static func document(collection: SyncCollection, snapshot: DocumentSnapshot) -> SyncDocument? {
+        guard let data = snapshot.data() else { return nil }
         // 쓰는 중이라 serverTimestamp 가 아직 없는 문서는 다음에 받는다
         guard let timestamp = data[Field.serverUpdatedAt] as? Timestamp else { return nil }
         var fields: [String: SyncValue] = [:]
         for (key, value) in data where !Field.serverOnly.contains(key) {
             fields[key] = syncValue(value)
+        }
+        if collection == .sharedWish {
+            // 멤버는 배열·맵이라 로컬에는 JSON 문자열로 둔다
+            fields[Field.memberUids] = .text(SharedWishRecord.json(data[Field.memberUids] as? [String] ?? []))
+            fields["memberNames"] = .text(SharedWishRecord.json(data["memberNames"] as? [String: String] ?? [:]))
         }
         return SyncDocument(
             collection: collection,

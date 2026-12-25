@@ -22,7 +22,8 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
-                nearbyAlertScheduler: MockNearbyAlertScheduler()
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
             )
         )
     }

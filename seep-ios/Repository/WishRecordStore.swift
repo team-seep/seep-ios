@@ -75,7 +75,7 @@ enum WishRecordStore {
             by: \.wishId
         )
 
-        return records.map { record in
+        let wishes = records.map { record in
             Wish(
                 record: record,
                 steps: steps[record.id] ?? [],
@@ -87,6 +87,7 @@ enum WishRecordStore {
                 budgetItems: budgetItems[record.id] ?? []
             )
         }
+        return try SharedWishStore.attach(to: wishes, records: records, in: db)
     }
 
     static func fetchWish(id: String, in db: Database) throws -> Wish? {
@@ -144,10 +145,14 @@ enum WishRecordStore {
 
     /// 위시와 하위 레코드에 삭제 표시를 한다 (R-5)
     static func softDeleteWish(id: String, now: Date, in db: Database) throws {
-        try updateWish(id: id, now: now, in: db) { record in
+        let deleted = try updateWish(id: id, now: now, in: db) { record in
             record.deletedAt = now
             // 지운 위시의 근처 알림이 다른 기기에서 다시 걸리지 않게 끈다 (GH-126 R-7)
             record.nearbyAlertOn = false
+        }
+        // 지우면 같이 하기에서도 나간다 (GH-201)
+        if let sharedWishId = deleted.sharedWishId {
+            try SharedWishStore.scheduleLeave(sharedWishId: sharedWishId, in: db)
         }
         let assignments = [Column("deletedAt").set(to: now.timeIntervalSinceReferenceDate), Column("updatedAt").set(to: now.timeIntervalSinceReferenceDate)]
         try WishStepRecord.filter(WishStepRecord.Columns.wishId == id && WishStepRecord.Columns.deletedAt == nil).updateAll(db, assignments)
@@ -178,17 +183,27 @@ enum WishRecordStore {
             .fetchAll(db)
     }
 
-    /// 단계 하나를 바꾸고 부모 위시의 `updatedAt`도 갱신한다. 단계가 없으면 아무것도 하지 않는다
-    static func updateStep(wishId: String, stepId: String, now: Date, in db: Database, _ change: (inout WishStepRecord) -> Void) throws {
+    /// 단계 하나를 체크하거나 풀고 부모 위시의 `updatedAt`도 갱신한다. 단계가 없으면 아무것도 하지 않는다.
+    /// 같이 이루는 싶이면 같이 하는 단계를 바꾸고 누가 체크했는지 남긴다 (GH-201)
+    /// - Parameter isDone: 지금 체크 여부 → 바꿀 체크 여부
+    static func updateStepDone(wishId: String, stepId: String, now: Date, in db: Database, _ isDone: (Bool) -> Bool) throws {
         try updateWish(id: wishId, now: now, in: db) { _ in }
+        if let link = try SharedWishStore.link(wishId: wishId, in: db) {
+            try SharedWishStore.setStepDone(isDone, stepId: stepId, link: link, now: now, in: db)
+            return
+        }
         guard var step = try aliveSteps(wishId: wishId, in: db).first(where: { $0.id == stepId }) else { return }
-        change(&step)
+        step.setDone(isDone(step.isDone), at: now)
         step.updatedAt = now
         try step.update(db)
     }
 
     /// 수정 폼의 단계로 바꾼다. 빠진 단계는 삭제 표시, 남은·새 단계는 upsert (GH-5 R-19: 남은 단계는 id·isDone 을 그대로 가진다)
     static func replaceSteps(wishId: String, with steps: [WishStep], now: Date, in db: Database) throws {
+        if let link = try SharedWishStore.link(wishId: wishId, in: db) {
+            try SharedWishStore.replaceSteps(with: steps, link: link, now: now, in: db)
+            return
+        }
         let keepIds = Set(steps.map(\.id))
         for old in try aliveSteps(wishId: wishId, in: db) where !keepIds.contains(old.id) {
             var deleted = old

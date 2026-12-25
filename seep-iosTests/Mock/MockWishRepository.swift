@@ -346,6 +346,13 @@ final class MockWishRepository: WishRepository {
         return updateWishResult ?? .success(wish)
     }
 
+    private(set) var updateWishOriginals: [Wish] = []
+
+    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError> {
+        updateWishOriginals.append(original)
+        return updateWish(wish)
+    }
+
     private(set) var alignBudgetTargetCalls: [String] = []
 
     /// 실제 저장소처럼 가고·하고 위시면 목표 금액을 항목 합계로 맞춘 위시를 돌려준다 (GH-181)

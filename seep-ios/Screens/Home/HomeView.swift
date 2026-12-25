@@ -261,6 +261,12 @@ private struct HomeViewEvents: ViewModifier {
             .onChange(of: router.wishesChangedToken) { _, _ in
                 viewModel.send(.wishesChanged)
             }
+            // 상세 "나도 이뤘어요" → 상세가 닫힌 뒤 평소 이루기 흐름을 연다. 닫히는 중에 시트를 띄우면 빠질 수 있다 (GH-201)
+            .task(id: router.pendingFinishWishId) {
+                guard router.pendingFinishWishId != nil else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                viewModel.send(.takePendingFinish)
+            }
             .onChange(of: router.presentedModalCount == 0 && router.writeCategory == nil) { _, isClear in
                 // 작성 화면이 다 닫힌 뒤 완료 화면을 띄운다(닫히는 중에 띄우면 빠질 수 있다, GH-166 R-11)
                 if isClear { viewModel.send(.modalsCleared) }
@@ -314,7 +320,23 @@ private struct HomeViewEvents: ViewModifier {
                         viewModel.send(.confirmReleaseSleepingWish(wish))
                     }
                 },
-                message: { _ in Text(Strings.Home.SleepingWish.Alert.message) }
+                message: { wish in
+                    Text(verbatim: Self.deleteMessage(Strings.Home.SleepingWish.Alert.message, isTogether: wish.together?.isWithPartner == true))
+                }
+            )
+            .alert(
+                Strings.Together.Delete.title,
+                isPresented: togetherDeleteBinding,
+                presenting: viewModel.state.togetherDeleteWish,
+                actions: { wish in
+                    Button(Strings.Home.Select.cancel, role: .cancel) {
+                        viewModel.send(.cancelDeleteTogether)
+                    }
+                    Button(Strings.Home.Select.DeleteAlert.confirm, role: .destructive) {
+                        viewModel.send(.confirmDeleteTogether(wish))
+                    }
+                },
+                message: { _ in Text(Strings.Together.Delete.message) }
             )
             .alert(
                 Strings.Home.Select.DeleteAlert.titleFormat(viewModel.state.deleteConfirmCount ?? 0),
@@ -327,7 +349,12 @@ private struct HomeViewEvents: ViewModifier {
                         viewModel.send(.confirmDeleteSelected)
                     }
                 },
-                message: { Text(Strings.Home.Select.DeleteAlert.message) }
+                message: {
+                    Text(verbatim: Self.deleteMessage(
+                        Strings.Home.Select.DeleteAlert.message,
+                        isTogether: viewModel.state.deletesTogetherWish
+                    ))
+                }
             )
             .alert(
                 viewModel.state.errorMessage ?? "",
@@ -338,6 +365,20 @@ private struct HomeViewEvents: ViewModifier {
                     }
                 }
             )
+    }
+
+    /// 같이 이루는 싶이 들어 있으면 "지우면 같이 하기에서도 나가요"를 덧붙인다 (GH-201)
+    private static func deleteMessage(_ message: String, isTogether: Bool) -> String {
+        isTogether ? message + "\n" + Strings.Together.Delete.message : message
+    }
+
+    private var togetherDeleteBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.state.togetherDeleteWish != nil },
+            set: { isPresented in
+                if !isPresented, viewModel.state.togetherDeleteWish != nil { viewModel.send(.cancelDeleteTogether) }
+            }
+        )
     }
 
     private var sheetBinding: Binding<HomeSheet?> {

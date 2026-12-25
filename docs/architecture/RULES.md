@@ -18,7 +18,7 @@ AI가 코드를 많이 쓰는 환경에서 사람은 diff 전체가 아니라 **
 
 | # | 규칙 | 강제 수단 | 베이스라인 |
 |---|---|---|---|
-| R1 | 화면은 SwiftUI View + `@Observable` ViewModel. UIKit·UIKit 래퍼 금지(`AppDelegate`·`SystemPasteboard`·공유 확장 진입점 `ShareViewController` 제외) | 린트 `no_uikit` | 0건 |
+| R1 | 화면은 SwiftUI View + `@Observable` ViewModel. UIKit·UIKit 래퍼 금지(`AppDelegate`·`SystemPasteboard`·`SystemShareSheet`·공유 확장 진입점 `ShareViewController` 제외) | 린트 `no_uikit` | 0건 |
 | R2 | ViewModel은 UI를 모르고(UIKit·SwiftUI import 금지), 의존은 주입받는다 | 린트 `viewmodel_no_uikit_import`, `viewmodel_no_swiftui_import`, `viewmodel_no_uiapplication` | 0건 |
 | R3 | DB 읽기/쓰기는 Repository에서만 | 린트 `db_only_in_repository` | 0건 |
 | R4 | 레코드를 바꾸면 마이그레이션을 추가하고 동기화 대비 규칙(UUID PK·`updatedAt`·`deletedAt`·UNIQUE 금지)을 지킨다 | 스크립트 `check-db-schema.sh` + 라벨 `schema-change` | 0건 |
@@ -28,7 +28,7 @@ AI가 코드를 많이 쓰는 환경에서 사람은 diff 전체가 아니라 **
 | R8 | `print`·`try!`·`as!` 금지 | 린트 `no_print`, `force_try`, `force_cast` | 0건 |
 | R9 | ViewModel 구조(Action/State/Route/Config/Dependency, `send(_:)`)·Route는 View에서 처리 | 문서 + AI 리뷰 | — |
 | R10 | 프로젝트 구성(파일·타깃·설정·스킴)은 `project.yml`로만 바꾼다. `project.pbxproj`를 직접 고치지 않는다 | 스크립트 `xcodegen.sh --check`(CI 드리프트) | — |
-| R11 | Firebase 서버 접근(Firestore·Auth·Storage)은 `Repository/Sync/`·`Services/Account/`에서만 | 린트 `firebase_only_in_sync` | 0건 |
+| R11 | Firebase 서버 접근(Firestore·Auth·Storage·Functions)은 `Repository/Sync/`·`Services/Account/`에서만 | 린트 `firebase_only_in_sync` | 0건 |
 
 린트 대상은 `seep-ios/`, `seep-iosTests/`, `share-extension/`, `widget/`(R1·R7·R8·`snapkit`·`then`만). `seep-ios/Generated/`(SwiftGen 산출물)는 제외.
 
@@ -67,7 +67,7 @@ import ReactorKit                                   // ❌
 
 **강제 수단** — SwiftLint `no_uikit`.
 
-**예외** — `AppDelegate.swift`는 `@UIApplicationDelegateAdaptor`로 Firebase·DB·알림 델리게이트를 맡는 UI 아닌 코드라 제외. `AppShell/SystemPasteboard.swift`는 iOS SwiftUI에 클립보드 쓰기 API가 없어 `UIPasteboard`를 `PasteboardWriting` 프로토콜 뒤에 감싼 파일이라 제외(GH-77). `share-extension/ShareViewController.swift`는 시스템이 공유 확장의 첫 화면으로 `UIViewController`를 요구해 `UIHostingController`로 `ShareWishView`를 띄우는 진입 파일 하나라 제외(GH-130 R-9). 화면 로직은 `ShareWishViewModel`에 둔다. ViewModel은 프로토콜만 `Dependency`로 받는다. 테스트 타깃(`seep-iosTests/`)은 색 값 비교 등에 UIKit을 쓸 수 있다.
+**예외** — `AppDelegate.swift`는 `@UIApplicationDelegateAdaptor`로 Firebase·DB·알림 델리게이트를 맡는 UI 아닌 코드라 제외. `AppShell/SystemPasteboard.swift`는 iOS SwiftUI에 클립보드 쓰기 API가 없어 `UIPasteboard`를 `PasteboardWriting` 프로토콜 뒤에 감싼 파일이라 제외(GH-77). `AppShell/SystemShareSheet.swift`는 버튼을 누른 뒤 서버에서 받은 링크로 공유 시트를 띄워야 하는데 `ShareLink`는 누르기 전에 값이 있어야 해서 `UIActivityViewController`를 여는 파일 하나라 제외(GH-201). `share-extension/ShareViewController.swift`는 시스템이 공유 확장의 첫 화면으로 `UIViewController`를 요구해 `UIHostingController`로 `ShareWishView`를 띄우는 진입 파일 하나라 제외(GH-130 R-9). 화면 로직은 `ShareWishViewModel`에 둔다. ViewModel은 프로토콜만 `Dependency`로 받는다. 테스트 타깃(`seep-iosTests/`)은 색 값 비교 등에 UIKit을 쓸 수 있다.
 
 ---
 
@@ -285,7 +285,7 @@ do {
 
 ## R11. Firebase 서버 접근은 `Repository/Sync/`·`Services/Account/`에서만 한다
 
-`import FirebaseFirestore`·`FirebaseFirestoreSwift`·`FirebaseAuth`·`FirebaseStorage`는 `seep-ios/Repository/Sync/`(동기화 엔진·원격 저장소)와 `seep-ios/Services/Account/`(로그인·계정)에서만 쓴다. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`만 `Dependency`로 주입받는다(GH-93).
+`import FirebaseFirestore`·`FirebaseFirestoreSwift`·`FirebaseAuth`·`FirebaseStorage`·`FirebaseFunctions`는 `seep-ios/Repository/Sync/`(동기화 엔진·원격 저장소)와 `seep-ios/Services/Account/`(로그인·계정)에서만 쓴다. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`·`TogetherManagerProtocol`(GH-201)만 `Dependency`로 주입받는다(GH-93).
 
 **이유** — 로컬 GRDB가 기준 데이터이고 서버는 그 뒤를 따라온다(설계 `docs/architecture/server-sync-design.md` §1). 화면이 Firestore를 직접 읽으면 오프라인·비회원에서 동작이 갈리고, 동기화 버그가 화면 곳곳에 퍼진다. 한 곳에 모으면 목(`MockRemoteWishStore`)으로 "기기 두 대"를 유닛 테스트할 수 있다.
 

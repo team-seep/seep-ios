@@ -31,12 +31,6 @@ struct WishDetailScreen: View {
 }
 
 private struct WishDetailContent: View {
-    private enum Layout {
-        static let horizontalInset: CGFloat = 24
-        static let sectionSpacing: CGFloat = 40
-        static let bodySpacing: CGFloat = 28
-    }
-
     let viewModel: WishDetailViewModel
 
     @Environment(\.dismiss) private var dismiss
@@ -96,7 +90,12 @@ private struct WishDetailContent: View {
 
     private func events<Content: View>(_ content: Content) -> some View {
         content
-            .onAppear { viewModel.send(.onAppear) }
+            .onAppear {
+                viewModel.send(.onAppear)
+                router?.isEditingDetail = editingViewModel != nil
+            }
+            .onDisappear { router?.isEditingDetail = false }
+            .onChange(of: editingViewModel != nil) { _, isEditing in router?.isEditingDetail = isEditing }
             // 아이패드 옆 열에 떠 있는 동안 홈 칩(GH-142) 등 다른 곳에서 이 위시를 바꾸면 다시 읽는다. 편집 중이면 건드리지 않는다
             .onChange(of: router?.wishesChangedToken) { _, _ in
                 if editingViewModel == nil { viewModel.send(.onAppear) }
@@ -113,6 +112,7 @@ private struct WishDetailContent: View {
             .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
             .modifier(DetailPhotoEvents(photo: viewModel.photo, errorMessage: $errorMessage))
             .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
+            .modifier(DetailTogetherEvents(together: viewModel.together))
     }
 
     private func dialogs<Content: View>(_ content: Content) -> some View {
@@ -131,13 +131,13 @@ private struct WishDetailContent: View {
                 Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
                 Button { viewModel.send(.confirmDelete) } label: { Text(Strings.commonOk) }
             } message: {
-                Text(Strings.detailDeleteMessage)
+                Text(verbatim: deleteMessage(Strings.detailDeleteMessage))
             }
             .alert(Text(Strings.LetGo.DeleteForeverAlert.title), isPresented: $isDeleteForeverAlertPresented) {
                 Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
                 Button(role: .destructive) { viewModel.send(.confirmDelete) } label: { Text(Strings.LetGo.DeleteAlert.confirm) }
             } message: {
-                Text(Strings.LetGo.DeleteForeverAlert.message)
+                Text(verbatim: deleteMessage(Strings.LetGo.DeleteForeverAlert.message))
             }
             .alert(Text(Strings.detailCancelFinishTitle), isPresented: $isCancelFinishAlertPresented) {
                 Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
@@ -145,6 +145,12 @@ private struct WishDetailContent: View {
             } message: {
                 Text(cancelFinishDeletesPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
             }
+    }
+
+    /// 같이 이루는 싶이면 "지우면 같이 하기에서도 나가요"를 덧붙인다 (GH-201)
+    private func deleteMessage(_ message: String) -> String {
+        guard viewModel.state.wish?.together?.isWithPartner == true else { return message }
+        return message + "\n" + Strings.Together.Delete.message
     }
 
     private func alerts<Content: View>(_ content: Content) -> some View {
@@ -213,7 +219,7 @@ private struct WishDetailContent: View {
     private var readingDocument: some View {
         ScrollView {
             if let summary = viewModel.state.summary {
-                document(summary: summary)
+                WishDetailDocument(viewModel: viewModel, summary: summary, titleBottom: $titleBottom)
                     // 넓은 화면(듀오 안쪽)은 600pt 기둥 (GH-12)
                     .frame(maxWidth: SeepLayout.maxContentWidth)
                     .frame(maxWidth: .infinity)
@@ -253,50 +259,6 @@ private struct WishDetailContent: View {
         } else {
             viewModel.send(.editCancelled)
         }
-    }
-
-    // MARK: 문서
-
-    private func document(summary: WishDetailSummary) -> some View {
-        let sections = viewModel.state.sections
-        return VStack(alignment: .leading, spacing: 0) {
-            DocumentTitleBlock(summary: summary)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .scrollView).maxY
-                } action: { maxY in
-                    titleBottom = maxY
-                }
-            if let startStatus = viewModel.state.startStatus {
-                DetailStartStatusLine(
-                    status: startStatus,
-                    isEditable: viewModel.isStartEditable,
-                    onStart: { viewModel.send(.tapStart) },
-                    onUndo: { viewModel.send(.tapUnstart) }
-                )
-                .padding(.top, 20)
-            }
-            if let deadlineOver = viewModel.state.deadlineOver {
-                DetailDeadlineOverCard(
-                    card: deadlineOver,
-                    onPostpone: { viewModel.send(.tapPostponeDeadline) },
-                    onClear: { viewModel.send(.tapClearDeadline) }
-                )
-                .padding(.top, 20)
-            }
-            if sections.contains(.memo), let memo = summary.memo {
-                DocumentBody(text: memo)
-                    .padding(.top, Layout.bodySpacing)
-            }
-            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                ForEach(sections.filter { $0 != .memo }, id: \.self) { section in
-                    WishDetailSectionView(section: section, viewModel: viewModel)
-                }
-            }
-            .padding(.top, Layout.sectionSpacing)
-        }
-        .padding(.horizontal, Layout.horizontalInset)
-        .padding(.top, 8)
-        .padding(.bottom, 40)
     }
 
     // MARK: Route
@@ -356,6 +318,9 @@ private struct WishDetailContent: View {
             router?.showSavedWish(category: category)
         case .confirmDeleteForever:
             isDeleteForeverAlertPresented = true
+        case .requestFinish(let wish):
+            // 상세를 닫고 홈이 평소 이루기 흐름을 연다 (GH-201)
+            router?.requestFinish(wish)
         }
         viewModel.send(.routeHandled)
     }

@@ -19,6 +19,7 @@ final class WishDetailViewModel {
     private(set) var photo: WishPhotoViewModel?
     private(set) var finishPhoto: WishFinishPhotoViewModel?
     private(set) var nearby: DetailNearbyViewModel?
+    private(set) var together: DetailTogetherViewModel?
 
     private let config: Config
     private let dependency: Dependency
@@ -107,6 +108,8 @@ final class WishDetailViewModel {
             handleLetGoSheetDismissed()
         case .undoLetGo:
             undoLetGo()
+        case .tapFinishToo:
+            requestFinish()
         case .routeHandled:
             route = nil
         }
@@ -131,7 +134,8 @@ final class WishDetailViewModel {
             hasPhoto: photo?.isDeletable ?? false,
             isPhotoEditVisible: !state.sections.contains(.photo) && (photo?.isEditableFromMenu ?? false),
             isFinished: state.wish?.isSuccess ?? false,
-            isLetGo: isLetGo
+            isLetGo: isLetGo,
+            isTogether: together?.state.partnerName != nil
         ))
         route = .moreMenu(items)
     }
@@ -161,6 +165,8 @@ final class WishDetailViewModel {
             restoreLetGo()
         case .deleteForever:
             route = .confirmDeleteForever
+        case .leaveTogether, .reportTogether:
+            together?.send(item == .leaveTogether ? .tapLeave : .tapReport)
         }
     }
 
@@ -468,6 +474,7 @@ final class WishDetailViewModel {
         self.finishPhoto = finishPhoto
 
         nearby = dependency.makeNearby(wish: wish)
+        together = makeTogether(wish: wish)
     }
 
     private func reloadSections(wish: Wish) {
@@ -479,6 +486,7 @@ final class WishDetailViewModel {
         place?.send(.reload(wish))
         photo?.send(.reload(wish))
         finishPhoto?.send(.reload(wish))
+        together?.send(.reload(wish))
     }
 
     private func sendClickLog(objectId: LogObjectId, type: String? = nil) {
@@ -556,5 +564,20 @@ extension WishDetailViewModel {
     fileprivate func undoLetGo() {
         guard case .success(let restored) = letGoRestorer.restore(wishId: config.wishId, screen: screenName) else { return }
         apply(wish: restored)
+    }
+}
+
+// MARK: 같이 이루기 (GH-201)
+extension WishDetailViewModel {
+    fileprivate func requestFinish() {
+        guard let wish = state.wish, together?.state.isPartnerFinished == true else { return }
+        route = .requestFinish(wish)
+    }
+
+    fileprivate func makeTogether(wish: Wish) -> DetailTogetherViewModel {
+        let together = dependency.makeTogether(wish: wish, isEditable: config.mode == .fromHome)
+        // 초대·취소·나가기는 단계 줄까지 바꾼다. 상세 전체를 다시 읽는다
+        together.onUpdate = { [weak self] in self?.reload() }
+        return together
     }
 }
