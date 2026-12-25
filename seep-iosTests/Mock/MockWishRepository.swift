@@ -80,6 +80,12 @@ final class MockWishRepository: WishRepository {
         return activeWishesResult
     }
 
+    var fetchUnfinishedWishesResult: [Wish]? = []
+
+    func fetchUnfinishedWishes() -> [Wish]? {
+        fetchUnfinishedWishesResult
+    }
+
     func fetchNotFinishCount(category: Category) -> Int {
         return fetchNotFinishCountResult
     }
