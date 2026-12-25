@@ -24,7 +24,6 @@ struct WishDocumentEditor: View {
     @State private var newStepTitle = ""
     @State private var isDiscardDialogPresented = false
     @State private var isPhotoPickerPresented = false
-    @State private var pickedPhoto: PhotosPickerItem?
     @State private var isRewriteLetterAlertPresented = false
     /// 캡처 여러 장 고르기 (GH-183 R-2)
     @State private var isCaptureBatchPickerPresented = false
@@ -108,8 +107,13 @@ struct WishDocumentEditor: View {
         } message: {
             Text(Strings.Detail.Letter.RewriteAlert.message)
         }
-        .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
-        .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
+        .wishPhotosPicker(
+            isPresented: $isPhotoPickerPresented,
+            remainingCount: state.photos.remainingCount,
+            onLoading: { viewModel.send(.loadingPhotos($0)) },
+            onPick: { viewModel.send(.pickPhotos($0)) },
+            onFailure: { viewModel.send(.pickPhotoFailed) }
+        )
         .photosPicker(
             isPresented: $isCaptureBatchPickerPresented,
             selection: $captureBatchItems,
@@ -431,7 +435,7 @@ struct WishDocumentEditor: View {
     }
 }
 
-// MARK: - 제목·사진 입력
+// MARK: - 제목 입력
 
 extension WishDocumentEditor {
     /// 제목 입력. 줄바꿈은 받지 않고 키보드를 내린다 (줄바꿈 키 = 완료)
@@ -448,18 +452,6 @@ extension WishDocumentEditor {
             }
         )
     }
-
-    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-        pickedPhoto = nil
-        Task { @MainActor in
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                viewModel.send(.pickPhoto(data))
-            } else {
-                viewModel.send(.pickPhotoFailed)
-            }
-        }
-    }
 }
 
 // MARK: - 캡처 여러 장으로 한 번에 담기 (GH-183)
@@ -470,13 +462,7 @@ extension WishDocumentEditor {
         guard !items.isEmpty else { return }
         captureBatchItems = []
         Task { @MainActor in
-            var images: [Data] = []
-            for item in items {
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    images.append(data)
-                }
-            }
-            viewModel.send(.pickCaptureBatchPhotos(images))
+            viewModel.send(.pickCaptureBatchPhotos(await items.loadImages().images))
         }
     }
 

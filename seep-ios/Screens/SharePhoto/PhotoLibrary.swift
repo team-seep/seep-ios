@@ -23,7 +23,8 @@ protocol PhotoLibraryProviding {
     func fetchPhotoIds() -> [String]
     /// 긴 변이 `maxPixelSize`를 넘지 않게 줄인 이미지
     func image(for photoId: String, maxPixelSize: CGFloat) async -> CGImage?
-    func savePNG(_ data: Data) async throws
+    /// PNG·JPEG 등 이미지 파일 데이터를 앨범에 넣는다
+    func saveImage(_ data: Data) async throws
 }
 
 /// Photos 프레임워크 구현. UIImage 를 쓰지 않으려고 원본 데이터를 받아 ImageIO 로 줄인다
@@ -66,7 +67,7 @@ final class PhotoLibrary: PhotoLibraryProviding {
         return Self.thumbnail(from: data, maxPixelSize: maxPixelSize)
     }
 
-    func savePNG(_ data: Data) async throws {
+    func saveImage(_ data: Data) async throws {
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)

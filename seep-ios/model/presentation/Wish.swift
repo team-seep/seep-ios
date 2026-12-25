@@ -42,6 +42,8 @@ struct Wish: Equatable, Hashable {
     var place: WishPlace?
     /// 붙인 사진 파일 이름. 비어 있으면 사진 없음 (GH-36)
     var photoFileName: String
+    /// 대표 다음 사진들의 파일 이름, 보여 줄 순서대로 (최대 9장, GH-206)
+    var morePhotoFileNames: [String]
     /// "미래의 나에게" 편지(최대 300자). 비어 있으면 편지 없음. 이루기 전에는 보여주지 않는다 (GH-61)
     var futureLetter: String
     /// 편지를 봉인한 시각. 편지가 없으면 nil (GH-61)
@@ -152,6 +154,7 @@ struct Wish: Equatable, Hashable {
         lastCheckedAt: Date? = nil,
         place: WishPlace? = nil,
         photoFileName: String = "",
+        morePhotoFileNames: [String] = [],
         futureLetter: String = "",
         futureLetterSealedAt: Date? = nil,
         manualOrder: Double = 0,
@@ -190,6 +193,7 @@ struct Wish: Equatable, Hashable {
         self.lastCheckedAt = lastCheckedAt
         self.place = place
         self.photoFileName = photoFileName
+        self.morePhotoFileNames = morePhotoFileNames
         self.futureLetter = futureLetter
         self.futureLetterSealedAt = futureLetterSealedAt
         self.manualOrder = manualOrder
@@ -201,6 +205,31 @@ struct Wish: Equatable, Hashable {
         self.challengeMembership = challengeMembership
         self.letGo = letGo
         self.createdAt = createdAt
+    }
+}
+
+/// 위시 사진 이름 목록 (GH-206). 맨 앞이 대표(`photoFileName`)이고 나머지는 `morePhotoFileNames`에 순서대로 둔다
+enum WishPhotoNames {
+    static let maxCount = 10
+
+    /// 저장 값(`wish.morePhotoFileNames`): 순서대로 줄바꿈으로 이은 파일 이름. 없으면 빈 문자열
+    static func stored(_ names: [String]) -> String {
+        names.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    static func names(stored: String) -> [String] {
+        stored.split(separator: "\n").map(String.init)
+    }
+}
+
+extension Wish {
+    /// 위시 사진 전부, 대표가 맨 앞 (GH-206 R-3)
+    var photoFileNames: [String] {
+        get { ([photoFileName] + morePhotoFileNames).filter { !$0.isEmpty } }
+        set {
+            photoFileName = newValue.first ?? ""
+            morePhotoFileNames = Array(newValue.dropFirst())
+        }
     }
 }
 

@@ -74,6 +74,8 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var letGoReason: String
     /// 보낼 때 남긴 한 줄(최대 50자). 비어 있으면 없음
     var letGoNote: String
+    /// 대표 다음 사진 파일 이름들, 순서대로 줄바꿈으로 이은 값. 비어 있으면 한 장 이하 (GH-206, 마이그레이션 v23)
+    var morePhotoFileNames: String
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
@@ -295,6 +297,7 @@ extension WishRecord {
         self.letGoAt = wish.letGo?.at
         self.letGoReason = wish.letGo?.reason?.rawValue ?? ""
         self.letGoNote = wish.letGo?.note ?? ""
+        self.morePhotoFileNames = WishPhotoNames.stored(wish.morePhotoFileNames)
         self.createdAt = wish.createdAt
         self.updatedAt = updatedAt
         self.deletedAt = nil
@@ -455,6 +458,8 @@ extension Wish {
     ) {
         // 기기 달력(Calendar.current)으로 맞춘다. 화면(SoftDeadline 등)도 실제 앱에서는 같은 달력을 쓴다
         let deadline = Self.deadline(stored: record.deadlineKind, endDate: record.date)
+        // v23 전 앱이 대표만 지우면 목록만 남는다. 목록의 첫 사진을 대표로 본다 (GH-206)
+        let photoNames = ([record.photoFileName] + WishPhotoNames.names(stored: record.morePhotoFileNames)).filter { !$0.isEmpty }
         self.init(
             id: record.id,
             emoji: record.emoji,
@@ -493,7 +498,8 @@ extension Wish {
                 longitude: record.longitude,
                 region: record.placeRegion
             ),
-            photoFileName: record.photoFileName,
+            photoFileName: photoNames.first ?? "",
+            morePhotoFileNames: Array(photoNames.dropFirst()),
             futureLetter: record.futureLetter,
             futureLetterSealedAt: record.futureLetterSealedAt,
             manualOrder: record.manualOrder,
