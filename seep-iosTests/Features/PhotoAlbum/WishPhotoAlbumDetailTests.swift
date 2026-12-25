@@ -272,7 +272,8 @@ final class WishPhotoAlbumDetailTests: ViewModelTestCase {
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
-                nearbyAlertScheduler: MockNearbyAlertScheduler()
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
             )
         )
         detail.send(.onAppear)
