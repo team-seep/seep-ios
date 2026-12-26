@@ -53,7 +53,7 @@ final class WishDetailViewModel {
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
         self.dependency = dependency
-        if let wish = fetchAlignedWish() {
+        if let wish = dependency.fetchAlignedWish(id: config.wishId) {
             reloadChain()
             // "가는 김에" 섹션을 그릴지 알려면 섹션 ViewModel 이 먼저 있어야 한다 (GH-134)
             makeSectionViewModels(wish: wish)
@@ -301,20 +301,8 @@ final class WishDetailViewModel {
 
     // MARK: 위시 반영
 
-    /// 저장소에서 위시를 읽는다. 구버전 앱이 가고·하고 위시의 목표 금액을 0 으로 덮었으면 예산 합계로 맞춘 뒤 돌려준다 (GH-181 R-11)
-    private func fetchAlignedWish() -> Wish? {
-        guard let wish = dependency.wishRepository.fetchWish(id: config.wishId) else { return nil }
-        guard wish.needsBudgetTargetAlignment,
-              case .success(let aligned) = dependency.wishRepository.alignBudgetTarget(wishId: wish.id) else { return wish }
-        // 목표 금액이 0 이면 적금 계획 알림이 꺼져 있다. 되찾은 목표로 다시 맞춘다
-        if aligned.savingPlan != nil {
-            dependency.notificationManager.updateSavingPlanNotification(wish: aligned)
-        }
-        return aligned
-    }
-
     private func reload() {
-        guard let wish = fetchAlignedWish() else {
+        guard let wish = dependency.fetchAlignedWish(id: config.wishId) else {
             // 다른 곳(위젯 등)에서 지워졌다
             if state.wish != nil {
                 route = .close

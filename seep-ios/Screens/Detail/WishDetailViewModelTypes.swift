@@ -159,3 +159,18 @@ extension WishDetailViewModel {
         }
     }
 }
+
+// MARK: 위시 읽기 — 뷰모델 본문이 400줄을 넘지 않게 나눴다 (R7)
+extension WishDetailViewModel.Dependency {
+    /// 저장소에서 위시를 읽는다. 구버전 앱이 가고·하고 위시의 목표 금액을 0 으로 덮었으면 예산 합계로 맞춘 뒤 돌려준다 (GH-181 R-11)
+    func fetchAlignedWish(id: String) -> Wish? {
+        guard let wish = wishRepository.fetchWish(id: id) else { return nil }
+        guard wish.needsBudgetTargetAlignment,
+              case .success(let aligned) = wishRepository.alignBudgetTarget(wishId: wish.id) else { return wish }
+        // 목표 금액이 0 이면 적금 계획 알림이 꺼져 있다. 되찾은 목표로 다시 맞춘다
+        if aligned.savingPlan != nil {
+            notificationManager.updateSavingPlanNotification(wish: aligned)
+        }
+        return aligned
+    }
+}

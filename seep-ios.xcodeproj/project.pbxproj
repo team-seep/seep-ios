@@ -37,6 +37,7 @@
 		0B743360ADA3997F8023429A /* WishStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C61661017325985EC539EDE /* WishStep.swift */; };
 		0B7C58132A74FB546390AD89 /* WidgetDeepLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DEF2704B1E8EB3700E4C08 /* WidgetDeepLinkTests.swift */; };
 		0C0BBF87190A39169C6C8932 /* MapPlaceResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 062B010E65C6306074F2F11E /* MapPlaceResolver.swift */; };
+		0C10A4D995A299342F62A81A /* WishRepositoryImpl+Challenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3665184E7FD7A998C417ADB /* WishRepositoryImpl+Challenge.swift */; };
 		0C97D02F3451D41B2B34AEAE /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92857D5DEEF16283D9A512E0 /* Category.swift */; };
 		0D4C7D6973CAEE01F1B1EC7A /* WidgetDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B6A4EDCB1C412309C4C69D /* WidgetDeepLink.swift */; };
 		0DB2B951AA71504BFDC6E0C5 /* LogEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6F6AA1795F18D226F52E63E /* LogEvent.swift */; };
@@ -198,6 +199,7 @@
 		54D5EEB8BBEB4F570587B5F4 /* DisplayDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B539B646E6CBAC6680C8B8A /* DisplayDate.swift */; };
 		553E910CFF2BB4812A09CF4D /* ViewType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 513DA4E27E5D3301A9F4E265 /* ViewType.swift */; };
 		55B8027F4EB9CB01919CF60E /* WishPhotoStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD48731168132E7A8F9F476D /* WishPhotoStorage.swift */; };
+		55EC521E7D300FF1B2A155C2 /* WishRepositoryImpl+Challenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3665184E7FD7A998C417ADB /* WishRepositoryImpl+Challenge.swift */; };
 		56D364CF9F9A6AE970B072BF /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C5532E460ABEFF059D3B21EE /* SwiftUI.framework */; };
 		56FBC3BB8D9388CE65433A69 /* SavingDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322914335939F84230DB7 /* SavingDTO.swift */; };
 		57185CE08621E1FB45E97151 /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA07B5180CAEB9F0A03746E9 /* SyncEngine.swift */; };
@@ -921,6 +923,7 @@
 		F2911C3DCC291D17A13CD636 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		F33DAB8A20DA3973C69C38F5 /* YearReviewSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearReviewSummaryTests.swift; sourceTree = "<group>"; };
 		F36162DDE88EAE967B8A8271 /* RemotePhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemotePhotoStore.swift; sourceTree = "<group>"; };
+		F3665184E7FD7A998C417ADB /* WishRepositoryImpl+Challenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WishRepositoryImpl+Challenge.swift"; sourceTree = "<group>"; };
 		F5FA010155D5FCFB1F74BB74 /* FoundationModels.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FoundationModels.framework; path = System/Library/Frameworks/FoundationModels.framework; sourceTree = SDKROOT; };
 		F74EFEC4E1202225C55BDFB2 /* AuthenticationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationManager.swift; sourceTree = "<group>"; };
 		F7A234C7528B33050C19B7F8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
@@ -1341,6 +1344,7 @@
 				52A858876AFF271B08ED3F0C /* WishChain.swift */,
 				225CF347AB0286BABCA34092 /* WishRecordStore.swift */,
 				C42B6BAFC44B0F9D31B1AF78 /* WishRepository.swift */,
+				F3665184E7FD7A998C417ADB /* WishRepositoryImpl+Challenge.swift */,
 				0C6265620D4A5514347D46E4 /* WishRepositoryImpl+LetGo.swift */,
 			);
 			path = Repository;
@@ -2226,6 +2230,7 @@
 				762EFF043E375150EA367B62 /* WishRecord.swift in Sources */,
 				8BE9AF742410C457B530CA1C /* WishRecordStore.swift in Sources */,
 				929B4A029FBC752092A39290 /* WishRepository.swift in Sources */,
+				0C10A4D995A299342F62A81A /* WishRepositoryImpl+Challenge.swift in Sources */,
 				E270C152213C96D83E782A2A /* WishRepositoryImpl+LetGo.swift in Sources */,
 				0123225BBB860ED7B83A82FE /* WishSaving.swift in Sources */,
 				E0FEB81AA5A225A67A89BF3D /* WishSearchMatcher.swift in Sources */,
@@ -2424,6 +2429,7 @@
 				50216229C22269CB9E0C0462 /* WishRecord.swift in Sources */,
 				E7139D069266256BDDD57439 /* WishRecordStore.swift in Sources */,
 				751E6A05BE9585DB05DE9B30 /* WishRepository.swift in Sources */,
+				55EC521E7D300FF1B2A155C2 /* WishRepositoryImpl+Challenge.swift in Sources */,
 				584A4449DAC94D7414FEB6DB /* WishRepositoryImpl+LetGo.swift in Sources */,
 				1051AB22E572A6E8D8DB64CB /* WishSaving.swift in Sources */,
 				91A192B6F0EF185CFB7923C1 /* WishSearchMatcher.swift in Sources */,
