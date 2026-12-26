@@ -25,7 +25,8 @@ final class AppearanceFeatureTests: ViewModelTestCase {
             deviceInfo: DeviceInfo(appVersion: "2.5.1", osVersion: "27.0", deviceModel: "iPhone18,1"),
             appStoreID: nil,
             contactEmail: nil,
-            pasteboard: MockPasteboard()
+            pasteboard: MockPasteboard(),
+            onThisDayNotification: MockOnThisDayNotificationRefreshing()
         ))
     }
 

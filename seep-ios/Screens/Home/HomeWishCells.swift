@@ -15,7 +15,10 @@ struct HomeWishRow: View {
                 .opacity(contentOpacity)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
-                    HomeWishTitle(wish: item.wish, lineLimit: 1)
+                    HomeWishTitle(title: item.wish.title, isFinished: item.wish.isSuccess, lineLimit: 1)
+                    if item.isTogether {
+                        HomeTogetherIcon()
+                    }
                     if item.isPinned {
                         HomePinIcon()
                     }
@@ -48,6 +51,8 @@ struct HomeWishRow: View {
                 .font(.appleMedium(size: 12))
                 .foregroundStyle(Color.gray4)
                 .lineLimit(1)
+        } else if let partnerName = item.finishedPartnerName {
+            HomePartnerFinishedLine(partnerName: partnerName, action: onToggle)
         } else {
             if item.nextStep != nil {
                 // 다음 단계 칩이 있으면 태그 뱃지를 빼고 칩 제목이 남은 폭에서 말줄임된다 (GH-142 R-7)
@@ -107,8 +112,11 @@ struct HomeWishTile: View {
                 } else {
                     defaultLayout
                 }
-                if item.isPinned {
-                    HomePinIcon()
+                if item.isPinned || item.isTogether {
+                    HStack(spacing: 6) {
+                        if item.isTogether { HomeTogetherIcon() }
+                        if item.isPinned { HomePinIcon() }
+                    }
                         .padding(.top, hasPhoto ? HomeGridLayout.Photo.height + 8 : 24)
                         .padding(.trailing, 14)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -140,7 +148,7 @@ struct HomeWishTile: View {
 
     private var defaultLayout: some View {
         HomeGridTileContent(emoji: item.wish.emoji) {
-            HomeWishTitle(wish: item.wish, lineLimit: 2)
+            HomeWishTitle(title: item.wish.title, isFinished: item.wish.isSuccess, lineLimit: 2)
         } bottom: {
             bottomBadges
         }
@@ -166,7 +174,7 @@ struct HomeWishTile: View {
                     .offset(y: HomeGridLayout.Photo.emojiCircleSize - HomeGridLayout.Photo.emojiCircleOverlap)
             }
             .frame(height: HomeGridLayout.Photo.height)
-            HomeWishTitle(wish: item.wish, lineLimit: 2)
+            HomeWishTitle(title: item.wish.title, isFinished: item.wish.isSuccess, lineLimit: 2)
                 .padding(.top, 20)
                 .padding(.horizontal, 14)
             Spacer(minLength: 0)
@@ -179,7 +187,10 @@ struct HomeWishTile: View {
 
     @ViewBuilder
     private var bottomBadges: some View {
-        if let nextStep = item.nextStep, let progress = item.stepProgress {
+        if let partnerName = item.finishedPartnerName {
+            HomePartnerFinishedLine(partnerName: partnerName, isStacked: true, action: onToggle)
+                .padding(.trailing, 36)
+        } else if let nextStep = item.nextStep, let progress = item.stepProgress {
             nextStepBadges(nextStep: nextStep, progress: progress)
         } else if item.inProgressDays == nil {
             VStack(alignment: .leading, spacing: 6) {
@@ -311,16 +322,18 @@ extension View {
     }
 }
 
-/// 위시 제목. 완료 흐름 중이면 gray4 취소선
+/// 위시 제목. 완료 흐름 중이면 gray4 취소선.
+/// `Wish`를 통째로 받지 않는다 — `Wish ==`는 id 만 비교해 상대가 제목을 고쳐도 다시 그리지 않는다 (GH-201)
 struct HomeWishTitle: View {
-    let wish: Wish
+    let title: String
+    let isFinished: Bool
     let lineLimit: Int
 
     var body: some View {
-        Text(verbatim: wish.title)
+        Text(verbatim: title)
             .font(.appleSemiBold(size: 16))
             .foregroundStyle(Color.gray5)
-            .strikethrough(wish.isSuccess, color: .gray4)
+            .strikethrough(isFinished, color: .gray4)
             .lineLimit(lineLimit)
             .multilineTextAlignment(.leading)
     }
@@ -333,6 +346,47 @@ struct HomePinIcon: View {
             .font(.system(size: 14))
             .foregroundStyle(Color.gray4)
             .accessibilityLabel(Text(Strings.Home.Pin.pin))
+    }
+}
+
+/// 상대와 같이 이루는 싶 (GH-201). 고정 핀과 같은 크기·색
+struct HomeTogetherIcon: View {
+    var body: some View {
+        Image(systemName: "person.2.fill")
+            .font(.system(size: 12))
+            .foregroundStyle(Color.gray4)
+            .accessibilityLabel(Text(Strings.Together.Home.accessibility))
+    }
+}
+
+/// "지은님이 이뤘다고 했어요 · 나도 이뤘어요" (GH-201). 뱃지 줄 자리에 그린다. 버튼은 체크 버튼과 같은 이루기 흐름을 연다
+struct HomePartnerFinishedLine: View {
+    let partnerName: String
+    /// 그리드는 칸이 좁아 두 줄로 쌓는다
+    var isStacked = false
+    let action: () -> Void
+
+    var body: some View {
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 6))
+        layout {
+            Text(verbatim: Strings.Together.Finished.lineFormat(TogetherName.display(partnerName)))
+                .font(.appleMedium(size: 12))
+                .foregroundStyle(Color.gray4)
+                .lineLimit(isStacked ? 2 : 1)
+            Button(action: action) {
+                Text(Strings.Together.Finished.meToo)
+                    .font(.appleBold(size: 12))
+                    .foregroundStyle(Color.seepBlue)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(height: 20)
+                    // 보이는 글보다 아래로 넓혀 누르기 쉽게 한다 (다음 단계 칩과 같은 규칙)
+                    .contentShape(HitArea(bottom: 23))
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 

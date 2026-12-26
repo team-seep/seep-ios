@@ -58,6 +58,9 @@ final class WishActivityRepositoryTests: XCTestCase {
             wishRepository: sut,
             remoteConfigRepository: ActivityStubRemoteConfig(),
             logManager: MockLogManager(),
+            notificationManager: MockNotificationManager(),
+            linkPreviewCache: MockLinkPreviewCache(),
+            photoStorage: MockWishPhotoStorage(),
             now: { today.addingTimeInterval(2 * 60 * 60) },
             calendar: calendar
         ))

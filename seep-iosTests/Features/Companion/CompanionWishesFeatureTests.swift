@@ -214,7 +214,9 @@ final class CompanionWishesFeatureTests: ViewModelTestCase {
                 photoStorage: MockWishPhotoStorage(),
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
-                calendarManager: MockCalendarManager()
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
             )
         )
         detail.send(.onAppear)

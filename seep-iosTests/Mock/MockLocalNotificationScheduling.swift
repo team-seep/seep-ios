@@ -17,6 +17,10 @@ final class MockLocalNotificationScheduling: LocalNotificationScheduling {
         identifiers.forEach { pending[$0] = nil }
     }
 
+    func pendingIdentifiers() async -> [String] {
+        Array(pending.keys)
+    }
+
     /// 적금 계획 알림만 (id 가 savingPlan- 으로 시작)
     func savingPlanRequests(wishId: String) -> [UNNotificationRequest] {
         pending.values

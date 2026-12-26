@@ -72,7 +72,9 @@ struct PadRootView: View {
     private var usesDetailColumn: Bool {
         switch router.padSection {
         case .category:
+            // 싶 달력에서는 그리드 보기여도 상세 열을 둔다. 싶을 고를 때 열 수가 바뀌면 달력이 새로 만들어져 보던 달을 잃는다 (GH-207 R-11)
             return !router.padHomeUsesGrid || router.padSelection != nil || router.padShowsNewYearChallenge
+                || router.wishPath.contains(.wishCalendar)
         case .finished, .settings:
             return true
         case .badges, .placeMap:

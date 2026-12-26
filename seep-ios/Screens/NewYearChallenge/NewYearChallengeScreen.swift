@@ -115,7 +115,13 @@ struct NewYearChallengeScreen: View {
                     viewModel.send(.confirmDeleteSelected)
                 }
             },
-            message: { Text(Strings.Home.Select.DeleteAlert.message) }
+            message: {
+                // 같이 이루는 싶이 들어 있으면 한 줄을 덧붙인다 (GH-201)
+                Text(verbatim: [
+                    Strings.Home.Select.DeleteAlert.message,
+                    viewModel.state.deletesTogetherWish ? Strings.Together.Delete.message : nil
+                ].compactMap { $0 }.joined(separator: "\n"))
+            }
         )
         .alert(
             errorMessage ?? "",

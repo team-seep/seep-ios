@@ -27,7 +27,11 @@ final class WishSavingsFeatureTests: ViewModelTestCase {
     private func makeViewModel(wish: Wish) -> WishSavingsViewModel {
         WishSavingsViewModel(
             config: .init(wish: wish),
-            dependency: .init(wishRepository: mockRepository, logManager: logManager)
+            dependency: .init(
+                wishRepository: mockRepository,
+                notificationManager: MockNotificationManager(),
+                logManager: logManager
+            )
         )
     }
 

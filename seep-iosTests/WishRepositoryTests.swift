@@ -139,7 +139,7 @@ final class WishRepositoryTests: XCTestCase {
         _ = try sut.updatePin(wishId: "wish-1", isPinned: true).get()
         _ = try sut.markChecked(wishId: "wish-1").get()
         _ = try sut.updatePlace(wishId: "wish-1", place: WishPlace(name: "공원", address: "부산", latitude: 35, longitude: 129)).get()
-        let wish = try sut.updatePhoto(wishId: "wish-1", fileName: "a.jpg").get()
+        let wish = try sut.updatePhotos(wishId: "wish-1", fileNames: ["a.jpg"]).get()
 
         // Then
         XCTAssertEqual(steps.map(\.isDone), [true])

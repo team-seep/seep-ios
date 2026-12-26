@@ -64,6 +64,9 @@ final class FinishedFeatureTests: ViewModelTestCase {
             wishRepository: wishRepository,
             remoteConfigRepository: FinishedStubRemoteConfig(period: period),
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
+            linkPreviewCache: MockLinkPreviewCache(),
+            photoStorage: MockWishPhotoStorage(),
             now: { now },
             calendar: calendar
         ))

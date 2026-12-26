@@ -11,12 +11,23 @@ final class FakeSyncServer: RemoteWishStore, @unchecked Sendable {
         var serverUpdatedAt: RemoteTimestamp
         /// Firestore TTL 필드. 삭제 표시 문서에만 있다
         var purgeAt: Date?
+        /// 문서를 읽을 수 있는 사람. nil 이면 테스트가 바로 넣은 문서라 누구나 받는다 (GH-201)
+        var memberUids: [String]?
     }
 
     private(set) var documents: [SyncCollection: [String: Stored]] = [:]
     private(set) var pushCallCount = 0
     var failPush = false
     private var tick: Int64 = 0
+
+    func nextTimestamp() -> RemoteTimestamp {
+        tick += 1
+        return RemoteTimestamp(seconds: tick, nanoseconds: 0)
+    }
+
+    func store(_ collection: SyncCollection, id: String, _ stored: Stored) {
+        documents[collection, default: [:]][id] = stored
+    }
 
     struct Failure: Error {}
 
@@ -31,13 +42,15 @@ final class FakeSyncServer: RemoteWishStore, @unchecked Sendable {
             self.documents[document.collection, default: [:]][document.id] = Stored(
                 fields: stored,
                 serverUpdatedAt: timestamp,
-                purgeAt: document.isDeleted ? metadata.purgeAt : nil
+                purgeAt: document.isDeleted ? metadata.purgeAt : nil,
+                memberUids: [metadata.ownerUid]
             )
         }
     }
 
     func pull(_ collection: SyncCollection, uid: String, after cursor: RemoteTimestamp?) async throws -> [SyncDocument] {
         (documents[collection] ?? [:])
+            .filter { entry in entry.value.memberUids?.contains(uid) ?? true }
             .filter { entry in cursor.map { entry.value.serverUpdatedAt > $0 } ?? true }
             .sorted { ($0.value.serverUpdatedAt, $0.key) < ($1.value.serverUpdatedAt, $1.key) }
             .map { SyncDocument(collection: collection, id: $0.key, fields: $0.value.fields, serverUpdatedAt: $0.value.serverUpdatedAt) }
@@ -52,6 +65,220 @@ final class FakeSyncServer: RemoteWishStore, @unchecked Sendable {
     func put(_ collection: SyncCollection, id: String, fields: [String: SyncValue]) {
         tick += 1
         documents[collection, default: [:]][id] = Stored(fields: fields, serverUpdatedAt: RemoteTimestamp(seconds: tick, nanoseconds: 0))
+    }
+}
+
+// MARK: 공유 사본 (GH-201) — `firestore.rules`·`functions/index.js`와 같은 규칙만 흉내 낸다
+
+extension FakeSyncServer {
+    func pushShared(_ documents: [SyncDocument], memberUids: [String], metadata: SyncMetadata) async throws {
+        if failPush { throw Failure() }
+        let me = metadata.ownerUid
+        for document in documents {
+            guard let sharedId = document.sharedWishId, let parent = self.documents[.sharedWish]?[sharedId],
+                  let members = parent.memberUids, members.contains(me) else { throw SharedPushError.rejected }
+            if document.collection == .sharedWishStep {
+                let stored = self.documents[.sharedWishStep]?[document.id]?.fields["checkedByUid"]
+                let checker = document.fields["checkedByUid"] ?? .null
+                guard memberUids == members, checker.isNull || checker.stringValue == me || checker == stored else {
+                    throw SharedPushError.rejected
+                }
+            }
+        }
+        pushCallCount += 1
+        let timestamp = nextTimestamp()
+        for document in documents {
+            var stored = self.documents[document.collection]?[document.id]?.fields ?? [:]
+            var fields = document.fields
+            if document.collection == .sharedWish {
+                for key in ["memberUids", "memberNames", "leftAt", "leftName", "category"] { fields[key] = nil }
+            }
+            stored.merge(fields) { _, new in new }
+            let members = document.sharedWishId.flatMap { self.documents[.sharedWish]?[$0]?.memberUids }
+            store(document.collection, id: document.id, .init(fields: stored, serverUpdatedAt: timestamp, memberUids: members))
+        }
+    }
+
+    func fetchSharedWish(id: String) async throws -> SyncDocument? {
+        documents[.sharedWish]?[id].map {
+            SyncDocument(collection: .sharedWish, id: id, fields: $0.fields, serverUpdatedAt: $0.serverUpdatedAt)
+        }
+    }
+
+    func setMembers(_ members: [String], names: [String: String], leftAt: Date?, sharedWishId: String) {
+        let timestamp = nextTimestamp()
+        guard var wish = documents[.sharedWish]?[sharedWishId] else { return }
+        wish.memberUids = members
+        wish.serverUpdatedAt = timestamp
+        wish.fields["memberUids"] = .text(SharedWishRecord.json(members))
+        wish.fields["memberNames"] = .text(SharedWishRecord.json(names))
+        if let finisher = wish.fields["finishedByUid"]?.stringValue, !members.contains(finisher) {
+            wish.fields["finishedByUid"] = .null
+            wish.fields["finishedAt"] = .null
+        }
+        wish.fields["leftAt"] = leftAt.map { .double($0.timeIntervalSinceReferenceDate) } ?? .null
+        store(.sharedWish, id: sharedWishId, wish)
+        for (id, step) in documents[.sharedWishStep] ?? [:] where step.fields["sharedWishId"]?.stringValue == sharedWishId {
+            var step = step
+            step.memberUids = members
+            step.serverUpdatedAt = timestamp
+            store(.sharedWishStep, id: id, step)
+        }
+    }
+}
+
+/// 로그인한 사람 하나가 보는 초대·멤버 함수. 데이터는 `FakeSyncServer`에 같이 둔다
+final class FakeTogetherStore: RemoteTogetherStore, @unchecked Sendable {
+    /// 초대·차단은 두 사람이 같이 본다
+    final class Shared: @unchecked Sendable {
+        var invites: [String: TogetherInvite] = [:]
+        var blocks: Set<String> = []
+        var isOffline = false
+    }
+
+    let server: FakeSyncServer
+    let shared: Shared
+    let uid: String
+    let now: () -> Date
+    private(set) var leaveCallCount = 0
+
+    init(server: FakeSyncServer, shared: Shared, uid: String, now: @escaping () -> Date) {
+        self.server = server
+        self.shared = shared
+        self.uid = uid
+        self.now = now
+    }
+
+    func create(_ copy: SharedCopy, invite: TogetherInvite, uid: String, schemaVersion: String) async throws {
+        try checkOnline()
+        let timestamp = server.nextTimestamp()
+        server.store(.sharedWish, id: copy.wish.id, .init(fields: Self.fields(copy.wish), serverUpdatedAt: timestamp, memberUids: copy.wish.members))
+        for step in copy.steps {
+            server.store(.sharedWishStep, id: step.id, .init(fields: Self.fields(step), serverUpdatedAt: timestamp, memberUids: copy.wish.members))
+        }
+        shared.invites[invite.token] = invite
+    }
+
+    func createInvite(_ invite: TogetherInvite) async throws {
+        try checkOnline()
+        guard members(of: invite.sharedWishId) == [uid] else { throw TogetherError.failed }
+        shared.invites[invite.token] = invite
+    }
+
+    func fetchInvite(token: String) async throws -> TogetherInvite {
+        try checkOnline()
+        guard let invite = shared.invites[token] else { throw TogetherError.notFound }
+        return invite
+    }
+
+    func join(token: String, name: String) async throws -> SharedCopy {
+        try checkOnline()
+        guard var invite = shared.invites[token] else { throw TogetherError.notFound }
+        guard let members = members(of: invite.sharedWishId) else { throw TogetherError.notFound }
+        if !members.contains(uid) {
+            guard invite.inviterUid != uid else { throw TogetherError.ownInvite }
+            guard !invite.isUsed else { throw TogetherError.used }
+            guard invite.expiresAt > now() else { throw TogetherError.expired }
+            guard members.count == 1 else { throw TogetherError.full }
+            guard shared.blocks.isDisjoint(with: ["\(uid)_\(members[0])", "\(members[0])_\(uid)"]) else { throw TogetherError.notFound }
+            invite.isUsed = true
+            shared.invites[token] = invite
+            var names = self.names(of: invite.sharedWishId)
+            names[uid] = name
+            server.setMembers(members + [uid], names: names, leftAt: nil, sharedWishId: invite.sharedWishId)
+        }
+        return try copy(invite.sharedWishId)
+    }
+
+    func leave(sharedWishId: String, onlyIfAlone: Bool) async throws {
+        try checkOnline()
+        leaveCallCount += 1
+        guard let members = members(of: sharedWishId), members.contains(uid) else { return }
+        if onlyIfAlone, members.count > 1 { throw TogetherError.full }
+        shared.invites = shared.invites.filter { $0.value.sharedWishId != sharedWishId }
+        let rest = members.filter { $0 != uid }
+        if rest.isEmpty {
+            for (id, step) in server.documents[.sharedWishStep] ?? [:] where step.fields["sharedWishId"]?.stringValue == sharedWishId {
+                server.purge(.sharedWishStep, id: id)
+            }
+            server.purge(.sharedWish, id: sharedWishId)
+        } else {
+            let names = self.names(of: sharedWishId).filter { $0.key != uid }
+            server.setMembers(rest, names: names, leftAt: now(), sharedWishId: sharedWishId)
+        }
+    }
+
+    func block(partnerUid: String, uid: String) async throws {
+        try checkOnline()
+        shared.blocks.insert("\(uid)_\(partnerUid)")
+    }
+
+    private func checkOnline() throws {
+        if shared.isOffline { throw TogetherError.offline }
+    }
+
+    private func members(of id: String) -> [String]? { server.documents[.sharedWish]?[id]?.memberUids }
+
+    private func names(of id: String) -> [String: String] {
+        let json = server.documents[.sharedWish]?[id]?.fields["memberNames"]?.stringValue ?? "{}"
+        return (try? JSONDecoder().decode([String: String].self, from: Data(json.utf8))) ?? [:]
+    }
+
+    private func copy(_ id: String) throws -> SharedCopy {
+        guard let wish = server.documents[.sharedWish]?[id]?.fields else { throw TogetherError.notFound }
+        func date(_ value: SyncValue?) -> Date? { value?.doubleValue.map(Date.init(timeIntervalSinceReferenceDate:)) }
+        let record = SharedWishRecord(
+            id: id,
+            memberUids: wish["memberUids"]?.stringValue ?? "[]",
+            memberNames: wish["memberNames"]?.stringValue ?? "{}",
+            title: wish["title"]?.stringValue ?? "",
+            emoji: wish["emoji"]?.stringValue ?? "",
+            category: wish["category"]?.stringValue ?? "",
+            date: date(wish["date"]),
+            deadlineKind: wish["deadlineKind"]?.stringValue ?? "",
+            finishedByUid: wish["finishedByUid"]?.stringValue,
+            finishedAt: date(wish["finishedAt"]),
+            leftAt: nil,
+            leftName: "",
+            updatedAt: date(wish["updatedAt"]) ?? now(),
+            deletedAt: nil
+        )
+        let steps = (server.documents[.sharedWishStep] ?? [:])
+            .filter { $0.value.fields["sharedWishId"]?.stringValue == id && $0.value.fields["deletedAt"]?.isNull != false }
+            .map { stepId, stored in
+                SharedWishStepRecord(
+                    id: stepId,
+                    sharedWishId: id,
+                    title: stored.fields["title"]?.stringValue ?? "",
+                    isDone: stored.fields["isDone"]?.doubleValue == 1,
+                    doneAt: date(stored.fields["doneAt"]),
+                    checkedByUid: stored.fields["checkedByUid"]?.stringValue,
+                    order: Int(stored.fields["order"]?.doubleValue ?? 0),
+                    updatedAt: date(stored.fields["updatedAt"]) ?? now(),
+                    deletedAt: nil
+                )
+            }
+        return SharedCopy(wish: record, steps: steps)
+    }
+
+    private static func value(_ date: Date?) -> SyncValue { date.map { .double($0.timeIntervalSinceReferenceDate) } ?? .null }
+
+    private static func fields(_ wish: SharedWishRecord) -> [String: SyncValue] {
+        [
+            "memberUids": .text(wish.memberUids), "memberNames": .text(wish.memberNames),
+            "title": .text(wish.title), "emoji": .text(wish.emoji), "category": .text(wish.category),
+            "date": value(wish.date), "deadlineKind": .text(wish.deadlineKind),
+            "finishedByUid": .null, "finishedAt": .null, "leftAt": .null,
+            "updatedAt": value(wish.updatedAt), "deletedAt": .null
+        ]
+    }
+
+    private static func fields(_ step: SharedWishStepRecord) -> [String: SyncValue] {
+        [
+            "sharedWishId": .text(step.sharedWishId), "title": .text(step.title), "isDone": .integer(step.isDone ? 1 : 0),
+            "doneAt": value(step.doneAt), "checkedByUid": step.checkedByUid.map(SyncValue.text) ?? .null,
+            "order": .integer(Int64(step.order)), "updatedAt": value(step.updatedAt), "deletedAt": .null
+        ]
     }
 }
 
@@ -94,7 +321,8 @@ final class SyncTestDevice {
         server: FakeSyncServer,
         photoServer: FakePhotoServer = FakePhotoServer(),
         clock: Date,
-        makeNotificationManager: ((WishRepository) -> NotificationManagerProtocol)? = nil
+        makeNotificationManager: ((WishRepository) -> NotificationManagerProtocol)? = nil,
+        together: RemoteTogetherStore? = nil
     ) throws {
         self.clock = clock
         database = try AppDatabase.makeInMemory()
@@ -115,7 +343,8 @@ final class SyncTestDevice {
             reloadWidgets: { reload?() },
             logManager: logManager,
             now: { nowBox?() ?? Date() },
-            onThisDay: onThisDay
+            onThisDay: onThisDay,
+            together: together ?? FakeTogetherStore(server: server, shared: .init(), uid: "", now: Date.init)
         ))
         nowBox = { [unowned self] in self.clock }
         reload = { [unowned self] in self.widgetReloadCount += 1 }

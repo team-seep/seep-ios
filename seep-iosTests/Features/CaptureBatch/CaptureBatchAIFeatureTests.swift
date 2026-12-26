@@ -218,7 +218,7 @@ final class CaptureBatchAIFeatureTests: ViewModelTestCase {
         complete(sheet, at: 2, with: PhotoWishGuess(titles: [], category: nil, priceText: nil, recognized: false))
         // 4번째는 응답하지 않아 시간 초과
         waitUntil { self.photoWishRecognizer.callCount == 4 }
-        waitUntil(timeout: 3) { !sheet.state.isAnalyzing }
+        waitUntil { !sheet.state.isAnalyzing }
 
         // Then
         for index in 0..<4 {

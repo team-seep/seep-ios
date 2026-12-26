@@ -70,7 +70,7 @@ xcodebuild build \
 
 상세·예외는 [RULES.md](docs/architecture/RULES.md). 기존 위반은 `.swiftlint-baseline.json`에 동결, **새 위반만** 실패.
 
-- **R1** 화면은 SwiftUI View + `@Observable` ViewModel. `import UIKit`·UIKit 래퍼(`UIViewRepresentable`·`UIHostingController`) 금지 (예외: `AppDelegate.swift`, 공유 확장 진입점 `share-extension/ShareViewController.swift`)
+- **R1** 화면은 SwiftUI View + `@Observable` ViewModel. `import UIKit`·UIKit 래퍼(`UIViewRepresentable`·`UIHostingController`) 금지 (예외: `AppDelegate.swift`, 공유 확장 진입점 `share-extension/ShareViewController.swift`, 시스템 공유 시트 `AppShell/SystemShareSheet.swift`)
 - **R2** `*ViewModel.swift`는 `import UIKit`·`import SwiftUI`·`UIApplication.shared` 금지(`Foundation`·`Observation`·필요하면 `Combine`). 의존은 `Dependency`로 주입, protocol 타입
 - **R3** DB 접근(`AppDatabase.writer.read/write`·`db.execute`·이전용 `Realm()`)은 `seep-ios/Repository/`에서만. 위젯도 `WidgetWishRepository`·`WidgetCheckRepository`를 거친다 (예외: AppDelegate)
 - **R4** `model/dto/` 레코드 저장 프로퍼티를 바꾸면 **`Repository/AppDatabase.swift`** `migrator`에 새 마이그레이션 추가. 동기화 대비로 UUID PK, 모든 테이블에 `updatedAt`·`deletedAt`(삭제는 표시만), PK 외 UNIQUE 금지
@@ -80,7 +80,7 @@ xcodebuild build \
 - **R8** `print`·`try!`·`as!` 금지
 - **R9** ViewModel 구조 Action/State/Route/Config/Dependency, View는 `send(_:)`로만 입력, `state` 하나를 읽고, `route`를 처리한 뒤 `send(.routeHandled)`
 - **R10** 프로젝트 구성은 `project.yml`로만(`make project`), pbxproj 직접 수정 금지
-- **R11** Firestore·Auth·Storage import는 `Repository/Sync/`·`Services/Account/`에서만. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`만 의존 (GH-93, 설계 `docs/architecture/server-sync-design.md`)
+- **R11** Firestore·Auth·Storage·Functions import는 `Repository/Sync/`·`Services/Account/`에서만. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`·`TogetherManagerProtocol`만 의존 (GH-93, 설계 `docs/architecture/server-sync-design.md`)
 
 ## 로그 (트래킹 이벤트)
 

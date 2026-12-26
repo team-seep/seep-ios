@@ -29,6 +29,7 @@ final class NewYearChallengeFeatureTests: ViewModelTestCase {
             remoteConfigRepository: StubRemoteConfigRepository(period: nil, newYearChallenge: challenge),
             store: store,
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
             now: { [unowned self] in self.now },
             calendar: NewYearChallengeFixture.calendar,
             viewType: { [unowned self] in self.homeViewType }

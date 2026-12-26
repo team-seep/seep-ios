@@ -1,5 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { eraseTogetherData } from './together.js';
+
 // 앱 동기화 대상 컬렉션 (firestore.rules·SyncCollection과 같다)
 export const SYNCED_COLLECTIONS = ['wishes', 'wishSteps', 'wishSavings', 'wishNotifications', 'wishJournals', 'wishTags', 'wishCompanions', 'wishBudgetItems'];
 export const DELETED_USERS = 'deletedUsers';
@@ -10,6 +12,7 @@ const PAGE = 400;
  * - 먼저 deletedUsers/{uid} 표시를 남긴다. Auth 사용자를 지워도 다른 기기의 ID 토큰은 최대 1시간 살아 있어서,
  *   그사이 올라오는 쓰기를 규칙이 이 표시로 막는다(firestore.rules notDeleted). 그래야 지운 뒤에 문서가 다시 생기지 않는다.
  * - 내가 주인인 문서는 지운다. 남의 공유 위시(같이 이루기, 5단계)에서는 멤버에서만 뺀다.
+ * - 같이 이루기 공유 사본은 내가 만들었어도 지우지 않는다: 내 uid·이름만 빼고, 남은 멤버가 없을 때만 지운다. 내 초대·차단도 지운다 (GH-201)
  * - users/{uid}와 Storage wishPhotos/{uid}/ 아래 사진을 지운다.
  * 여러 번 불려도 결과가 같다(재시도 안전).
  */
@@ -25,6 +28,10 @@ export async function eraseUserData({ db, bucket, uid }) {
     deleted += await deleteAll(db, collection.where('ownerUid', '==', uid));
     detached += await detachFromShared(db, collection.where('memberUids', 'array-contains', uid), uid);
   }
+
+  const together = await eraseTogetherData({ db, uid });
+  deleted += together.deleted;
+  detached += together.detached;
 
   await db.recursiveDelete(db.collection('users').doc(uid));
   await bucket.deleteFiles({ prefix: `wishPhotos/${uid}/` });

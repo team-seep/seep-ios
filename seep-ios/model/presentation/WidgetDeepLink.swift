@@ -12,6 +12,8 @@ enum WidgetDeepLink: Equatable {
     case home(source: Source?)
     /// 새해 챌린지 화면. `seep://challenge?source=app_event` (GH-166 R-13)
     case challenge(source: Source?)
+    /// 같이 이루기 초대 수락 화면 (GH-201). 유니버설 링크 `https://{host}/t/{token}` 또는 웹페이지 "앱에서 열기"의 `seep://together?token=…`
+    case together(token: String)
 
     /// 어디서 열렸는지. 앱이 클릭 로그로 남긴다
     enum Source: String {
@@ -44,12 +46,29 @@ enum WidgetDeepLink: Equatable {
         #endif
     }
 
+    /// 초대 링크 도메인. 빌드 설정 `TOGETHER_LINK_HOST`(엔타이틀먼트 `applinks:`)와 같아야 한다 (GH-201)
+    static var togetherHost: String {
+        #if DEBUG || DEV_APP
+        return "seep-dev.web.app"
+        #else
+        return "seep-ios.web.app"
+        #endif
+    }
+
+    static func isTogetherToken(_ text: String) -> Bool {
+        text.count == 22 && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+    }
+
     /// 읽을 수 있는 앱 스킴. 시스템은 등록한 스킴으로만 앱을 열지만, 맡아 둔 링크를 읽을 때는 둘 다 받는다
     private static let appSchemes: Set<String> = ["seep", "seep-dev"]
 
     init?(string: String) {
         guard let components = URLComponents(string: string),
               let scheme = components.scheme else { return nil }
+        if scheme == "https" {
+            self.init(universalLink: components)
+            return
+        }
         if Self.appSchemes.contains(scheme) {
             self.init(appLink: components)
             return
@@ -78,12 +97,24 @@ enum WidgetDeepLink: Equatable {
         }
     }
 
-    /// 앱 스킴 링크. 지금은 새해 챌린지 하나 (GH-166 R-13)
+    /// `https://seep-ios.web.app/t/{token}` (GH-201). 엔타이틀먼트에 적은 도메인만 앱으로 온다
+    private init?(universalLink components: URLComponents) {
+        let path = components.path.split(separator: "/").map(String.init)
+        guard components.host == Self.togetherHost, path.count == 2, path[0] == "t",
+              Self.isTogetherToken(path[1]) else { return nil }
+        self = .together(token: path[1])
+    }
+
+    /// 앱 스킴 링크. 새해 챌린지(GH-166 R-13)와 같이 이루기 초대(GH-201)
     private init?(appLink components: URLComponents) {
         let source = components.queryItems?.first(where: { $0.name == "source" })?.value.flatMap(Source.init(rawValue:))
         switch components.host {
         case "challenge":
             self = .challenge(source: source)
+        case "together":
+            guard let token = components.queryItems?.first(where: { $0.name == "token" })?.value,
+                  Self.isTogetherToken(token) else { return nil }
+            self = .together(token: token)
         default:
             return nil
         }
@@ -93,6 +124,8 @@ enum WidgetDeepLink: Equatable {
         switch self {
         case .add(_, let source), .wish(_, let source), .home(let source), .challenge(let source):
             return source
+        case .together:
+            return nil
         }
     }
 
@@ -128,6 +161,11 @@ enum WidgetDeepLink: Equatable {
             if let source {
                 queryItems.append(URLQueryItem(name: "source", value: source.rawValue))
             }
+
+        case .together(let token):
+            components.scheme = Self.appScheme
+            components.host = "together"
+            queryItems.append(URLQueryItem(name: "token", value: token))
         }
         components.queryItems = queryItems.isEmpty ? nil : queryItems
         return components.url

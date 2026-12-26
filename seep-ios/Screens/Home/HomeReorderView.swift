@@ -99,7 +99,7 @@ private struct HomeReorderRow: View {
             Text(verbatim: item.wish.emoji)
                 .font(.system(size: 36))
             VStack(alignment: .leading, spacing: 5) {
-                HomeWishTitle(wish: item.wish, lineLimit: 1)
+                HomeWishTitle(title: item.wish.title, isFinished: item.wish.isSuccess, lineLimit: 1)
                 if isPinned {
                     Text(Strings.Home.Reorder.pinnedCaption)
                         .font(.appleMedium(size: 12))

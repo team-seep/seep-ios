@@ -25,6 +25,7 @@ final class NewYearChallengeEditAfterCompleteFeatureTests: ViewModelTestCase {
             remoteConfigRepository: StubRemoteConfigRepository(period: nil, newYearChallenge: NewYearChallengeFixture.challenge),
             store: store,
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
             now: { NewYearChallengeFixture.inPeriod },
             calendar: NewYearChallengeFixture.calendar,
             viewType: { .list }

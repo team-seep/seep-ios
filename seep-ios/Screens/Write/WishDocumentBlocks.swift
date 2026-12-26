@@ -331,48 +331,42 @@ struct WishDocumentBlocks: View {
         }
     }
 
-    /// 사진을 누르면 다시 고른다 (GH-61 R-10)
-    @ViewBuilder
+    /// "사진 4/10" 줄 (GH-206 R-1). 한 장씩 ✕ 로 지운다
     private var photoBlock: some View {
-        if let image = photoImage {
-            DocumentSection(
-                title: Strings.Detail.Photo.title,
-                actionTitle: Strings.WishDocument.remove,
-                action: removeAction(.photo)
-            ) {
-                Button {
-                    focus.wrappedValue = nil
-                    viewModel.send(.tapPhoto)
-                } label: {
-                    PhotoFrame(image: image)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text(Strings.Detail.Photo.change))
-                // 찾은 글자가 없으면 아무것도 보이지 않는다 (GH-144 R-3)
-                if state.isPhotoTextSuggestionVisible {
-                    WishPhotoTextSuggestion(
-                        titles: state.photoTextTitles,
-                        amount: state.photoTextAmountChip,
-                        isAISuggestion: state.isPhotoAISuggestion,
-                        category: state.photoAICategoryChip,
-                        onTapTitle: { viewModel.send(.tapPhotoTextTitle($0)) },
-                        onTapAmount: { viewModel.send(.tapPhotoTextAmount) },
-                        onTapCategory: { viewModel.send(.tapPhotoAICategory) }
-                    )
-                    .padding(.top, 6)
-                    .transition(.opacity)
-                }
+        DocumentSection(
+            title: Strings.Detail.Photo.title,
+            count: "\(state.photos.photos.count)/\(WishPhotoNames.maxCount)",
+            actionTitle: Strings.PhotoAlbum.add,
+            action: addPhoto
+        ) {
+            WishPhotoTray(
+                items: viewModel.photoTrayItems,
+                isLoading: state.isLoadingPhotos,
+                onAdd: addPhoto,
+                onRemove: { viewModel.send(.removePhoto(id: $0)) },
+                onMove: { viewModel.send(.movePhoto(id: $0, to: $1)) }
+            )
+            // 찾은 글자가 없으면 아무것도 보이지 않는다 (GH-144 R-3)
+            if state.isPhotoTextSuggestionVisible {
+                WishPhotoTextSuggestion(
+                    titles: state.photoTextTitles,
+                    amount: state.photoTextAmountChip,
+                    isAISuggestion: state.isPhotoAISuggestion,
+                    category: state.photoAICategoryChip,
+                    onTapTitle: { viewModel.send(.tapPhotoTextTitle($0)) },
+                    onTapAmount: { viewModel.send(.tapPhotoTextAmount) },
+                    onTapCategory: { viewModel.send(.tapPhotoAICategory) }
+                )
+                .padding(.top, 6)
+                .transition(.opacity)
             }
-            .animation(.easeInOut(duration: 0.2), value: state.isPhotoTextSuggestionVisible)
         }
+        .animation(.easeInOut(duration: 0.2), value: state.isPhotoTextSuggestionVisible)
     }
 
-    private var photoImage: CGImage? {
-        switch viewModel.photoPreview {
-        case .file(let url): return DetailImageDecoder.cgImage(url: url)
-        case .data(let data): return DetailImageDecoder.cgImage(data: data, maxPixelSize: 1600)
-        case nil: return nil
-        }
+    private func addPhoto() {
+        focus.wrappedValue = nil
+        viewModel.send(.tapAddPhoto)
     }
 
     /// 봉인 카드. 누르면 다시 쓸지 묻는다 (GH-61 R-4, R-10)

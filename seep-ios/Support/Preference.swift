@@ -77,6 +77,26 @@ final class Preference {
         }
     }
 
+    /// 같이 이루기에서 마지막에 쓴 "상대에게 보일 내 이름" (GH-201)
+    var togetherName: String {
+        set {
+            instance.set(newValue, forKey: "togetherName")
+        }
+        get {
+            instance.string(forKey: "togetherName") ?? ""
+        }
+    }
+
+    /// 로그인하지 않고 연 초대 링크. 로그인하면 수락 화면을 다시 띄우고 비운다 (GH-201)
+    var pendingTogetherToken: String {
+        set {
+            instance.set(newValue, forKey: "pendingTogetherToken")
+        }
+        get {
+            instance.string(forKey: "pendingTogetherToken") ?? ""
+        }
+    }
+
     var reservedDeepLink: String {
         set {
             instance.set(newValue, forKey: "reservedDeepLink")
@@ -146,6 +166,16 @@ final class Preference {
         }
         get {
             instance.string(forKey: "notificationLanguage")
+        }
+    }
+
+    /// 1일 전·2일 전 알림이 기한 뒤로 잘못 예약된 것을 다시 예약했는지. 한 번만 돈다 (GH-211)
+    var isDayAgoNotificationFixed: Bool {
+        set {
+            instance.set(newValue, forKey: "isDayAgoNotificationFixed")
+        }
+        get {
+            instance.bool(forKey: "isDayAgoNotificationFixed")
         }
     }
 

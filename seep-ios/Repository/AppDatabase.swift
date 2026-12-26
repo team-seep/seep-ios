@@ -421,6 +421,85 @@ final class AppDatabase {
             }
         }
 
+        // GH-206: 사진 여러 장. 대표는 `photoFileName` 그대로, 나머지는 순서대로 줄바꿈으로 이어 한 컬럼에 둔다. 기존 위시는 모두 ''.
+        // 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거(v7)가
+        // 새 컬럼도 Firestore 위시 문서에 그대로 실어 나른다. 사진 업로드 큐에는 목록에 새로 생긴 이름만 넣는다 —
+        // 위시를 고칠 때마다 열 장을 다시 올리지 않게. 대표였다가 목록으로 온 이름은 v8 트리거가 이미 넣었다.
+        // 이름에 따옴표 등이 있어 JSON 으로 못 읽는 값은 건너뛴다(트리거 오류로 위시 저장이 막히지 않게)
+        migrator.registerMigration("v23") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "morePhotoFileNames", .text).notNull().defaults(to: "")
+            }
+            let json = "'[\"' || replace(NEW.morePhotoFileNames, char(10), '\",\"') || '\"]'"
+            for event in ["INSERT", "UPDATE OF morePhotoFileNames"] {
+                let isInsert = event == "INSERT"
+                let isNew = isInsert ? "" : """
+                     AND item.value <> OLD.photoFileName
+                      AND instr(char(10) || OLD.morePhotoFileNames || char(10), char(10) || item.value || char(10)) = 0
+                    """
+                try db.execute(sql: """
+                    CREATE TRIGGER wish_after_\(isInsert ? "insert" : "update")_more_photos_outbox AFTER \(event) ON wish
+                    WHEN NEW.morePhotoFileNames <> '' AND json_valid(\(json))
+                    BEGIN
+                      INSERT OR IGNORE INTO photoOutbox (fileName, enqueuedAt)
+                      SELECT item.value, NEW.updatedAt FROM json_each(\(json)) AS item
+                      WHERE item.value <> ''\(isNew);
+                    END
+                    """)
+            }
+        }
+
+        // GH-201: 같이 이루기. 둘이 같이 보는 부분만 공유 사본(`sharedWish`·`sharedWishStep`)에 두고 내 위시는 `sharedWishId`로 가리킨다.
+        // 기존 위시는 모두 혼자 싶(NULL)이고 새 테이블은 비어 있다. FK·UNIQUE 를 두지 않는다(받는 순서가 정해져 있지 않다, R4).
+        // v23 은 GH-206(사진 여러 장)이 쓴다
+        migrator.registerMigration("v24") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "sharedWishId", .text)
+            }
+            try db.create(table: SharedWishRecord.databaseTableName) { table in
+                table.primaryKey("id", .text)
+                table.column("memberUids", .text).notNull().defaults(to: "[]")
+                table.column("memberNames", .text).notNull().defaults(to: "{}")
+                table.column("title", .text).notNull().defaults(to: "")
+                table.column("emoji", .text).notNull().defaults(to: "")
+                table.column("category", .text).notNull().defaults(to: "")
+                table.column("date", .double)
+                table.column("deadlineKind", .text).notNull().defaults(to: "")
+                table.column("finishedByUid", .text)
+                table.column("finishedAt", .double)
+                table.column("leftAt", .double)
+                table.column("leftName", .text).notNull().defaults(to: "")
+                table.column("updatedAt", .double).notNull()
+                table.column("deletedAt", .double)
+            }
+            try db.create(table: SharedWishStepRecord.databaseTableName) { table in
+                table.primaryKey("id", .text)
+                table.column("sharedWishId", .text).notNull()
+                table.column("title", .text).notNull().defaults(to: "")
+                table.column("isDone", .boolean).notNull().defaults(to: false)
+                table.column("doneAt", .double)
+                table.column("checkedByUid", .text)
+                table.column("order", .integer).notNull().defaults(to: 0)
+                table.column("updatedAt", .double).notNull()
+                table.column("deletedAt", .double)
+            }
+            try db.create(
+                index: "sharedWishStep_on_sharedWishId",
+                on: SharedWishStepRecord.databaseTableName,
+                columns: ["sharedWishId"]
+            )
+            for table in ["sharedWish", "sharedWishStep"] {
+                for event in ["INSERT", "UPDATE"] {
+                    try db.execute(sql: """
+                        CREATE TRIGGER \(table)_after_\(event.lowercased())_outbox AFTER \(event) ON \(table)
+                        BEGIN
+                          INSERT INTO syncOutbox (tableName, rowId, enqueuedAt) VALUES ('\(table)', NEW.id, NEW.updatedAt);
+                        END
+                        """)
+                }
+            }
+        }
+
         return migrator
     }
 
@@ -433,7 +512,9 @@ final class AppDatabase {
         WishJournalRecord.databaseTableName,
         WishTagRecord.databaseTableName,
         WishCompanionRecord.databaseTableName,
-        WishBudgetItemRecord.databaseTableName
+        WishBudgetItemRecord.databaseTableName,
+        SharedWishRecord.databaseTableName,
+        SharedWishStepRecord.databaseTableName
     ]
 
     // MARK: - appMetadata
@@ -554,6 +635,8 @@ extension AppDatabase {
         let tags: [WishTagRecord]
         let companions: [WishCompanionRecord]
         let budgetItems: [WishBudgetItemRecord]
+        let sharedWishes: [SharedWishRecord]
+        let sharedSteps: [SharedWishStepRecord]
         let metadata: [String: String]
     }
 
@@ -568,6 +651,8 @@ extension AppDatabase {
                 tags: try WishTagRecord.fetchAll(db),
                 companions: try WishCompanionRecord.fetchAll(db),
                 budgetItems: try WishBudgetItemRecord.fetchAll(db),
+                sharedWishes: try SharedWishRecord.fetchAll(db),
+                sharedSteps: try SharedWishStepRecord.fetchAll(db),
                 metadata: Dictionary(
                     uniqueKeysWithValues: try Row.fetchAll(db, sql: "SELECT key, value FROM appMetadata")
                         .map { (row: Row) -> (String, String) in (row["key"], row["value"]) }

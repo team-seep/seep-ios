@@ -66,6 +66,8 @@ final class WishStartFeatureTests: ViewModelTestCase {
                 linkMetadataProvider: MockLinkMetadataProvider(),
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager(),
                 now: { now },
                 calendar: calendar
             )
@@ -225,7 +227,7 @@ final class WishStartFeatureTests: ViewModelTestCase {
         center.show("👏 시작했네요! '하는 중'에 담았어요", actionTitle: "되돌리기", duration: .milliseconds(100)) { undoCount += 1 }
 
         // Then
-        waitUntil(timeout: 1) { center.message == nil }
+        waitUntil { center.message == nil }
         XCTAssertNil(center.actionTitle)
         center.performAction()
         XCTAssertEqual(undoCount, 1)

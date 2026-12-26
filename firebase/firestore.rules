@@ -46,6 +46,124 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---- 같이 이루기 (GH-201, 설계 §4.2) ----
+    // 내 위시(`wishes`)는 그대로 나만 본다. 같이 볼 값만 공유 사본에 두고, 멤버는 Cloud Function(joinTogether·leaveTogether)만 바꾼다
+
+    function isText(value, minSize, maxSize) {
+      return value is string && value.size() >= minSize && value.size() <= maxSize;
+    }
+
+    function isOptionalNumber(value) {
+      return value == null || value is number;
+    }
+
+    // 공유 사본의 멤버. 사본과 단계를 한 배치로 만들 때도 되도록 배치가 끝난 뒤의 값을 본다
+    function sharedWish(id) {
+      return getAfter(/databases/$(database)/documents/sharedWishes/$(id)).data;
+    }
+
+    function isValidSharedWish(data) {
+      return data.keys().hasOnly(['ownerUid', 'memberUids', 'memberNames', 'title', 'emoji', 'category', 'date', 'deadlineKind',
+          'finishedByUid', 'finishedAt', 'leftAt', 'updatedAt', 'deletedAt', 'serverUpdatedAt', 'schemaVersion', 'purgeAt'])
+        && isText(data.title, 1, 40)
+        && isText(data.emoji, 0, 16)
+        && data.category in ['category_want_to_do', 'category_want_to_go']
+        && isOptionalNumber(data.date)
+        && isText(data.deadlineKind, 0, 20)
+        && isOptionalNumber(data.finishedAt)
+        && data.updatedAt is number
+        && data.deletedAt == null
+        && data.serverUpdatedAt == request.time;
+    }
+
+    // 이룬 사람·체크한 사람은 나이거나 비어 있어야 한다. 상대가 남긴 값은 그대로 둘 수 있다
+    function isMeOrEmpty(value) {
+      return value == null || value == request.auth.uid;
+    }
+
+    match /sharedWishes/{id} {
+      allow read: if isMember();
+      allow create: if createsOwnDocument() && notDeleted()
+        && isValidSharedWish(request.resource.data)
+        && request.resource.data.memberNames is map
+        && request.resource.data.memberNames.keys().hasOnly([request.auth.uid])
+        && isText(request.resource.data.memberNames[request.auth.uid], 1, 10)
+        && request.resource.data.get('leftAt', null) == null
+        && isMeOrEmpty(request.resource.data.get('finishedByUid', null));
+      allow update: if isMember() && keepsMembership() && notDeleted()
+        && isValidSharedWish(request.resource.data)
+        && request.resource.data.memberNames == resource.data.memberNames
+        && request.resource.data.get('leftAt', null) == resource.data.get('leftAt', null)
+        && request.resource.data.category == resource.data.category
+        && (isMeOrEmpty(request.resource.data.get('finishedByUid', null))
+          || request.resource.data.get('finishedByUid', null) == resource.data.get('finishedByUid', null));
+      allow delete: if false;
+    }
+
+    function isValidSharedStep(data) {
+      return data.keys().hasOnly(['sharedWishId', 'memberUids', 'title', 'isDone', 'doneAt', 'checkedByUid', 'order',
+          'updatedAt', 'deletedAt', 'serverUpdatedAt', 'schemaVersion', 'purgeAt'])
+        && isText(data.title, 1, 40)
+        && (data.isDone is bool || data.isDone in [0, 1])
+        && isOptionalNumber(data.doneAt)
+        && data.order is number
+        && data.updatedAt is number
+        && isOptionalNumber(data.deletedAt)
+        && data.serverUpdatedAt == request.time
+        // 멤버는 부모 사본과 늘 같아야 한다. 상대가 막 들어왔으면 앱이 멤버를 다시 읽어 올린다
+        && data.memberUids == sharedWish(data.sharedWishId).memberUids
+        && request.auth.uid in data.memberUids;
+    }
+
+    match /sharedWishSteps/{id} {
+      allow read: if isMember();
+      allow create: if signedIn() && notDeleted()
+        && isValidSharedStep(request.resource.data)
+        && isMeOrEmpty(request.resource.data.get('checkedByUid', null));
+      allow update: if isMember() && notDeleted()
+        && request.resource.data.sharedWishId == resource.data.sharedWishId
+        && isValidSharedStep(request.resource.data)
+        && (isMeOrEmpty(request.resource.data.get('checkedByUid', null))
+          || request.resource.data.get('checkedByUid', null) == resource.data.get('checkedByUid', null));
+      allow delete: if false;
+    }
+
+    // 초대 링크. 22자 무작위 id 를 아는 사람만 읽고, 목록은 아무도 못 본다. usedAt 은 Function 만 쓴다
+    match /togetherInvites/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && notDeleted()
+        && token.matches('^[A-Za-z0-9]{22}$')
+        && request.resource.data.keys().hasOnly(['sharedWishId', 'inviterUid', 'inviterName', 'title', 'emoji', 'category', 'date', 'deadlineKind',
+            'stepCount', 'expiresAt', 'usedAt'])
+        && request.resource.data.inviterUid == request.auth.uid
+        && request.resource.data.usedAt == null
+        && isText(request.resource.data.title, 1, 40)
+        && isText(request.resource.data.emoji, 0, 16)
+        && request.resource.data.category in ['category_want_to_do', 'category_want_to_go']
+        && isOptionalNumber(request.resource.data.date)
+        && isText(request.resource.data.deadlineKind, 0, 20)
+        && request.resource.data.stepCount is int
+        // 7일. 기기 시계가 조금 빨라도 되게 하루 여유를 둔다
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
+        && sharedWish(request.resource.data.sharedWishId).memberUids == [request.auth.uid]
+        && sharedWish(request.resource.data.sharedWishId).memberNames[request.auth.uid] == request.resource.data.inviterName;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.inviterUid == request.auth.uid;
+    }
+
+    // "이 사람의 초대 다시 받지 않기". joinTogether 가 양쪽 방향을 모두 본다
+    match /togetherBlocks/{id} {
+      allow read, delete: if signedIn() && resource.data.blockerUid == request.auth.uid;
+      allow create, update: if signedIn() && notDeleted()
+        && request.resource.data.keys().hasOnly(['blockerUid', 'blockedUid', 'createdAt'])
+        && request.resource.data.blockerUid == request.auth.uid
+        && request.resource.data.blockedUid is string
+        && id == request.auth.uid + '_' + request.resource.data.blockedUid;
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if signedIn() && request.auth.uid == uid && notDeleted();

@@ -49,7 +49,8 @@ final class SettingsFeatureTests: ViewModelTestCase {
             appStoreID: appStoreID,
             contactEmail: contactEmail,
             pasteboard: pasteboard,
-            appLanguageCode: { appLanguageCode }
+            appLanguageCode: { appLanguageCode },
+            onThisDayNotification: MockOnThisDayNotificationRefreshing()
         ))
     }
 
@@ -212,7 +213,8 @@ final class SettingsFeatureTests: ViewModelTestCase {
             notificationManager: notificationManager,
             logManager: logManager,
             deviceInfo: deviceInfo,
-            pasteboard: pasteboard
+            pasteboard: pasteboard,
+            onThisDayNotification: MockOnThisDayNotificationRefreshing()
         ))
 
         // When
@@ -231,7 +233,8 @@ final class SettingsFeatureTests: ViewModelTestCase {
             notificationManager: notificationManager,
             logManager: logManager,
             deviceInfo: deviceInfo,
-            pasteboard: pasteboard
+            pasteboard: pasteboard,
+            onThisDayNotification: MockOnThisDayNotificationRefreshing()
         ))
 
         // When

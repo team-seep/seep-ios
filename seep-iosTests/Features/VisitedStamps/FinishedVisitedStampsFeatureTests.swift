@@ -32,6 +32,9 @@ final class FinishedVisitedStampsFeatureTests: ViewModelTestCase {
             wishRepository: wishRepository,
             remoteConfigRepository: VisitedStubRemoteConfig(),
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
+            linkPreviewCache: MockLinkPreviewCache(),
+            photoStorage: MockWishPhotoStorage(),
             now: { F.date(2026, 12, 6) },
             calendar: F.calendar
         ))

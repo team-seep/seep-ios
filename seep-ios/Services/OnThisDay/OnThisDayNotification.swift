@@ -63,6 +63,7 @@ final class OnThisDayNotificationScheduler: OnThisDayNotificationRefreshing {
         let authorizationStatus: () async -> NotificationAuthorization
         let now: () -> Date
         let calendar: () -> Calendar
+        let debounceInterval: Duration
 
         init(
             wishRepository: WishRepository = WishRepositoryImpl(),
@@ -70,7 +71,8 @@ final class OnThisDayNotificationScheduler: OnThisDayNotificationRefreshing {
             preference: Preference = .shared,
             authorizationStatus: @escaping () async -> NotificationAuthorization = { await NotificationAuthorization.current() },
             now: @escaping () -> Date = Date.init,
-            calendar: @escaping () -> Calendar = { .current }
+            calendar: @escaping () -> Calendar = { .current },
+            debounceInterval: Duration = OnThisDayNotificationScheduler.debounceInterval
         ) {
             self.wishRepository = wishRepository
             self.scheduler = scheduler
@@ -78,6 +80,7 @@ final class OnThisDayNotificationScheduler: OnThisDayNotificationRefreshing {
             self.authorizationStatus = authorizationStatus
             self.now = now
             self.calendar = calendar
+            self.debounceInterval = debounceInterval
         }
     }
 
@@ -97,8 +100,9 @@ final class OnThisDayNotificationScheduler: OnThisDayNotificationRefreshing {
     func requestRefresh() {
         Task { @MainActor in
             pendingRefresh?.cancel()
+            let interval = dependency.debounceInterval
             pendingRefresh = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: Self.debounceInterval)
+                try? await Task.sleep(for: interval)
                 guard let self, !Task.isCancelled else { return }
                 await refresh()
             }

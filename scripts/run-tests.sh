@@ -22,6 +22,7 @@ xcodebuild test \
   -scheme seep-ios \
   -destination "platform=iOS Simulator,id=$UDID" \
   -resultBundlePath build/tests.xcresult \
+  -collect-test-diagnostics never \
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
   -quiet 2>&1 | tee build/xcodebuild.log | grep -E "error:|Executed|BUILD|TEST" 
 set -e

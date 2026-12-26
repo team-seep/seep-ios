@@ -166,7 +166,7 @@ final class SharePhotoViewModel {
         defer { state.isSaving = false }
         guard await ensureAuthorization() else { return }
         do {
-            try await dependency.photoLibrary.savePNG(pngData)
+            try await dependency.photoLibrary.saveImage(pngData)
             route = .saved
         } catch {
             route = .errorAlert(message: Strings.SharePhoto.saveFailed)

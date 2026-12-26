@@ -36,7 +36,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
         let form = makeForm()
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
 
         // Then
         XCTAssertEqual(photoTextRecognizer.recognizedImages, [imageData])
@@ -51,7 +51,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
         let form = makeForm()
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
 
         // Then
         XCTAssertTrue(form.state.isPhotoAIAnalyzing)
@@ -65,7 +65,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC3_가격이없으면금액칩이없고_원화가격이면칩이있고_통화없는숫자면없다() {
         // Given / When — 가격 없음
         let form = makeForm()
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         complete(form, with: headphones)
 
         // Then
@@ -73,14 +73,16 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
         XCTAssertEqual(form.state.targetAmount, 0)
 
         // When — "89,000원"
-        form.send(.pickPhoto(otherImageData))
+        form.send(.removeBlock(.photo))
+        form.send(.pickPhotos([otherImageData]))
         complete(form, at: 1, with: PhotoWishGuess(titles: ["무선 헤드폰"], category: .wantToGet, priceText: "89,000원", recognized: true))
 
         // Then
         XCTAssertEqual(form.state.photoTextAmountChip, PhotoTextAmount(amount: 89_000, currency: "KRW"))
 
         // When — "89000"(통화 없음)
-        form.send(.pickPhoto(imageData))
+        form.send(.removeBlock(.photo))
+        form.send(.pickPhotos([imageData]))
         complete(form, at: 2, with: PhotoWishGuess(titles: ["무선 헤드폰"], category: .wantToGet, priceText: "89000", recognized: true))
 
         // Then
@@ -92,7 +94,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC7_오류나못알아보면_진행표시만사라지고아무것도보이지않는다() {
         // Given
         let form = makeForm()
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         waitUntil { self.photoWishRecognizer.callCount == 1 }
 
         // When
@@ -113,7 +115,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
         let form = makeForm()
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         complete(form, with: headphones)
 
         // Then
@@ -125,7 +127,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC8_제목을적고있었으면_덮지않고칩만보인다() {
         // Given
         let form = makeForm()
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.inputTitle("내 헤드폰"))
 
         // When
@@ -146,7 +148,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC8_모델카테고리가다르면_바꾸기칩이있고누르면바뀐다() {
         // Given
         let form = makeForm(category: .wantToGet)
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
 
         // When
         complete(form, with: PhotoWishGuess(titles: ["교토 후시미 이나리 신사"], category: .wantToGo, priceText: nil, recognized: true))
@@ -168,7 +170,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC9_알아보는중에사진을빼면_취소되고늦은결과는버린다() {
         // Given
         let form = makeForm()
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         waitUntil { self.photoWishRecognizer.callCount == 1 }
 
         // When
@@ -186,11 +188,12 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC9_알아보는중에사진을바꾸면_앞분석을취소하고새사진으로다시부른다() {
         // Given
         let form = makeForm()
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         waitUntil { self.photoWishRecognizer.callCount == 1 }
 
         // When
-        form.send(.pickPhoto(otherImageData))
+        form.state.photos.photos.map(\.id).forEach { form.send(.removePhoto(id: $0)) }
+        form.send(.pickPhotos([otherImageData]))
 
         // Then
         waitUntil { self.photoWishRecognizer.callCount == 2 }
@@ -225,7 +228,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
         let form = makeForm()
 
         // When
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         complete(form, with: PhotoWishGuess(titles: ["무선 헤드폰"], category: .wantToGet, priceText: "₩89,000", recognized: true))
 
         // Then
@@ -239,7 +242,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC11_AI제목을그대로저장하면_aiTitle은kept이고aiCategory는kept다() {
         // Given
         let form = makeForm(category: .wantToGet)
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         complete(form, with: headphones)
 
         // When
@@ -254,7 +257,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC11_AI제목을고치고카테고리를바꾸면_edited와changed다() {
         // Given
         let form = makeForm(category: .wantToGet)
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         complete(form, with: headphones)
 
         // When
@@ -271,7 +274,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC11_제목을먼저적어AI제목을쓰지않으면_aiTitle은none이다() {
         // Given
         let form = makeForm(category: .wantToGet)
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         form.send(.inputTitle("내 헤드폰"))
         complete(form, with: headphones)
 
@@ -286,7 +289,7 @@ final class WishFormPhotoAIFeatureTests: WishFormFeatureTestCase {
     func test_GH197_TC11_AI제안을받은사진을빼면_저장로그에ai파라미터가없다() {
         // Given
         let form = makeForm(category: .wantToGet)
-        form.send(.pickPhoto(imageData))
+        form.send(.pickPhotos([imageData]))
         complete(form, with: headphones)
 
         // When

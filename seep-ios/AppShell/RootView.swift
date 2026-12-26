@@ -28,6 +28,8 @@ struct RootView: View {
                     // 문구는 화면을 그릴 때 읽으므로, 새로 만들면 열려 있던 탭·화면도 새 언어로 나온다
                     .id(languageRawValue)
                     .environment(\.locale, AppLanguage.shared.locale)
+                    // 초대 링크 수락 화면 (GH-201)
+                    .modifier(TogetherInvitePresenter())
                     .transition(.opacity)
             } else {
                 SplashScreen {

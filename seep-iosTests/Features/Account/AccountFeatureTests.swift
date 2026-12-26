@@ -106,6 +106,7 @@ final class AccountFeatureTests: ViewModelTestCase {
     private var photoStorage: MockWishPhotoStorage!
     private var network: MockNetwork!
     private var syncEngine: MockSyncEngine!
+    private var resumeTogetherInviteCount = 0
 
     private let credential = AppleCredential(idToken: "token", authorizationCode: "code-1", fullName: nil)
     private let member = Account(uid: "uid-1", email: "a@privaterelay.appleid.com", createdAt: nil)
@@ -129,6 +130,7 @@ final class AccountFeatureTests: ViewModelTestCase {
         photoStorage = nil
         network = nil
         syncEngine = nil
+        resumeTogetherInviteCount = 0
         super.tearDown()
     }
 
@@ -143,7 +145,8 @@ final class AccountFeatureTests: ViewModelTestCase {
             network: network,
             remoteConfigRepository: SyncFlagRemoteConfig(isSyncEnabled: isSyncEnabled),
             logManager: logManager,
-            appLanguageCode: { appLanguageCode }
+            appLanguageCode: { appLanguageCode },
+            resumeTogetherInvite: { [weak self] in self?.resumeTogetherInviteCount += 1 }
         ))
         sut.send(.onAppear)
         return sut
@@ -172,6 +175,30 @@ final class AccountFeatureTests: ViewModelTestCase {
         let clicks = clickEvents(objectId: .accountSignIn)
         XCTAssertEqual(clicks.count, 1)
         XCTAssertEqual(clicks.first?.screen, .settings)
+    }
+
+    // MARK: GH-201 TC-5
+
+    func test_GH201_TC5_로그인을마치면_기억해둔초대를다시띄우고_다른계정이면띄우지않는다() {
+        // Given
+        syncEngine.startOutcome = .accountMismatch
+        let sut = makeSut()
+
+        // When
+        sut.send(.tapSignIn)
+        sut.send(.routeHandled)
+        sut.send(.appleAuthorized(credential))
+
+        // Then
+        waitUntil { sut.state.dialog == .otherAccount }
+        XCTAssertEqual(resumeTogetherInviteCount, 0)
+
+        // When
+        syncEngine.startOutcome = .merged
+        sut.send(.selectOtherAccount(replace: true))
+
+        // Then
+        waitUntil { self.resumeTogetherInviteCount == 1 }
     }
 
     // MARK: GH-145 TC-3

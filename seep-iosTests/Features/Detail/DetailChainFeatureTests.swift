@@ -30,7 +30,17 @@ final class DetailChainFeatureTests: ViewModelTestCase {
         repository.fetchWishResult = [wish]
         return WishDetailViewModel(
             config: .init(wishId: wish.id, mode: mode),
-            dependency: .init(wishRepository: repository, logManager: logManager, photoStorage: MockWishPhotoStorage())
+            dependency: .init(
+                wishRepository: repository,
+                notificationManager: MockNotificationManager(),
+                logManager: logManager,
+                photoStorage: MockWishPhotoStorage(),
+                linkMetadataProvider: MockLinkMetadataProvider(),
+                linkPreviewCache: MockLinkPreviewCache(),
+                calendarManager: MockCalendarManager(),
+                nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager()
+            )
         )
     }
 

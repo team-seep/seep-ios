@@ -3,32 +3,6 @@ import SwiftUI
 
 @testable import seep_ios
 
-private final class MockPhotoLibrary: PhotoLibraryProviding {
-    var status: PhotoLibraryAuthorization = .authorized
-    var statusAfterRequest: PhotoLibraryAuthorization = .authorized
-    var photoIds: [String] = ["p1", "p2", "p3"]
-    var saveError: Error?
-    private(set) var requestCount = 0
-    private(set) var savedData: [Data] = []
-
-    func authorizationStatus() -> PhotoLibraryAuthorization { status }
-
-    func requestAuthorization() async -> PhotoLibraryAuthorization {
-        requestCount += 1
-        status = statusAfterRequest
-        return statusAfterRequest
-    }
-
-    func fetchPhotoIds() -> [String] { photoIds }
-
-    func image(for photoId: String, maxPixelSize: CGFloat) async -> CGImage? { nil }
-
-    func savePNG(_ data: Data) async throws {
-        if let saveError { throw saveError }
-        savedData.append(data)
-    }
-}
-
 /// 사진 공유 (GH-64 TC-1201~1203, 기존 SharePhotoReactor·SharePhotoView GH-13)
 final class SharePhotoFeatureTests: ViewModelTestCase {
     private var library: MockPhotoLibrary!

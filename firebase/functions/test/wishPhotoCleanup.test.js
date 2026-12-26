@@ -70,6 +70,37 @@ test('test_GH153_TC11_위시사진과동시에바뀌면_둘다지운다', async 
   assert.deepEqual(await photoNames(UID), [`wishPhotos/${UID}/w1-keep.jpg`]);
 });
 
+// GH-206: 대표 다음 사진들(morePhotoFileNames)도 같은 규칙. 문서 전체에서 사라진 이름만 지운다
+const album = (extra) => wish({ morePhotoFileNames: 'w1-b.jpg\nw1-c.jpg', ...extra });
+
+test('test_GH206_TC10_목록에서한장을빼면_그한장만지운다', async () => {
+  await uploadPhoto(UID, 'w1-a.jpg');
+  await uploadPhoto(UID, 'w1-b.jpg');
+  await uploadPhoto(UID, 'w1-c.jpg');
+
+  const paths = await cleanupWishPhoto({ bucket, before: album(), after: album({ morePhotoFileNames: 'w1-c.jpg', updatedAt: 200 }) });
+
+  assert.deepEqual(paths, [`wishPhotos/${UID}/w1-b.jpg`]);
+  assert.deepEqual(await photoNames(UID), [`wishPhotos/${UID}/w1-a.jpg`, `wishPhotos/${UID}/w1-c.jpg`]);
+});
+
+test('test_GH206_TC10_늦게온옛값이면_아무것도지우지않고_위시를지우면_모두지운다', () => {
+  assert.deepEqual(photoToDelete(album({ updatedAt: 200 }), album({ morePhotoFileNames: '', updatedAt: 100 })), []);
+  assert.deepEqual(photoToDelete(album(), album({ deletedAt: 200, updatedAt: 200 })), ['w1-a.jpg', 'w1-b.jpg', 'w1-c.jpg']);
+  // 구버전 앱이 쓴 문서에는 필드가 없다
+  assert.deepEqual(photoToDelete(wish(), album({ updatedAt: 200 })), []);
+});
+
+test('test_GH206_TC10_대표를지워_다음사진이대표가되면_지운대표만지운다', () => {
+  const after = album({ photoFileName: 'w1-b.jpg', morePhotoFileNames: 'w1-c.jpg', updatedAt: 200 });
+  assert.deepEqual(photoToDelete(album(), after), ['w1-a.jpg']);
+});
+
+test('test_GH206_TC16_순서만바꾸면_아무것도지우지않는다', () => {
+  const after = album({ photoFileName: 'w1-c.jpg', morePhotoFileNames: 'w1-a.jpg\nw1-b.jpg', updatedAt: 200 });
+  assert.deepEqual(photoToDelete(album(), after), []);
+});
+
 test('test_GH93_TC49_위시문서를고치면_함수가돌아사진을지운다', { skip: !process.env.FUNCTIONS_EMULATOR_HOST && !process.env.FIREBASE_AUTH_EMULATOR_HOST && 'functions 에뮬레이터 없음' }, async () => {
   await uploadPhoto(UID, 'w1-a.jpg');
   await seed('wishes', 'w1', wish());

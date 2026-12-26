@@ -43,6 +43,9 @@ final class ActivityGrassFeatureTests: ViewModelTestCase {
             wishRepository: wishRepository,
             remoteConfigRepository: ActivityStubRemoteConfig(),
             logManager: logManager,
+            notificationManager: MockNotificationManager(),
+            linkPreviewCache: MockLinkPreviewCache(),
+            photoStorage: MockWishPhotoStorage(),
             now: { [today] in today },
             calendar: calendar
         ))

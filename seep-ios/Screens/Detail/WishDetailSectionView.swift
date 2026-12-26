@@ -36,12 +36,19 @@ struct WishDetailSectionView: View {
             }
         case .steps:
             if let steps = viewModel.steps {
+                let isSharing = viewModel.together?.state.isSharing ?? false
                 DocumentSection(
-                    title: Strings.Detail.Step.title,
+                    title: isSharing ? Strings.Together.Detail.stepsTitle : Strings.Detail.Step.title,
                     count: steps.state.progress.map {
                         Strings.Detail.Section.stepCountFormat($0.doneCount, $0.totalCount)
-                    }
+                    },
+                    // 같이 하는 단계는 '추가'로 수정 문서를 연다 (GH-201)
+                    actionTitle: isSharing && viewModel.isEditVisible ? Strings.Together.Detail.stepsAdd : nil,
+                    action: { viewModel.send(.tapEdit) }
                 ) {
+                    if isSharing, let progress = steps.state.progress {
+                        ThinProgressBar(ratio: progress.ratio)
+                    }
                     // 보내준 싶은 보기 전용 — 단계를 체크하지 않는다 (GH-132 R-7)
                     DetailStepsBody(steps: steps.state.steps) { stepId in
                         if !viewModel.isLetGo { steps.send(.tapStep(stepId)) }
@@ -119,20 +126,22 @@ struct WishDetailSectionView: View {
             DetailLetterSection(letter: viewModel.state.letter)
         case .finishPhoto, .finishPhotoAdd:
             if let finishPhoto = viewModel.finishPhoto {
-                DetailFinishPhotoSection(finishPhoto: finishPhoto)
+                DetailFinishPhotoSection(
+                    finishPhoto: finishPhoto,
+                    onTapAlbum: viewModel.photo.flatMap { photo in
+                        photo.isAlbumViewable ? { photo.send(.tapPhoto) } : nil
+                    }
+                )
             }
         case .photo:
             if let photo = viewModel.photo {
-                // 바꾸기·빈 자리는 이룬 싶 탭 상세에만 (GH-61 R-12)
+                // 편집·빈 자리는 이룬 싶 탭 상세에만 (GH-61 R-12, GH-206 R-7)
                 DocumentSection(
                     title: Strings.Detail.Photo.title,
-                    actionTitle: photo.isEditable && photo.hasPhoto ? Strings.Detail.Photo.change : nil,
-                    action: { photo.send(.tapChange) }
+                    actionTitle: photo.isEditable && photo.hasPhoto ? Strings.Detail.Photo.edit : nil,
+                    action: { photo.send(.tapEdit) }
                 ) {
-                    DetailPhotoBody(
-                        photoURL: photo.state.photoURL,
-                        onAdd: photo.isEditable ? { photo.send(.tapAdd) } : nil
-                    )
+                    DetailPhotoBody(photo: photo)
                 }
             }
         }

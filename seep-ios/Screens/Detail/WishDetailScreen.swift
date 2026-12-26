@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 
 /// 위시 상세 — 읽는 문서 (GH-59 D2, GH-64 TC-601~609).
 /// 흰 바탕 한 장 문서: 상단 바(뒤로·수정·⋯) / 제목 블록 / 메모 / 단계 · 일지 · 모은 돈 · 링크 · 장소 · 사진 섹션.
@@ -32,12 +31,6 @@ struct WishDetailScreen: View {
 }
 
 private struct WishDetailContent: View {
-    private enum Layout {
-        static let horizontalInset: CGFloat = 24
-        static let sectionSpacing: CGFloat = 40
-        static let bodySpacing: CGFloat = 28
-    }
-
     let viewModel: WishDetailViewModel
 
     @Environment(\.dismiss) private var dismiss
@@ -67,8 +60,6 @@ private struct WishDetailContent: View {
     @State private var isCalendarDeniedAlertPresented = false
     @State private var isPlaceSearchPresented = false
     @State private var isNearbyAlertDeniedAlertPresented = false
-    @State private var isPhotoPickerPresented = false
-    @State private var pickedPhoto: PhotosPickerItem?
 
     // 수식이 길어 타입 검사가 끝나지 않으므로 이벤트·확인창·시트 묶음을 나눠 붙인다
     var body: some View {
@@ -99,7 +90,12 @@ private struct WishDetailContent: View {
 
     private func events<Content: View>(_ content: Content) -> some View {
         content
-            .onAppear { viewModel.send(.onAppear) }
+            .onAppear {
+                viewModel.send(.onAppear)
+                router?.isEditingDetail = editingViewModel != nil
+            }
+            .onDisappear { router?.isEditingDetail = false }
+            .onChange(of: editingViewModel != nil) { _, isEditing in router?.isEditingDetail = isEditing }
             // 아이패드 옆 열에 떠 있는 동안 홈 칩(GH-142) 등 다른 곳에서 이 위시를 바꾸면 다시 읽는다. 편집 중이면 건드리지 않는다
             .onChange(of: router?.wishesChangedToken) { _, _ in
                 if editingViewModel == nil { viewModel.send(.onAppear) }
@@ -111,12 +107,12 @@ private struct WishDetailContent: View {
             .onChange(of: viewModel.calendar?.route) { _, route in handleCalendar(route) }
             .onChange(of: viewModel.link?.route) { _, route in handleLink(route) }
             .onChange(of: viewModel.place?.route) { _, route in handlePlace(route) }
-            .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
             .onChange(of: viewModel.nearby?.route) { _, route in handleNearby(route) }
             .onChange(of: router?.wishesChangedToken) { _, _ in viewModel.send(.wishesChanged) }
-            .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
             .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
+            .modifier(DetailPhotoEvents(photo: viewModel.photo, errorMessage: $errorMessage))
             .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
+            .modifier(DetailTogetherEvents(together: viewModel.together))
     }
 
     private func dialogs<Content: View>(_ content: Content) -> some View {
@@ -135,13 +131,13 @@ private struct WishDetailContent: View {
                 Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
                 Button { viewModel.send(.confirmDelete) } label: { Text(Strings.commonOk) }
             } message: {
-                Text(Strings.detailDeleteMessage)
+                Text(verbatim: deleteMessage(Strings.detailDeleteMessage))
             }
             .alert(Text(Strings.LetGo.DeleteForeverAlert.title), isPresented: $isDeleteForeverAlertPresented) {
                 Button(role: .cancel) {} label: { Text(Strings.commonCancel) }
                 Button(role: .destructive) { viewModel.send(.confirmDelete) } label: { Text(Strings.LetGo.DeleteAlert.confirm) }
             } message: {
-                Text(Strings.LetGo.DeleteForeverAlert.message)
+                Text(verbatim: deleteMessage(Strings.LetGo.DeleteForeverAlert.message))
             }
             .alert(Text(Strings.detailCancelFinishTitle), isPresented: $isCancelFinishAlertPresented) {
                 Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
@@ -149,6 +145,12 @@ private struct WishDetailContent: View {
             } message: {
                 Text(cancelFinishDeletesPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
             }
+    }
+
+    /// 같이 이루는 싶이면 "지우면 같이 하기에서도 나가요"를 덧붙인다 (GH-201)
+    private func deleteMessage(_ message: String) -> String {
+        guard viewModel.state.wish?.together?.isWithPartner == true else { return message }
+        return message + "\n" + Strings.Together.Delete.message
     }
 
     private func alerts<Content: View>(_ content: Content) -> some View {
@@ -205,7 +207,6 @@ private struct WishDetailContent: View {
                     viewModel.place?.send(.selectPlace(place))
                 }
             }
-            .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
             .seepFullScreenCover(item: $sharingWish) { sharing in
                 SharePhotoScreen(wish: sharing.wish)
             }
@@ -218,7 +219,7 @@ private struct WishDetailContent: View {
     private var readingDocument: some View {
         ScrollView {
             if let summary = viewModel.state.summary {
-                document(summary: summary)
+                WishDetailDocument(viewModel: viewModel, summary: summary, titleBottom: $titleBottom)
                     // 넓은 화면(듀오 안쪽)은 600pt 기둥 (GH-12)
                     .frame(maxWidth: SeepLayout.maxContentWidth)
                     .frame(maxWidth: .infinity)
@@ -258,50 +259,6 @@ private struct WishDetailContent: View {
         } else {
             viewModel.send(.editCancelled)
         }
-    }
-
-    // MARK: 문서
-
-    private func document(summary: WishDetailSummary) -> some View {
-        let sections = viewModel.state.sections
-        return VStack(alignment: .leading, spacing: 0) {
-            DocumentTitleBlock(summary: summary)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .scrollView).maxY
-                } action: { maxY in
-                    titleBottom = maxY
-                }
-            if let startStatus = viewModel.state.startStatus {
-                DetailStartStatusLine(
-                    status: startStatus,
-                    isEditable: viewModel.isStartEditable,
-                    onStart: { viewModel.send(.tapStart) },
-                    onUndo: { viewModel.send(.tapUnstart) }
-                )
-                .padding(.top, 20)
-            }
-            if let deadlineOver = viewModel.state.deadlineOver {
-                DetailDeadlineOverCard(
-                    card: deadlineOver,
-                    onPostpone: { viewModel.send(.tapPostponeDeadline) },
-                    onClear: { viewModel.send(.tapClearDeadline) }
-                )
-                .padding(.top, 20)
-            }
-            if sections.contains(.memo), let memo = summary.memo {
-                DocumentBody(text: memo)
-                    .padding(.top, Layout.bodySpacing)
-            }
-            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                ForEach(sections.filter { $0 != .memo }, id: \.self) { section in
-                    WishDetailSectionView(section: section, viewModel: viewModel)
-                }
-            }
-            .padding(.top, Layout.sectionSpacing)
-        }
-        .padding(.horizontal, Layout.horizontalInset)
-        .padding(.top, 8)
-        .padding(.bottom, 40)
     }
 
     // MARK: Route
@@ -361,6 +318,9 @@ private struct WishDetailContent: View {
             router?.showSavedWish(category: category)
         case .confirmDeleteForever:
             isDeleteForeverAlertPresented = true
+        case .requestFinish(let wish):
+            // 상세를 닫고 홈이 평소 이루기 흐름을 연다 (GH-201)
+            router?.requestFinish(wish)
         }
         viewModel.send(.routeHandled)
     }
@@ -439,17 +399,6 @@ private struct WishDetailContent: View {
         viewModel.place?.send(.routeHandled)
     }
 
-    private func handlePhoto(_ route: WishPhotoViewModel.Route?) {
-        guard let route else { return }
-        switch route {
-        case .photoPicker:
-            isPhotoPickerPresented = true
-        case .errorAlert(let message):
-            errorMessage = message
-        }
-        viewModel.photo?.send(.routeHandled)
-    }
-
     private func handleNearby(_ route: DetailNearbyViewModel.Route?) {
         guard let route else { return }
         switch route {
@@ -459,19 +408,6 @@ private struct WishDetailContent: View {
             router?.push(.placeMap(focusWishId: focusWishId))
         }
         viewModel.nearby?.send(.routeHandled)
-    }
-
-    /// 원본 데이터(HEIC·JPEG 등)를 넘기고, 줄이기·저장은 저장소가 메인 스레드 밖에서 한다 (GH-36 R-3)
-    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-        pickedPhoto = nil
-        Task { @MainActor in
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                viewModel.photo?.send(.pickPhoto(data))
-            } else {
-                viewModel.photo?.send(.pickFailed)
-            }
-        }
     }
 
     private var errorBinding: Binding<Bool> {

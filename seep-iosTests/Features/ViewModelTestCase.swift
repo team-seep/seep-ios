@@ -20,9 +20,10 @@ class ViewModelTestCase: XCTestCase {
         super.tearDown()
     }
 
-    /// 비동기 Action 결과처럼 나중에 바뀌는 값을 기다린다. 조건이 시간 안에 참이 되지 않으면 실패한다
+    /// 비동기 Action 결과처럼 나중에 바뀌는 값을 기다린다. 조건이 참이 되면 바로 돌아오고, 시간 안에 되지 않으면 실패한다.
+    /// 과부하 러너에서 1초를 넘긴 적이 있어 넉넉히 둔다 (통과하는 테스트의 시간은 늘지 않는다)
     func waitUntil(
-        timeout: TimeInterval = 1,
+        timeout: TimeInterval = 5,
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @escaping () -> Bool

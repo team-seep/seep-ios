@@ -22,6 +22,13 @@ struct DetailStepsBody: View {
                             .strikethrough(step.isDone, color: .gray4)
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
+                        if let checkerName = checkerName(step) {
+                            Text(verbatim: checkerName)
+                                .font(.appleSemiBold(size: 12))
+                                .foregroundStyle(Color.gray4)
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -29,6 +36,18 @@ struct DetailStepsBody: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(step.isDone ? [.isButton, .isSelected] : .isButton)
             }
+        }
+    }
+}
+
+extension DetailStepsBody {
+    /// 같이 하는 단계를 체크한 사람 (GH-201). 혼자 싶이면 nil
+    private func checkerName(_ step: WishStep) -> String? {
+        guard step.isDone else { return nil }
+        switch step.checker {
+        case .me: return Strings.Together.Detail.checkedByMe
+        case .partner(let name): return TogetherName.display(name)
+        case nil: return nil
         }
     }
 }
@@ -311,42 +330,5 @@ private struct NearbyAlertToggleRow: View {
             }
         }
         .tint(Color.tennisGreen)
-    }
-}
-
-/// 사진 본문 (GH-36, GH-59 R-6): 16:9 사진(라운드 12). 없으면 파란 글자 "＋ 사진 붙이기" 한 줄.
-/// 빈 자리는 이룬 싶 탭 상세에만 있다 — 나머지는 작성/수정 문서에서 붙인다 (GH-61 R-9, R-12)
-struct DetailPhotoBody: View {
-    let photoURL: URL?
-    var onAdd: (() -> Void)?
-
-    var body: some View {
-        if let image = photoURL.flatMap({ DetailImageDecoder.cgImage(url: $0) }) {
-            PhotoFrame(image: image)
-        } else if let onAdd {
-            // 파일이 없거나 읽지 못하면 빈 상태로 보여준다 (GH-36 R-7)
-            TextActionButton(title: Strings.Detail.Photo.add, action: onAdd)
-        }
-    }
-}
-
-/// 16:9로 잘라 보여주는 사진 (상세 사진 섹션·문서 사진 블록)
-struct PhotoFrame: View {
-    let image: CGImage
-
-    var body: some View {
-        Color.gray2
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-                // scaledToFill 로 넘친 부분은 clipShape 로 안 보일 뿐 터치는 받는다.
-                // 세로로 긴 사진이 위 섹션(일지·링크 등)의 버튼을 덮어 눌리지 않게 막는다 (GH-95)
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .scaledToFill()
-                    .allowsHitTesting(false)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .accessibilityElement()
-            .accessibilityLabel(Text(Strings.Detail.Photo.title))
     }
 }

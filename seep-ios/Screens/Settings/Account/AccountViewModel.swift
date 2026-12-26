@@ -79,6 +79,8 @@ extension AccountViewModel {
         let logManager: LogManagerProtocol
         /// 지금 보여 주는 앱 언어. 처리방침 페이지 언어를 고른다 (GH-145 R-7)
         let appLanguageCode: () -> String
+        /// 로그인을 마쳤다. 로그인하기 전에 연 초대가 있으면 수락 화면을 다시 띄운다 (GH-201)
+        let resumeTogetherInvite: @MainActor () -> Void
 
         init(
             accountManager: AccountManagerProtocol = AccountManager.shared,
@@ -89,7 +91,8 @@ extension AccountViewModel {
             network: NetworkStatusProviding = NetworkMonitor.shared,
             remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
             logManager: LogManagerProtocol = LogManager.shared,
-            appLanguageCode: @escaping () -> String = { AppLanguage.shared.code }
+            appLanguageCode: @escaping () -> String = { AppLanguage.shared.code },
+            resumeTogetherInvite: @escaping @MainActor () -> Void = { AppEnvironment.shared.router.resumeTogetherInvite() }
         ) {
             self.accountManager = accountManager
             self.syncEngine = syncEngine
@@ -100,6 +103,7 @@ extension AccountViewModel {
             self.remoteConfigRepository = remoteConfigRepository
             self.logManager = logManager
             self.appLanguageCode = appLanguageCode
+            self.resumeTogetherInvite = resumeTogetherInvite
         }
     }
 }
@@ -262,6 +266,7 @@ final class AccountViewModel {
         case .merged:
             state.sync = .synced(await dependency.syncEngine.status().lastSyncedAt)
             route = .toast(Strings.Account.Toast.synced)
+            await dependency.resumeTogetherInvite()
         case .accountMismatch:
             state.sync = .idle
             state.dialog = .otherAccount

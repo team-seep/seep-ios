@@ -26,4 +26,6 @@ enum EventName: String {
     case nearbyWishesScroll = "nearby_wishes_scroll"
     /// 기기 안 AI 가 사진 한 장을 다 알아봤다 (+result, duration_ms, has_price) (GH-197)
     case photoAiAnalyze = "photo_ai_analyze"
+    /// 같이 하는 단계를 체크함. 풀 때·혼자 싶은 보내지 않는다 (GH-201)
+    case togetherStepChecked = "together_step_checked"
 }

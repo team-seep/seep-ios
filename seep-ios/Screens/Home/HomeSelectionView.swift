@@ -107,7 +107,7 @@ private struct HomeSelectionRow: View {
                 .font(.system(size: 36))
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
-                    HomeWishTitle(wish: item.wish, lineLimit: 1)
+                    HomeWishTitle(title: item.wish.title, isFinished: item.wish.isSuccess, lineLimit: 1)
                     if item.isPinned {
                         HomePinIcon()
                     }

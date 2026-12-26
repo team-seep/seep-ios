@@ -185,7 +185,7 @@ struct HomeCategoryTabRowLayout: Layout {
     }
 }
 
-/// 정렬 · (가고 싶어요면) 지도 · 검색 · 보기 방식. 홈 목록 위에 붙어 있다 (R-13)
+/// 정렬 · (가고 싶어요면) 지도 · 달력 · 검색 · 보기 방식. 홈 목록 위에 붙어 있다 (R-13)
 struct HomeFilterBar: View {
     let sortOrder: HomeSortOrder
     let viewType: ViewType
@@ -198,6 +198,8 @@ struct HomeFilterBar: View {
     var onTapSelect: () -> Void = {}
     let onTapSort: () -> Void
     let onTapPlaceMap: () -> Void
+    /// 싶 달력 (GH-207 R-1)
+    let onTapCalendar: () -> Void
     let onTapSearch: () -> Void
     let onToggleViewType: () -> Void
     /// 아이패드: 정렬을 시트 대신 이 버튼에 붙은 팝오버로 고른다 (GH-99 R-9). nil 이면 시트
@@ -210,7 +212,9 @@ struct HomeFilterBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            // 좁은 화면·긴 언어에서는 아이콘 대신 정렬 문구가 먼저 줄어든다 (GH-207 R-1)
             sortButton
+                .layoutPriority(-1)
 
             Spacer(minLength: 0)
 
@@ -218,6 +222,8 @@ struct HomeFilterBar: View {
                 Button(action: onTapReorder) {
                     Text(Strings.Home.Reorder.button)
                         .font(.appleExtraBold(size: 14))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(Color.seepBlue)
                         .padding(.horizontal, 8)
                         .frame(minHeight: 44)
@@ -229,6 +235,8 @@ struct HomeFilterBar: View {
                 Button(action: onTapSelect) {
                     Text(Strings.Home.Select.button)
                         .font(.appleExtraBold(size: 14))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(Color.seepBlue)
                         .padding(.horizontal, 8)
                         .frame(minHeight: 44)
@@ -244,6 +252,12 @@ struct HomeFilterBar: View {
                     action: onTapPlaceMap
                 )
             }
+            iconButton(
+                image: Image(systemName: "calendar"),
+                size: 18,
+                label: Strings.WishCalendar.title,
+                action: onTapCalendar
+            )
             iconButton(
                 image: Image(systemName: "magnifyingglass"),
                 size: 18,
@@ -270,6 +284,7 @@ struct HomeFilterBar: View {
             HStack(spacing: 2) {
                 Text(verbatim: sortOrder.title)
                     .font(.appleMedium(size: 14))
+                    .lineLimit(1)
                 Assets.Icons.icChevronDown.swiftUIImage
                     .renderingMode(.template)
                     .resizable()

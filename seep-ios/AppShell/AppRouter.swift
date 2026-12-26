@@ -34,6 +34,7 @@ final class AppRouter {
             if writeCategory == nil {
                 writePreviousWishId = nil
                 writeCompanion = nil
+                writeDeadline = nil
                 writeKeepsCurrentScreen = false
             }
         }
@@ -44,6 +45,8 @@ final class AppRouter {
     private(set) var writePreviousWishId: String?
     /// 사람별 모아보기 "…랑 하고 싶은 것 적기"로 연 작성 화면에 미리 넣을 사람. 작성 화면이 닫히면 비운다 (GH-122 R-6)
     private(set) var writeCompanion: WishCompanion?
+    /// 싶 달력에서 연 작성 화면에 미리 넣을 날. 작성 화면이 닫히면 비운다 (GH-207 R-8)
+    private(set) var writeDeadline: Date?
     /// 스플래시가 끝나 메인 탭이 보이는지. 그 전에 온 링크는 맡아 뒀다가 메인이 뜰 때 처리한다
     private(set) var isMainReady = false
     /// `seepSheet`로 띄운 시트 수. 시트가 떠 있으면 위젯 링크를 무시한다
@@ -68,6 +71,17 @@ final class AppRouter {
     private(set) var scrollToTopToken: [MainTab: Int] = [:]
     /// 작성·수정으로 위시가 바뀌면 올라가는 값. 풀스크린이 닫혀도 onAppear 가 다시 오지 않아 목록이 이 값으로 다시 읽는다
     private(set) var wishesChangedToken = 0
+
+    /// 떠 있는 같이 이루기 수락 화면. nil 이면 닫혀 있다 (GH-201)
+    var togetherInvite: TogetherInvitePresentation?
+    /// 시트·작성 화면이 떠 있어 미뤄 둔 초대. 다 닫히면 띄운다. 메신저에서 직접 누른 링크라 위젯 링크처럼 버리지 않는다 (GH-201)
+    var waitingTogetherToken: String?
+    /// 상세에서 바로 수정하는 중이다. 초대·소식이 화면을 바꿔 적던 글을 버리지 않게 한다 (GH-201)
+    var isEditingDetail = false {
+        didSet { if oldValue, !isEditingDetail { presentWaitingTogetherInvite() } }
+    }
+    /// "나도 이뤘어요"로 홈에 맡긴 이루기. 홈이 보이면 평소 완료 흐름을 연다 (GH-201)
+    var pendingFinishWishId: String?
 
     // MARK: 아이패드 (GH-99)
 
@@ -100,7 +114,7 @@ final class AppRouter {
     /// regular 동안 DB 변경을 듣는다. 상세 열에서 바꾼 내용을 목록 열에 반영한다 (TC-4)
     private var wishChangeObservation: WishChangeObservation?
 
-    private let dependency: Dependency
+    let dependency: Dependency
 
     /// 링크를 맡아 두는 `Preference`가 카테고리도 기억한다. 테스트 스텁이면 nil (GH-86)
     private var categoryStore: HomeCategoryStoring? {
@@ -135,6 +149,7 @@ final class AppRouter {
     func modalDidDisappear() {
         presentedModalCount = max(0, presentedModalCount - 1)
         presentPendingIntentIfPossible()
+        presentWaitingTogetherInvite()
     }
 
     func select(_ tab: MainTab) {
@@ -188,8 +203,10 @@ final class AppRouter {
             dependency.deepLinkStore.reservedDeepLink = url.absoluteString
             return nil
         }
-        // 단축어로 연 작성에는 모아보기에서 미뤄 둔 사람을 싣지 않는다
+        // 단축어로 연 작성에는 모아보기에서 미뤄 둔 사람·달력에서 미뤄 둔 날을 싣지 않는다
         writeCompanion = nil
+        writeDeadline = nil
+        writeKeepsCurrentScreen = false
         if writeCategory != nil {
             writeCategory = category
             return deepLink
@@ -225,16 +242,18 @@ final class AppRouter {
         writeKeepsCurrentScreen = true
     }
 
-    /// 작성 화면이 닫혔다. 저장했으면 그 카테고리의 홈을 보여주고, 챌린지에서 열었으면 챌린지에 남는다 (GH-64 R-9, GH-166 R-9)
-    func writeDidFinish(savedWish: Wish?) {
-        let keepsCurrentScreen = writeKeepsCurrentScreen
-        writeCategory = nil
-        guard let savedWish else { return }
-        if keepsCurrentScreen {
-            wishesDidChange()
-        } else {
-            showSavedWish(category: savedWish.category)
+    /// 싶 달력 "새로 적기". 그 날짜가 들어간 작성 화면을 열고, 저장하면 달력으로 돌아온다 (GH-207 R-8)
+    func openWrite(on day: Date) {
+        guard writeCategory == nil else { return }
+        writePreviousWishId = nil
+        writeCompanion = nil
+        writeDeadline = day
+        writeKeepsCurrentScreen = true
+        if presentedModalCount > 0 {
+            pendingIntentCategory = homeCategory
+            return
         }
+        writeCategory = homeCategory
     }
 
     /// 이룬 위시에 이어서 같은 카테고리의 작성 화면을 연다. 닫히는 시트가 있으면 다 닫힌 뒤 연다 (GH-84 R-1~R-3)
@@ -307,6 +326,10 @@ final class AppRouter {
             writeCategory = category
             return true
         }
+        if case .together(let token) = deepLink {
+            openTogetherInvite(token: token)
+            return true
+        }
         // 다른 화면이 떠 있으면 링크를 버린다. 남기면 다음 실행 때 엉뚱한 화면이 열린다 (GH-50)
         guard !isShowingAboveRoot else { return false }
 
@@ -325,17 +348,7 @@ final class AppRouter {
             if source == .nearbyAlert, wish.isSuccess {
                 return handle(.home(source: source))
             }
-            if isRegularLayout {
-                // 아이패드에서는 그 위시의 사이드바 항목 + 상세 열을 연다 (GH-99 R-13)
-                selectPadSection(wish.isSuccess ? .finished : .category(wish.category))
-                padSelection = PadWishSelection(id: id, isFinished: wish.isSuccess)
-            } else if wish.isSuccess {
-                selectedTab = .finished
-                finishedPath = [.wishDetail(id: id, isFinished: true)]
-            } else {
-                selectedTab = .wish
-                wishPath = [.wishDetail(id: id, isFinished: false)]
-            }
+            showDetail(of: wish)
             return true
 
         case .home:
@@ -352,6 +365,9 @@ final class AppRouter {
                 pendingChallengeLink = true
             }
             return true
+
+        case .together:
+            return false // 위에서 처리했다
         }
     }
 
@@ -388,18 +404,6 @@ final class AppRouter {
             selectedTab = .wish
         }
     }
-
-    /// 작성을 마치면 그 카테고리의 홈을 보여준다 (GH-64 R-9, 아이패드는 사이드바 항목, GH-99)
-    func showSavedWish(category: Category) {
-        wishesDidChange()
-        if isRegularLayout {
-            selectPadSection(.category(category))
-        } else {
-            homeCategory = category
-            select(.wish)
-        }
-    }
-
 }
 
 // MARK: - 아이패드 (GH-99)
@@ -502,7 +506,7 @@ extension AppRouter {
                 return false
             }
             return true
-        case .search, .yearReviewList, .visitedStamps:
+        case .search, .yearReviewList, .visitedStamps, .wishCalendar:
             switch padSection {
             case .badges, .placeMap:
                 padSectionPath.append(destination)

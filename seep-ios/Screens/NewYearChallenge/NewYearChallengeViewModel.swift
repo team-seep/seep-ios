@@ -64,6 +64,8 @@ extension NewYearChallengeViewModel {
         var selectedIds: Set<String> = []
         /// 삭제 확인창에 보일 개수. nil 이면 확인창 없음
         var deleteConfirmCount: Int?
+        /// 지울 것 중 같이 이루는 싶이 있는지 (GH-201)
+        var deletesTogetherWish = false
         /// "기존 위시에서 가져오기" 시트 (GH-178 R-15)
         var importPresentation: NewYearChallengeImportPresentation?
 
@@ -263,6 +265,9 @@ final class NewYearChallengeViewModel {
 
         case .tapDeleteSelected:
             guard state.canActOnSelection else { return }
+            state.deletesTogetherWish = (progress?.wishes ?? []).contains {
+                state.selectedIds.contains($0.id) && $0.together?.isWithPartner == true
+            }
             state.deleteConfirmCount = state.selectedIds.count
 
         case .confirmDeleteSelected:
