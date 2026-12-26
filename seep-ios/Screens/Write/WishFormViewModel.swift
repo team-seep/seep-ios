@@ -27,9 +27,10 @@ final class WishFormViewModel {
     private var hasFinished = false
     /// 열었을 때의 입력값. 닫을 때 바뀐 게 있는지 본다 (GH-70 R-18)
     private var initialDraft: WishFormDraft?
-    /// 이름은 있는데 이 기기에 파일이 아직 없는 사진(다른 기기에서 붙여 내려받기 전, GH-93 R-41).
-    /// 화면엔 없는 것으로 보이지만, 사용자가 사진을 건드리지 않고 저장하면 이름을 그대로 둔다. 비우면 다른 기기의 사진까지 사라진다
-    private var photoNotYetDownloaded: String?
+    /// 사진 고르기를 "사진 더하기"로 열었다. 고르기를 마치면 `add_more_photos`를 보낸다 (GH-206 트래킹)
+    private var isAddingMorePhotos = false
+    /// 글자·AI 로 읽은 사진. 이 사진을 빼면 찾은 칩도 지운다 (GH-144 R-6)
+    private var recognizedPhotoId: String?
     /// 사진 속 글자 읽기 차례. 사진을 빼거나 바꾸면 늘려서 앞 사진의 늦은 결과를 버린다 (GH-144 R-6)
     private var photoTextRequestId = 0
     /// 칩 줄 노출 로그는 사진마다 한 번 (GH-144 트래킹)
@@ -48,7 +49,9 @@ final class WishFormViewModel {
             // 날짜·알림은 칩으로 꺼낼 때만 켠다 (GH-70 R-7)
             state = State(
                 category: category,
-                isDeadlineEnabled: false,
+                // 싶 달력에서 열었으면 고른 날을 넣어 둔다. 알림은 켜지 않는다 (GH-207 R-8, R-9)
+                deadline: config.deadline?.endOfDay,
+                isDeadlineEnabled: config.deadline != nil,
                 isNotificationEnabled: false,
                 currency: dependency.defaultCurrency(),
                 companions: config.companions,
@@ -74,9 +77,7 @@ final class WishFormViewModel {
                 linkText: wish.link,
                 link: WishLinkInput(text: wish.link),
                 place: wish.place,
-                // 파일이 없으면(백업 복원 등) 사진이 없는 것으로 본다 (GH-36 R-7)
-                photo: dependency.photoStorage.photoURL(fileName: wish.photoFileName) == nil
-                    ? .none : .stored(fileName: wish.photoFileName),
+                photos: WishPhotoDraft(fileNames: wish.photoFileNames),
                 letter: wish.hasFutureLetter
                     ? WishFormLetter(text: wish.futureLetter, sealedAt: wish.futureLetterSealedAt) : nil,
                 tagSelection: WishTagSelection(tags: wish.tags),
@@ -92,10 +93,12 @@ final class WishFormViewModel {
             if !wish.link.isEmpty { revealed.insert(.link) }
             // 목표 금액·예산은 같은 값이라 둘 다 펼쳐 두고, 카테고리가 고른다 (GH-181 R-10)
             if wish.targetAmount > 0 || !wish.budgetItems.isEmpty { revealed.formUnion([.targetAmount, .budget]) }
-            state.revealedBlocks = revealed
-            if !wish.photoFileName.isEmpty, dependency.photoStorage.photoURL(fileName: wish.photoFileName) == nil {
-                photoNotYetDownloaded = wish.photoFileName
+            // 이 기기에 파일이 하나도 없으면(내려받기 전·백업 복원) 사진이 없는 것으로 보인다 (GH-36 R-7).
+            // 이름은 남겨 둔다 — 비우고 저장하면 다른 기기의 사진까지 사라진다 (GH-93 R-41)
+            if wish.photoFileNames.contains(where: { dependency.photoStorage.photoURL(fileName: $0) != nil }) {
+                revealed.insert(.photo)
             }
+            state.revealedBlocks = revealed
         }
         initialDraft = draft
     }
@@ -125,10 +128,10 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
-    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1).
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기·싶 달력(고른 날이 사라진다)에서 연 적기는 뺀다 (GH-183 R-1).
     /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
     var isCaptureBatchEntryVisible: Bool {
-        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && !hasDocumentContent
+        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && config.deadline == nil && !hasDocumentContent
     }
 
     // MARK: 문서 블록 (GH-70)
@@ -150,7 +153,7 @@ final class WishFormViewModel {
         case .date: return state.isDeadlineEnabled
         case .notification: return state.isNotificationEnabled
         case .place: return state.place != nil
-        case .photo: return state.photo != .none
+        case .photo: return state.revealedBlocks.contains(.photo) && !state.photos.isEmpty
         case .letter: return state.letter != nil
         case .companion: return !state.companions.isEmpty
         case .memo, .steps, .link, .targetAmount, .budget: return state.revealedBlocks.contains(block)
@@ -167,13 +170,9 @@ final class WishFormViewModel {
         WishDocumentBlock.allCases.filter { isAvailable($0) && !isRevealed($0) }
     }
 
-    /// 사진 블록 미리보기 (GH-61 R-10)
-    var photoPreview: WishFormPhotoPreview? {
-        switch state.photo {
-        case .none: return nil
-        case .stored(let fileName): return dependency.photoStorage.photoURL(fileName: fileName).map { .file($0) }
-        case .picked(let data): return .data(data)
-        }
+    /// 사진 블록의 썸네일 줄 (GH-206 R-1)
+    var photoTrayItems: [WishPhotoTrayItem] {
+        WishPhotoTrayItem.items(state.photos, photoStorage: dependency.photoStorage)
     }
 
     /// 봉인 카드 캡션. 이번에 봉인한 편지는 오늘 날짜로 보인다 (GH-61 R-10)
@@ -356,14 +355,19 @@ final class WishFormViewModel {
         case .tapHashtag:
             state.recentCustomTags = Array(dependency.wishRepository.fetchRecentCustomTags().prefix(Self.recentTagLimit))
             state.sheet = .hashtag
-        case .pickPhoto(let data):
-            state.photo = .picked(data)
-            photoNotYetDownloaded = nil
-            recognizePhotoText(data)
+        case .pickPhotos(let images):
+            addPhotos(images)
         case .pickPhotoFailed:
             route = .toast(WishPhotoStorageError.invalidImage.localizedDescription)
-        case .tapPhoto:
-            route = .photoPicker
+        case .loadingPhotos(let isLoading):
+            state.isLoadingPhotos = isLoading
+        case .tapAddPhoto:
+            presentPhotoPicker(isAddingMore: true)
+        case .removePhoto(let id):
+            removePhoto(id: id)
+        case .movePhoto(let id, let targetId):
+            guard !isSaving, !hasFinished else { return }
+            state.photos.move(id: id, to: targetId)
         case .sealLetter(let text):
             state.letter = WishFormLetter(text: text, sealedAt: nil)
             state.sheet = nil
@@ -484,7 +488,7 @@ final class WishFormViewModel {
         case .place:
             send(.tapPlace)
         case .photo:
-            route = .photoPicker
+            presentPhotoPicker(isAddingMore: false)
         case .letter:
             presentLetterSheet()
         case .companion:
@@ -545,8 +549,7 @@ final class WishFormViewModel {
         case .place:
             state.place = nil
         case .photo:
-            state.photo = .none
-            photoNotYetDownloaded = nil
+            state.photos.removeAll()
             // 칩만 지우고 이미 채운 값은 그대로 둔다 (GH-144 R-6)
             clearPhotoText()
         case .letter:
@@ -555,6 +558,61 @@ final class WishFormViewModel {
             state.companions = []
         }
         state.revealedBlocks.remove(block)
+    }
+
+    // MARK: 사진 (GH-206)
+
+    private func presentPhotoPicker(isAddingMore: Bool) {
+        guard !state.isLoadingPhotos else {
+            route = .toast(Strings.PhotoAlbum.loading)
+            return
+        }
+        // 이름만 10개 있고 이 기기에 파일이 없어 블록이 숨어 있다. 못 받은 사진을 지울 수 있게 줄을 꺼낸다
+        if state.photos.isFull, !isRevealed(.photo) {
+            state.revealedBlocks.insert(.photo)
+            return
+        }
+        guard !state.photos.isFull else {
+            route = .toast(WishPhotoEditViewModel.limitMessage)
+            return
+        }
+        isAddingMorePhotos = isAddingMore
+        route = .photoPicker
+    }
+
+    /// 고른 순서대로 뒤에 붙인다. 남은 장수를 넘으면 들어가는 만큼만 붙이고 안내한다 (R-2)
+    private func addPhotos(_ images: [Data]) {
+        // 사진을 읽는 사이 저장·닫기를 눌렀으면 늦게 온 사진은 버린다
+        guard !isSaving, !hasFinished else { return }
+        let isFirst = !isRevealed(.photo)
+        let added = state.photos.add(images, atFront: isFirst)
+        if !added.isEmpty {
+            state.revealedBlocks.insert(.photo)
+        }
+        if isAddingMorePhotos, !added.isEmpty {
+            dependency.logManager.sendEvent(event: ClickEvent(
+                screen: screenName,
+                objectType: .button,
+                objectId: .addMorePhotos,
+                extraParameters: [.count: added.count]
+            ))
+        }
+        isAddingMorePhotos = false
+        // 글자·AI 는 사진이 없던 문서에 처음 붙인 사진 한 장만 읽는다. 더한 사진마다 제목·금액 제안이 바뀌지 않게
+        if isFirst, let photo = added.first, case .picked(let data) = photo.source {
+            recognizePhotoText(data)
+            recognizedPhotoId = photo.id
+        }
+        if added.count < images.count {
+            route = .toast(WishPhotoEditViewModel.limitMessage)
+        }
+    }
+
+    private func removePhoto(id: String) {
+        guard !isSaving, !hasFinished else { return }
+        state.photos.remove(id: id)
+        if id == recognizedPhotoId { clearPhotoText() }
+        if state.photos.isEmpty { state.revealedBlocks.remove(.photo) }
     }
 
     /// 저금 기록이 있으면 통화를 바꾸지 않는다. 기록 금액의 뜻이 바뀌기 때문이다 (GH-103 R-18)
@@ -632,7 +690,7 @@ final class WishFormViewModel {
             currency: state.currency,
             linkText: state.linkText,
             place: state.place,
-            photo: state.photo,
+            photos: state.photos.photos,
             letter: state.letter,
             tags: state.tagSelection.tags,
             companions: state.companions,
@@ -853,6 +911,7 @@ final class WishFormViewModel {
 
     private func clearPhotoText() {
         photoTextRequestId += 1
+        recognizedPhotoId = nil
         hasSentPhotoTextImpression = false
         state.photoTextTitles = []
         state.photoTextAmount = nil
@@ -995,8 +1054,45 @@ final class WishFormViewModel {
     private func save() {
         // 고른 사진을 쓰는 중에 또 누르면 아무것도 바꾸지 않는다
         guard !isSaving else { return }
+        guard !state.isLoadingPhotos else {
+            route = .toast(Strings.PhotoAlbum.loading)
+            return
+        }
         // 시트를 거치지 않고 저장해도 치다 만 태그를 잃지 않게 넣는다 (GH-136 R-2)
         commitCustomTagInput()
+        guard validate() else { return }
+
+        let wishId: String
+        switch config.mode {
+        case .add: wishId = UUID().uuidString
+        case .edit(let original): wishId = original.id
+        }
+        // 고른 사진은 파일로 먼저 쓰고 그 이름으로 위시를 저장한다 (GH-61 R-11, GH-36 R-3)
+        let writer = WishPhotoFileWriter(photoStorage: dependency.photoStorage)
+        isSaving = true
+        writer.write(state.photos.photos, wishId: wishId) { [weak self] result in
+            guard let self else {
+                if case .success(let output) = result { writer.delete(output.newFileNames) }
+                return
+            }
+            isSaving = false
+            switch result {
+            case .success(var output):
+                // 여러 장을 쓰는 사이 제목을 지웠을 수 있다. 그대로 저장하지 않고 다시 확인한다
+                guard validate() else {
+                    writer.delete(output.newFileNames)
+                    return
+                }
+                output.fileNames = mergedWithLatest(output.fileNames)
+                finishSave(wishId: wishId, photos: output, writer: writer)
+            case .failure(let error):
+                route = .toast(error.localizedDescription)
+            }
+        }
+    }
+
+    /// 저장할 수 있는 입력인지. 아니면 칸마다 안내를 띄우고 키보드를 내린다
+    private func validate() -> Bool {
         var hasError = false
         if state.title.isEmpty {
             state.titleError = Strings.writeErrorTitleEmpty
@@ -1009,62 +1105,47 @@ final class WishFormViewModel {
         // 링크 형식 안내는 링크 칸이 이미 보여준다 (GH-29 R-2)
         guard !hasError, !state.link.blocksSave(category: state.category) else {
             route = .dismissKeyboard
-            return
+            return false
         }
 
         // 같이 이루는 싶의 제목·단계는 상대에게 보인다. 저장하기 전에 거른다 (GH-201)
         if case .edit(let original) = config.mode, original.together?.isSharing == true,
            ([state.title] + state.steps.map(\.title)).contains(where: TogetherText.hasForbiddenWord) {
             route = .toast(Strings.Together.Error.forbiddenText)
-            return
+            return false
         }
-
-        let wishId: String
-        switch config.mode {
-        case .add: wishId = UUID().uuidString
-        case .edit(let original): wishId = original.id
-        }
-        switch state.photo {
-        case .none:
-            finishSave(wishId: wishId, photoFileName: photoNotYetDownloaded ?? "", newFileName: nil)
-        case .stored(let fileName):
-            finishSave(wishId: wishId, photoFileName: fileName, newFileName: nil)
-        case .picked(let data):
-            // 고른 사진은 파일로 먼저 쓰고 그 이름으로 위시를 저장한다 (GH-61 R-11, GH-36 R-3)
-            isSaving = true
-            dependency.photoStorage.savePhoto(imageData: data, wishId: wishId) { [weak self] result in
-                guard let self else { return }
-                isSaving = false
-                switch result {
-                case .success(let fileName):
-                    finishSave(wishId: wishId, photoFileName: fileName, newFileName: fileName)
-                case .failure(let error):
-                    route = .toast(error.localizedDescription)
-                }
-            }
-        }
+        return true
     }
 
-    private func finishSave(wishId: String, photoFileName: String, newFileName: String?) {
+    /// 고치는 사이 다른 기기의 사진이 동기화됐을 수 있어 지금 저장돼 있는 이름과 합친다 (GH-206 TC-12)
+    private func mergedWithLatest(_ fileNames: [String]) -> [String] {
+        guard case .edit(let original) = config.mode else { return fileNames }
+        return WishPhotoMerge.merge(
+            edited: fileNames,
+            initial: original.photoFileNames,
+            latest: dependency.wishRepository.fetchWish(id: original.id)?.photoFileNames
+        )
+    }
+
+    private func finishSave(wishId: String, photos: WishPhotoFileWriter.Output, writer: WishPhotoFileWriter) {
         let saved: Wish?
         switch config.mode {
         case .add:
-            saved = addWish(id: wishId, photoFileName: photoFileName)
+            saved = addWish(id: wishId, photoFileNames: photos.fileNames)
         case .edit(let original):
-            saved = updateWish(original: original, photoFileName: photoFileName)
+            saved = updateWish(original: original, photoFileNames: photos.fileNames)
         }
         guard let saved else {
             // 위시에 붙이지 못한 파일은 남기지 않는다 (GH-36 R-3)
-            if let newFileName { dependency.photoStorage.deletePhoto(fileName: newFileName) }
+            writer.delete(photos.newFileNames)
             return
         }
-        if newFileName != nil {
+        if !photos.newFileNames.isEmpty {
             dependency.logManager.sendEvent(event: CustomEvent(screen: screenName, name: .savePhoto))
         }
-        // 바꾸거나 지운 사진의 이전 파일은 저장이 끝난 뒤 지운다 (GH-61 R-11)
-        if case .edit(let original) = config.mode,
-           !original.photoFileName.isEmpty, original.photoFileName != saved.photoFileName {
-            dependency.photoStorage.deletePhoto(fileName: original.photoFileName)
+        // 뺀 사진 파일은 저장이 끝난 뒤 지운다 (GH-61 R-11)
+        if case .edit(let original) = config.mode {
+            writer.delete(original.photoFileNames.filter { !photos.fileNames.contains($0) })
         }
         finish(saved)
     }
@@ -1083,7 +1164,7 @@ final class WishFormViewModel {
         return (letter.text, letter.sealedAt ?? dependency.now())
     }
 
-    private func addWish(id: String, photoFileName: String) -> Wish? {
+    private func addWish(id: String, photoFileNames: [String]) -> Wish? {
         let letter = letterToSave
         let wish = Wish(
             id: id,
@@ -1106,7 +1187,8 @@ final class WishFormViewModel {
             link: state.link.storedLink(category: state.category),
             // 다른 카테고리로 바꿨으면 골랐던 장소는 버린다 (GH-31 R-1)
             place: state.category == .wantToGo ? state.place : nil,
-            photoFileName: photoFileName,
+            photoFileName: photoFileNames.first ?? "",
+            morePhotoFileNames: Array(photoFileNames.dropFirst()),
             futureLetter: letter.text,
             futureLetterSealedAt: letter.sealedAt,
             previousWishId: config.previousWishId,
@@ -1133,7 +1215,7 @@ final class WishFormViewModel {
         }
     }
 
-    private func updateWish(original: Wish, photoFileName: String) -> Wish? {
+    private func updateWish(original: Wish, photoFileNames: [String]) -> Wish? {
         let letter = letterToSave
         let wish = Wish(
             id: original.id,
@@ -1165,7 +1247,8 @@ final class WishFormViewModel {
             lastCheckedAt: dependency.now(),
             // 수정 폼은 장소를 바꾸지 않는다 (GH-31 R-10). 사진·편지는 문서 블록 값 (GH-61 R-11)
             place: original.place,
-            photoFileName: photoFileName,
+            photoFileName: photoFileNames.first ?? "",
+            morePhotoFileNames: Array(photoFileNames.dropFirst()),
             futureLetter: letter.text,
             futureLetterSealedAt: letter.sealedAt,
             previousWishId: original.previousWishId,
@@ -1204,7 +1287,7 @@ struct WishFormDraft: Equatable {
         WishFormDraft(
             emoji: emoji, category: .wantToDo, title: "", deadline: deadline, deadlineKind: deadlineKind,
             notifications: notifications, memo: memo, steps: steps, targetAmount: targetAmount, currency: "",
-            linkText: linkText, place: place, photo: photo, letter: letter, tags: tags, companions: companions,
+            linkText: linkText, place: place, photos: photos, letter: letter, tags: tags, companions: companions,
             budgetItems: budgetItems
         )
     }
@@ -1221,7 +1304,7 @@ struct WishFormDraft: Equatable {
     let currency: String
     let linkText: String
     let place: WishPlace?
-    let photo: WishFormPhoto
+    let photos: [WishFormPhoto]
     let letter: WishFormLetter?
     let tags: [String]
     let companions: [WishCompanion]

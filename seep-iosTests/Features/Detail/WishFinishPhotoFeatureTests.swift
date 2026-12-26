@@ -79,7 +79,7 @@ final class WishFinishPhotoFeatureTests: ViewModelTestCase {
         XCTAssertEqual(changeRoute, .changeMenu)
         XCTAssertEqual(pickRoute, .photoPicker)
         XCTAssertEqual(repository.updateFinishPhotoCalls.map(\.fileName), ["wish-1-b.jpg"])
-        XCTAssertTrue(repository.updatePhotoCalls.isEmpty)
+        XCTAssertTrue(repository.updatePhotosCalls.isEmpty)
         XCTAssertEqual(storage.deletedFileNames, ["wish-1-a.jpg"])
         XCTAssertTrue(storage.existingFileNames.contains("wish-1-p.jpg"))
         XCTAssertEqual(updates, ["wish-1-b.jpg"])

@@ -127,15 +127,13 @@ final class SyncStore {
         }
     }
 
-    /// 처음 로그인할 때 살아 있는 위시의 사진(위시 사진·이룬 날 사진 GH-153)을 모두 큐에 넣는다
+    /// 처음 로그인할 때 살아 있는 위시의 사진(대표·나머지 GH-206·이룬 날 사진 GH-153)을 모두 큐에 넣는다
     func enqueueAllPhotos() {
         _ = try? database?.writer.write { db in
-            try db.execute(sql: """
-                INSERT OR IGNORE INTO photoOutbox (fileName, enqueuedAt)
-                SELECT photoFileName, updatedAt FROM wish WHERE photoFileName <> '' AND deletedAt IS NULL
-                UNION ALL
-                SELECT finishPhotoFileName, updatedAt FROM wish WHERE finishPhotoFileName <> '' AND deletedAt IS NULL
-                """)
+            let now = Date().timeIntervalSinceReferenceDate
+            for fileName in try Self.referencedPhotoFileNames(in: db) {
+                try db.execute(sql: "INSERT OR IGNORE INTO photoOutbox (fileName, enqueuedAt) VALUES (?, ?)", arguments: [fileName, now])
+            }
         }
     }
 
@@ -145,15 +143,22 @@ final class SyncStore {
         }
     }
 
-    /// 살아 있는 위시가 가리키는 사진 이름(위시 사진·이룬 날 사진 GH-153). 이 기기에 파일이 있는지는 부르는 쪽이 본다
+    /// 살아 있는 위시가 가리키는 사진 이름(대표·나머지·이룬 날 사진). 이 기기에 파일이 있는지는 부르는 쪽이 본다
     func referencedPhotoFileNames() -> [String] {
-        (try? database?.writer.read { db in
-            try String.fetchAll(db, sql: """
-                SELECT photoFileName FROM wish WHERE photoFileName <> '' AND deletedAt IS NULL
-                UNION
-                SELECT finishPhotoFileName FROM wish WHERE finishPhotoFileName <> '' AND deletedAt IS NULL
-                """)
-        }) ?? []
+        (try? database?.writer.read { try Self.referencedPhotoFileNames(in: $0) }) ?? []
+    }
+
+    /// 위시마다 대표가 먼저 나오게 한다. 한 번에 정해진 장수만 받으므로 목록에 보이는 대표부터 채운다
+    private static func referencedPhotoFileNames(in db: Database) throws -> [String] {
+        let rows = try Row.fetchAll(db, sql: """
+            SELECT photoFileName, finishPhotoFileName, morePhotoFileNames FROM wish
+            WHERE deletedAt IS NULL AND (photoFileName <> '' OR finishPhotoFileName <> '' OR morePhotoFileNames <> '')
+            ORDER BY createdAt DESC
+            """)
+        let covers = rows.flatMap { row -> [String] in [row["photoFileName"], row["finishPhotoFileName"]] }
+        let others = rows.flatMap { WishPhotoNames.names(stored: $0["morePhotoFileNames"]) }
+        var seen = Set<String>()
+        return (covers + others).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// 처음 로그인할 때 올릴 로컬 전체(삭제 표시 포함, 설계 §6.3). 공유 사본은 서버가 원본이라 빼고 받기만 한다 (GH-201)
@@ -350,16 +355,26 @@ final class SyncStore {
     private static func write(_ document: SyncDocument, in db: Database) throws {
         let columns = try db.columns(in: document.collection.tableName).map(\.name)
         let known = columns.filter { document.fields[$0] != nil || $0 == "id" }
-        var values: [DatabaseValueConvertible?] = []
-        for column in known {
-            values.append(column == "id" ? document.id : databaseValue(document.fields[column] ?? .null))
+        func value(_ column: String) -> DatabaseValueConvertible? {
+            column == "id" ? document.id : databaseValue(document.fields[column] ?? .null)
         }
-        let placeholders = Array(repeating: "?", count: known.count).joined(separator: ", ")
-        let quoted = known.map { "\"\($0)\"" }.joined(separator: ", ")
-        let updates = known.filter { $0 != "id" }.map { "\"\($0)\" = excluded.\"\($0)\"" }.joined(separator: ", ")
+        let table = document.collection.tableName
+        // `ON CONFLICT DO UPDATE` 한 문장으로 쓰지 않는다. 그러면 SQLite 가 트리거 안의 `INSERT OR IGNORE INTO photoOutbox`까지
+        // ABORT 로 바꿔, 사진이 아직 업로드 큐에 있는 위시는 받은 값을 적용하지 못하고 건너뛴다 (GH-206 TC-12)
+        let updated = known.filter { $0 != "id" }
+        if !updated.isEmpty {
+            try db.execute(
+                sql: "UPDATE \(table) SET \(updated.map { "\"\($0)\" = ?" }.joined(separator: ", ")) WHERE id = ?",
+                arguments: StatementArguments(updated.map(value) + [document.id])
+            )
+            if db.changesCount > 0 { return }
+        }
         try db.execute(
-            sql: "INSERT INTO \(document.collection.tableName) (\(quoted)) VALUES (\(placeholders)) ON CONFLICT(id) DO UPDATE SET \(updates)",
-            arguments: StatementArguments(values)
+            sql: """
+                INSERT INTO \(table) (\(known.map { "\"\($0)\"" }.joined(separator: ", ")))
+                VALUES (\(Array(repeating: "?", count: known.count).joined(separator: ", ")))
+                """,
+            arguments: StatementArguments(known.map(value))
         )
     }
 

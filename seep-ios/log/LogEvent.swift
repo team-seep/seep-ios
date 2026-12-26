@@ -137,6 +137,12 @@ enum LogObjectId: String {
     case skipFinishNote = "skip_finish_note"
     case addCalendar = "add_calendar"
     case confirmAddCalendar = "confirm_add_calendar"
+    /// 홈 필터 바 달력 버튼 (GH-207)
+    case openWishCalendar = "open_wish_calendar"
+    /// 싶 달력 고르기 시트 "n월 n일로 정하기" 저장 성공 (GH-207)
+    case scheduleWishOnDay = "schedule_wish_on_day"
+    /// 싶 달력에서 날짜가 들어간 작성 화면 열기 (GH-207)
+    case writeWishOnDay = "write_wish_on_day"
     case search
     case searchResult = "search_result"
     case searchEmpty = "search_empty"
@@ -180,6 +186,11 @@ enum LogObjectId: String {
     case saveCaptureBatch = "save_capture_batch"
     case changePhoto = "change_photo"
     case deletePhoto = "delete_photo"
+    /// 문서·사진 편집 시트 "사진 더하기"·"＋" 타일로 사진을 붙임(+count 붙은 장수) · 상세 사진을 눌러 크게 보기(+count 사진 수) ·
+    /// 사진 2장 이상인 싶 상세가 열림 (GH-206)
+    case addMorePhotos = "add_more_photos"
+    case openPhotoViewer = "open_photo_viewer"
+    case photoAlbum = "photo_album"
     case controlWrite = "control_write"
     case shortcutWrite = "shortcut_write"
     case widgetCheckStep = "widget_check_step"

@@ -1023,6 +1023,8 @@ internal enum Strings {
       internal static var change: String { Strings.tr("Localization", "detail.photo.change", fallback: "바꾸기") }
       /// 사진 지우기
       internal static var delete: String { Strings.tr("Localization", "detail.photo.delete", fallback: "사진 지우기") }
+      /// 편집
+      internal static var edit: String { Strings.tr("Localization", "detail.photo.edit", fallback: "편집") }
       /// 사진
       internal static var title: String { Strings.tr("Localization", "detail.photo.title", fallback: "사진") }
       internal enum Error {
@@ -2085,6 +2087,42 @@ internal enum Strings {
       internal static var write: String { Strings.tr("Localization", "pad.sidebar.write", fallback: "뭐 하고 싶어요?") }
     }
   }
+  internal enum PhotoAlbum {
+    /// 사진 더하기
+    internal static var add: String { Strings.tr("Localization", "photo_album.add", fallback: "사진 더하기") }
+    /// 대표
+    internal static var coverBadge: String { Strings.tr("Localization", "photo_album.cover_badge", fallback: "대표") }
+    /// 사진을 저장하려면 사진 접근 권한이 필요해요.
+    internal static var deniedMessage: String { Strings.tr("Localization", "photo_album.denied_message", fallback: "사진을 저장하려면 사진 접근 권한이 필요해요.") }
+    /// 사진 편집
+    internal static var editTitle: String { Strings.tr("Localization", "photo_album.edit_title", fallback: "사진 편집") }
+    /// 사진은 %d장까지 담을 수 있어요
+    internal static func limitFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "photo_album.limit_format", p1, fallback: "사진은 %d장까지 담을 수 있어요")
+    }
+    /// 사진을 불러오고 있어요. 잠시만 기다려주세요.
+    internal static var loading: String { Strings.tr("Localization", "photo_album.loading", fallback: "사진을 불러오고 있어요. 잠시만 기다려주세요.") }
+    /// 대표 사진으로 하기
+    internal static var makeCover: String { Strings.tr("Localization", "photo_album.make_cover", fallback: "대표 사진으로 하기") }
+    /// 아직 받지 못한 사진
+    internal static var pending: String { Strings.tr("Localization", "photo_album.pending", fallback: "아직 받지 못한 사진") }
+    /// 사진 %2$d장 중 %1$d번째
+    internal static func positionAccessibilityFormat(_ p1: Int, _ p2: Int) -> String {
+      return Strings.tr("Localization", "photo_album.position_accessibility_format", p1, p2, fallback: "사진 %2$d장 중 %1$d번째")
+    }
+    /// %d장 더
+    internal static func remainingFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "photo_album.remaining_format", p1, fallback: "%d장 더")
+    }
+    /// 길게 눌러 순서를 바꾸고, 맨 앞 사진이 대표 사진이 돼요.
+    internal static var reorderHint: String { Strings.tr("Localization", "photo_album.reorder_hint", fallback: "길게 눌러 순서를 바꾸고, 맨 앞 사진이 대표 사진이 돼요.") }
+    /// 사진 앱에 저장
+    internal static var save: String { Strings.tr("Localization", "photo_album.save", fallback: "사진 앱에 저장") }
+    /// 👏 사진 앱에 저장했어요
+    internal static var savedToast: String { Strings.tr("Localization", "photo_album.saved_toast", fallback: "👏 사진 앱에 저장했어요") }
+    /// 옆으로 넘겨 보기 · ⋯ 에서 사진 앱에 저장
+    internal static var viewerHint: String { Strings.tr("Localization", "photo_album.viewer_hint", fallback: "옆으로 넘겨 보기 · ⋯ 에서 사진 앱에 저장") }
+  }
   internal enum PlaceMap {
     /// 가고 싶은 곳 %d곳
     internal static func countFormat(_ p1: Int) -> String {
@@ -2659,6 +2697,52 @@ internal enum Strings {
       internal static var step3: String { Strings.tr("Localization", "widget_guide.lock.step3", fallback: "\"싶\"에서 원하는 위젯을 골라요.") }
       /// 잠금화면 위젯
       internal static var title: String { Strings.tr("Localization", "widget_guide.lock.title", fallback: "잠금화면 위젯") }
+    }
+  }
+  internal enum WishCalendar {
+    /// ＋ 이 날 할 싶
+    internal static var add: String { Strings.tr("Localization", "wish_calendar.add", fallback: "＋ 이 날 할 싶") }
+    /// %1$@, 싶 %2$d개
+    internal static func dayAccessibilityFormat(_ p1: Any, _ p2: Int) -> String {
+      return Strings.tr("Localization", "wish_calendar.day_accessibility_format", String(describing: p1), p2, fallback: "%1$@, 싶 %2$d개")
+    }
+    /// 아직 비어 있어요
+    internal static var empty: String { Strings.tr("Localization", "wish_calendar.empty", fallback: "아직 비어 있어요") }
+    /// 다음 달
+    internal static var nextMonth: String { Strings.tr("Localization", "wish_calendar.next_month", fallback: "다음 달") }
+    /// 날짜 없이 기한만 정한 싶 %d개
+    internal static func periodFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "wish_calendar.period_format", p1, fallback: "날짜 없이 기한만 정한 싶 %d개")
+    }
+    /// 이전 달
+    internal static var previousMonth: String { Strings.tr("Localization", "wish_calendar.previous_month", fallback: "이전 달") }
+    /// 싶 달력
+    internal static var title: String { Strings.tr("Localization", "wish_calendar.title", fallback: "싶 달력") }
+    /// 오늘
+    internal static var today: String { Strings.tr("Localization", "wish_calendar.today", fallback: "오늘") }
+    internal enum Error {
+      /// 저장하지 못했어요. 다시 시도해 주세요.
+      internal static var saveFailed: String { Strings.tr("Localization", "wish_calendar.error.save_failed", fallback: "저장하지 못했어요. 다시 시도해 주세요.") }
+    }
+    internal enum Pick {
+      /// %@로 정하기
+      internal static func confirmFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_calendar.pick.confirm_format", String(describing: p1), fallback: "%@로 정하기")
+      }
+      /// 날짜를 안 정한 싶이에요. 고르면 이 날로 정해져요.
+      internal static var description: String { Strings.tr("Localization", "wish_calendar.pick.description", fallback: "날짜를 안 정한 싶이에요. 고르면 이 날로 정해져요.") }
+      /// %@, 뭐 할까요?
+      internal static func titleFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_calendar.pick.title_format", String(describing: p1), fallback: "%@, 뭐 할까요?")
+      }
+      /// ＋ 새로 적기
+      internal static var write: String { Strings.tr("Localization", "wish_calendar.pick.write", fallback: "＋ 새로 적기") }
+    }
+    internal enum Toast {
+      /// 🗓️ %@로 정했어요
+      internal static func scheduledFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "wish_calendar.toast.scheduled_format", String(describing: p1), fallback: "🗓️ %@로 정했어요")
+      }
     }
   }
   internal enum WishDocument {

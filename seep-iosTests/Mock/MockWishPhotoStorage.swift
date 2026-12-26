@@ -10,6 +10,8 @@ final class MockWishPhotoStorage: WishPhotoStorage {
     var savePhotoResult: Result<String, WishPhotoStorageError> = .success("wish-1-new.jpg")
     /// 위시마다 다른 결과가 필요할 때(여러 장 저장, GH-183). 있으면 `savePhotoResult`보다 먼저 쓴다
     var savePhotoResultForWishId: ((String) -> Result<String, WishPhotoStorageError>)?
+    /// 한 위시에 여러 장을 저장할 때 차례로 돌려줄 결과(GH-206). 비면 위 값을 쓴다
+    var savePhotoResultQueue: [Result<String, WishPhotoStorageError>] = []
     var thumbnailResult: CGImage?
     private(set) var savePhotoCalls: [(imageData: Data, wishId: String)] = []
     private(set) var deletedFileNames: [String] = []
@@ -24,7 +26,9 @@ final class MockWishPhotoStorage: WishPhotoStorage {
 
     func savePhoto(imageData: Data, wishId: String, completion: @escaping (Result<String, WishPhotoStorageError>) -> Void) {
         savePhotoCalls.append((imageData, wishId))
-        let result = savePhotoResultForWishId?(wishId) ?? savePhotoResult
+        let result = savePhotoResultQueue.isEmpty
+            ? savePhotoResultForWishId?(wishId) ?? savePhotoResult
+            : savePhotoResultQueue.removeFirst()
         let finish = { [weak self] in
             if case .success(let fileName) = result {
                 self?.existingFileNames.insert(fileName)

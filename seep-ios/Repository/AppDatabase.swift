@@ -421,6 +421,34 @@ final class AppDatabase {
             }
         }
 
+        // GH-206: 사진 여러 장. 대표는 `photoFileName` 그대로, 나머지는 순서대로 줄바꿈으로 이어 한 컬럼에 둔다. 기존 위시는 모두 ''.
+        // 기본값 있는 컬럼이라 구버전 앱과 섞여도 merge 쓰기가 이 필드를 지우지 않고(설계 §6.4), wish 아웃박스 트리거(v7)가
+        // 새 컬럼도 Firestore 위시 문서에 그대로 실어 나른다. 사진 업로드 큐에는 목록에 새로 생긴 이름만 넣는다 —
+        // 위시를 고칠 때마다 열 장을 다시 올리지 않게. 대표였다가 목록으로 온 이름은 v8 트리거가 이미 넣었다.
+        // 이름에 따옴표 등이 있어 JSON 으로 못 읽는 값은 건너뛴다(트리거 오류로 위시 저장이 막히지 않게)
+        migrator.registerMigration("v23") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "morePhotoFileNames", .text).notNull().defaults(to: "")
+            }
+            let json = "'[\"' || replace(NEW.morePhotoFileNames, char(10), '\",\"') || '\"]'"
+            for event in ["INSERT", "UPDATE OF morePhotoFileNames"] {
+                let isInsert = event == "INSERT"
+                let isNew = isInsert ? "" : """
+                     AND item.value <> OLD.photoFileName
+                      AND instr(char(10) || OLD.morePhotoFileNames || char(10), char(10) || item.value || char(10)) = 0
+                    """
+                try db.execute(sql: """
+                    CREATE TRIGGER wish_after_\(isInsert ? "insert" : "update")_more_photos_outbox AFTER \(event) ON wish
+                    WHEN NEW.morePhotoFileNames <> '' AND json_valid(\(json))
+                    BEGIN
+                      INSERT OR IGNORE INTO photoOutbox (fileName, enqueuedAt)
+                      SELECT item.value, NEW.updatedAt FROM json_each(\(json)) AS item
+                      WHERE item.value <> ''\(isNew);
+                    END
+                    """)
+            }
+        }
+
         // GH-201: 같이 이루기. 둘이 같이 보는 부분만 공유 사본(`sharedWish`·`sharedWishStep`)에 두고 내 위시는 `sharedWishId`로 가리킨다.
         // 기존 위시는 모두 혼자 싶(NULL)이고 새 테이블은 비어 있다. FK·UNIQUE 를 두지 않는다(받는 순서가 정해져 있지 않다, R4).
         // v23 은 GH-206(사진 여러 장)이 쓴다

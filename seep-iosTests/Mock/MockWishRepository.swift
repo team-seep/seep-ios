@@ -52,11 +52,11 @@ final class MockWishRepository: WishRepository {
     private(set) var updateNearbyAlertCalls: [(wishId: String, isOn: Bool)] = []
     var fetchNearbyAlertWishesResult: [Wish] = []
     /// nil 이면 호출된 위시 id·파일 이름으로 만든 위시를 성공으로 돌려준다
-    var updatePhotoResult: Result<Wish, RepositoryError>?
+    var updatePhotosResult: Result<Wish, RepositoryError>?
     /// nil 이면 저장된(fetchWishResult) 위시에 기한을 반영해 성공으로 돌려준다 (GH-118)
     var updateDeadlineResult: Result<Wish, RepositoryError>?
     private(set) var updateDeadlineCalls: [(wishId: String, endDate: Date?, kind: DeadlineKind)] = []
-    private(set) var updatePhotoCalls: [(wishId: String, fileName: String)] = []
+    private(set) var updatePhotosCalls: [(wishId: String, fileNames: [String])] = []
     /// nil 이면 `fetchWishResult`의 같은 위시(없으면 새 위시)에 이룬 날 사진 이름을 바꿔 돌려준다 (GH-153)
     var updateFinishPhotoResult: Result<Wish, RepositoryError>?
     private(set) var updateFinishPhotoCalls: [(wishId: String, fileName: String)] = []
@@ -71,6 +71,19 @@ final class MockWishRepository: WishRepository {
 
     func fetchWishes(category: Category, sort: HomeSortOrder, isOnlyFinished: Bool) -> [Wish] {
         return fetchWishesResult
+    }
+
+    /// 싶 달력 (GH-207)
+    var activeWishesResult: [Wish] = []
+
+    func fetchActiveWishes() -> [Wish] {
+        return activeWishesResult
+    }
+
+    var fetchUnfinishedWishesResult: [Wish]? = []
+
+    func fetchUnfinishedWishes() -> [Wish]? {
+        fetchUnfinishedWishesResult
     }
 
     func fetchNotFinishCount(category: Category) -> Int {
@@ -280,9 +293,11 @@ final class MockWishRepository: WishRepository {
         return .success(wish)
     }
 
-    func updatePhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {
-        updatePhotoCalls.append((wishId, fileName))
-        return updatePhotoResult ?? .success(Wish(id: wishId, photoFileName: fileName))
+    func updatePhotos(wishId: String, fileNames: [String]) -> Result<Wish, RepositoryError> {
+        updatePhotosCalls.append((wishId, fileNames))
+        return updatePhotosResult ?? .success(Wish(
+            id: wishId, photoFileName: fileNames.first ?? "", morePhotoFileNames: Array(fileNames.dropFirst())
+        ))
     }
 
     func updateFinishPhoto(wishId: String, fileName: String) -> Result<Wish, RepositoryError> {

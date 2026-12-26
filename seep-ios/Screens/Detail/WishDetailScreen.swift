@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 
 /// 위시 상세 — 읽는 문서 (GH-59 D2, GH-64 TC-601~609).
 /// 흰 바탕 한 장 문서: 상단 바(뒤로·수정·⋯) / 제목 블록 / 메모 / 단계 · 일지 · 모은 돈 · 링크 · 장소 · 사진 섹션.
@@ -61,8 +60,6 @@ private struct WishDetailContent: View {
     @State private var isCalendarDeniedAlertPresented = false
     @State private var isPlaceSearchPresented = false
     @State private var isNearbyAlertDeniedAlertPresented = false
-    @State private var isPhotoPickerPresented = false
-    @State private var pickedPhoto: PhotosPickerItem?
 
     // 수식이 길어 타입 검사가 끝나지 않으므로 이벤트·확인창·시트 묶음을 나눠 붙인다
     var body: some View {
@@ -110,11 +107,10 @@ private struct WishDetailContent: View {
             .onChange(of: viewModel.calendar?.route) { _, route in handleCalendar(route) }
             .onChange(of: viewModel.link?.route) { _, route in handleLink(route) }
             .onChange(of: viewModel.place?.route) { _, route in handlePlace(route) }
-            .onChange(of: viewModel.photo?.route) { _, route in handlePhoto(route) }
             .onChange(of: viewModel.nearby?.route) { _, route in handleNearby(route) }
             .onChange(of: router?.wishesChangedToken) { _, _ in viewModel.send(.wishesChanged) }
-            .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
             .modifier(DetailJournalEvents(journal: viewModel.journal, errorMessage: $errorMessage))
+            .modifier(DetailPhotoEvents(photo: viewModel.photo, errorMessage: $errorMessage))
             .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
             .modifier(DetailTogetherEvents(together: viewModel.together))
     }
@@ -211,7 +207,6 @@ private struct WishDetailContent: View {
                     viewModel.place?.send(.selectPlace(place))
                 }
             }
-            .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
             .seepFullScreenCover(item: $sharingWish) { sharing in
                 SharePhotoScreen(wish: sharing.wish)
             }
@@ -404,17 +399,6 @@ private struct WishDetailContent: View {
         viewModel.place?.send(.routeHandled)
     }
 
-    private func handlePhoto(_ route: WishPhotoViewModel.Route?) {
-        guard let route else { return }
-        switch route {
-        case .photoPicker:
-            isPhotoPickerPresented = true
-        case .errorAlert(let message):
-            errorMessage = message
-        }
-        viewModel.photo?.send(.routeHandled)
-    }
-
     private func handleNearby(_ route: DetailNearbyViewModel.Route?) {
         guard let route else { return }
         switch route {
@@ -424,19 +408,6 @@ private struct WishDetailContent: View {
             router?.push(.placeMap(focusWishId: focusWishId))
         }
         viewModel.nearby?.send(.routeHandled)
-    }
-
-    /// 원본 데이터(HEIC·JPEG 등)를 넘기고, 줄이기·저장은 저장소가 메인 스레드 밖에서 한다 (GH-36 R-3)
-    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-        pickedPhoto = nil
-        Task { @MainActor in
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                viewModel.photo?.send(.pickPhoto(data))
-            } else {
-                viewModel.photo?.send(.pickFailed)
-            }
-        }
     }
 
     private var errorBinding: Binding<Bool> {

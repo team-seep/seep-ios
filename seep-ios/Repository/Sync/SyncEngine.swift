@@ -81,7 +81,10 @@ actor SyncEngine: SyncEngineProtocol {
 
     private static let pushBatch = 450
     /// 한 번에 올리고 받는 사진 수. 처음 로그인처럼 많으면 다음 동기화로 이어 간다
-    private static let photoBatch = 20
+    /// 한 번에 올리고 받는 장수. 위시 하나에 10장까지라(GH-206) 새 기기에서도 몇 번 안에 다 받게 한다
+    private static let photoBatch = 100
+    /// 받는 동안 이만큼 받을 때마다 화면에 알린다
+    private static let photoNoticeInterval = 20
 
     private let dependency: Dependency
     private var store: SyncStore { dependency.store }
@@ -332,21 +335,26 @@ actor SyncEngine: SyncEngineProtocol {
     private func downloadMissingPhotos(uid: String, into report: inout SyncReport) async {
         let missing = store.referencedPhotoFileNames()
             .filter { dependency.photoStorage.photoURL(fileName: $0) == nil }
-            .prefix(Self.photoBatch)
         var failed = false
+        // 서버에 없는(notFound) 이름은 세지 않는다. 앞쪽에 모여 있어도 뒤의 사진을 받게 한다
+        var attempts = 0
         for fileName in missing {
+            guard attempts < Self.photoBatch else { break }
             do {
                 let data = try await dependency.photos.download(fileName: fileName, uid: uid)
                 try dependency.photoStorage.importPhoto(data: data, fileName: fileName)
+                attempts += 1
                 report.photosDownloaded += 1
+                if report.photosDownloaded % Self.photoNoticeInterval == 0 { dependency.photosDidDownload() }
             } catch RemotePhotoError.notFound {
                 continue
             } catch {
+                attempts += 1
                 failed = true
             }
         }
         if failed { sendErrorLog(stage: "photo_download") }
-        if report.photosDownloaded > 0 { dependency.photosDidDownload() }
+        if report.photosDownloaded % Self.photoNoticeInterval != 0 { dependency.photosDidDownload() }
     }
 
     /// 부모가 없어 미룬 문서가 있으면 그 앞까지만 커서를 올린다 (설계 §6.2)

@@ -48,6 +48,8 @@ extension HomeViewModel {
         case takePendingFinish
         case tapSearch
         case tapPlaceMap
+        /// 필터 바 달력 버튼 (GH-207 R-1)
+        case tapWishCalendar
         case loadThumbnail(wishId: String, maxPixelSize: Int)
 
         // 잠든 위시 카드 (GH-30)
@@ -480,6 +482,10 @@ final class HomeViewModel {
             sendClickLog(objectId: .placeMap)
             dependency.router?.push(.placeMap())
 
+        case .tapWishCalendar:
+            sendClickLog(objectId: .openWishCalendar)
+            dependency.router?.push(.wishCalendar)
+
         case .loadThumbnail(let wishId, let maxPixelSize):
             loadThumbnail(wishId: wishId, maxPixelSize: maxPixelSize)
 
@@ -773,20 +779,22 @@ extension HomeViewModel {
 
 // MARK: 완료 흐름 — 소감 → 배지 축하 → 목록에서 빠짐 (GH-25, GH-35, GH-64 R-14)
 extension HomeViewModel {
+    private var finisher: WishFinisher {
+        WishFinisher(
+            wishRepository: dependency.wishRepository,
+            notificationManager: dependency.notificationManager,
+            photoStorage: dependency.photoStorage,
+            preference: dependency.preference,
+            logManager: dependency.logManager,
+            now: dependency.now,
+            calendar: dependency.calendar
+        )
+    }
+
     private func finish(_ wish: Wish) {
         guard let targetIndex = wishes.firstIndex(where: { $0.id == wish.id }) else { return }
-        // 목록이 들고 있던 값은 오래됐을 수 있어(동기화로 들어온 지난 이룬 날 사진 이름) 저장된 값으로 정리한다 (GH-153)
-        let staleFinishPhoto = (dependency.wishRepository.fetchWish(id: wish.id) ?? wish).finishPhotoFileName
-
-        switch dependency.wishRepository.finishWish(wish: wish) {
-        case .success(let result):
-            // 목록이 들고 있던 값은 상세에서 바뀌기 전일 수 있어(예: 방금 봉인한 편지) 저장소에서 다시 읽는다 (GH-61 R-5)
-            let finishedWish = dependency.wishRepository.fetchWish(id: result.id).flatMap { $0.isSuccess ? $0 : nil } ?? result
-            dependency.notificationManager.cancelNotifications(wish: finishedWish)
-            // 지난 완료가 남긴 이룬 날 사진 파일 (GH-153). 저장소는 이름만 지운다
-            if !staleFinishPhoto.isEmpty {
-                dependency.photoStorage.deletePhoto(fileName: staleFinishPhoto)
-            }
+        switch finisher.finish(wish) {
+        case .success(let finishedWish):
             finishingWishIds.insert(finishedWish.id)
             isHomeFinishFlow = true
             wishes[targetIndex] = finishedWish
@@ -801,16 +809,7 @@ extension HomeViewModel {
     }
 
     private func presentFinishNote(wish: Wish) {
-        let viewModel = FinishNoteViewModel(
-            config: .init(wish: wish),
-            dependency: .init(
-                wishRepository: dependency.wishRepository,
-                photoStorage: dependency.photoStorage,
-                logManager: dependency.logManager,
-                now: dependency.now,
-                calendar: dependency.calendar
-            )
-        )
+        let viewModel = finisher.makeFinishNote(wish: wish)
         viewModel.onSave = { [weak self] savedWish in
             self?.updateWish(savedWish)
         }
@@ -1173,16 +1172,7 @@ extension HomeViewModel {
     private func presentBadgeCelebrationIfNeeded() -> Bool {
         let badges = calculateBadges()
         state.badges = badges
-        let celebratedIds = dependency.preference.celebratedBadgeIds
-        let newBadges = badges.filter { $0.isEarned && !celebratedIds.contains($0.type.rawValue) }
-        guard let first = newBadges.first else { return false }
-
-        dependency.preference.celebratedBadgeIds.formUnion(newBadges.map(\.type.rawValue))
-
-        let viewModel = BadgeCelebrationViewModel(
-            config: .init(badges: newBadges, finishedCount: first.finishedCount),
-            dependency: .init(logManager: dependency.logManager)
-        )
+        guard let viewModel = finisher.makeBadgeCelebration(badges: badges) else { return false }
         viewModel.onViewBadges = { [weak self] in
             guard let self else { return }
             state.sheet = nil
