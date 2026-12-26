@@ -45,6 +45,8 @@ struct DestinationView: View {
             LicenseScreen()
         case .newYearChallenge:
             NewYearChallengeScreen()
+        case .wishCalendar:
+            WishMonthScreen()
         }
     }
 }

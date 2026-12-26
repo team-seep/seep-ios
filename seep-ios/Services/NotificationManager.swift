@@ -14,6 +14,15 @@ protocol NotificationManagerProtocol {
     /// 적금 계획 넣는 날 알림만 위시 상태에 맞춘다(필요하면 예약, 아니면 지움). 계획 저장·지우기·모은 돈 기록 뒤에 부른다 (GH-121 R-6)
     func updateSavingPlanNotification(wish: Wish)
 
+    /// D-day 알림만 위시의 기한에 맞춰 다시 예약한다. 같은 id 로 덮어쓰고, 울릴 날이 이미 지난 알림은 지운다 (GH-211)
+    func updateDeadlineNotifications(wish: Wish)
+
+    /// 대기 중인 D-day 알림 id. 예전 버전이 남겨 지금 위시에 없는 것도 나온다 (GH-211)
+    func pendingDeadlineNotificationIds() async -> [String]
+
+    /// 주인 없는 D-day 알림을 id 로 지운다 (GH-211)
+    func removeDeadlineNotifications(ids: [String])
+
     /// 시스템 알림 권한. 설정 탭 "D-day 알림" 줄에 보여준다 (GH-64 R-25)
     func authorizationStatus() async -> NotificationAuthorization
 }
@@ -48,6 +57,7 @@ extension NotificationAuthorization {
 protocol LocalNotificationScheduling {
     func add(request: UNNotificationRequest)
     func removePendingRequests(identifiers: [String])
+    func pendingIdentifiers() async -> [String]
 }
 
 struct SystemNotificationScheduler: LocalNotificationScheduling {
@@ -63,6 +73,10 @@ struct SystemNotificationScheduler: LocalNotificationScheduling {
     func removePendingRequests(identifiers: [String]) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
     }
+
+    func pendingIdentifiers() async -> [String] {
+        await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
+    }
 }
 
 final class NotificationManager: NotificationManagerProtocol {
@@ -71,15 +85,18 @@ final class NotificationManager: NotificationManagerProtocol {
     private let scheduler: LocalNotificationScheduling
     private let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
     private let onThisDay: OnThisDayNotificationRefreshing
+    private let now: () -> Date
 
     init(
         scheduler: LocalNotificationScheduling = SystemNotificationScheduler(),
         nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
-        onThisDay: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared
+        onThisDay: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared,
+        now: @escaping () -> Date = Date.init
     ) {
         self.scheduler = scheduler
         self.nearbyAlertScheduler = nearbyAlertScheduler
         self.onThisDay = onThisDay
+        self.now = now
     }
 
     func reserveNotifications(wish: Wish) {
@@ -95,7 +112,11 @@ final class NotificationManager: NotificationManagerProtocol {
             let cancelCount = nearbyScheduler.cancelCount(wishId: wish.id)
             Task { await nearbyScheduler.schedule(wish: wish, cancelCount: cancelCount) }
         }
-        guard let deadline = wish.endDate else { return }
+        updateDeadlineNotifications(wish: wish)
+    }
+
+    func updateDeadlineNotifications(wish: Wish) {
+        guard !wish.isLetGo, let deadline = wish.endDate else { return }
         for notification in wish.notifications {
             self.reserveNotification(
                 title: wish.title,
@@ -123,10 +144,34 @@ final class NotificationManager: NotificationManagerProtocol {
         }
     }
 
+    func pendingDeadlineNotificationIds() async -> [String] {
+        // D-day 알림만 UUID 를 그대로 id 로 쓴다. 적금·근처·기념일 알림은 접두사가 있다
+        await scheduler.pendingIdentifiers().filter { UUID(uuidString: $0) != nil }
+    }
+
+    func removeDeadlineNotifications(ids: [String]) {
+        scheduler.removePendingRequests(identifiers: ids)
+    }
+
     func authorizationStatus() async -> NotificationAuthorization {
         await NotificationAuthorization.current()
     }
     
+    /// 알림이 울릴 시각. 매일 알림은 시·분만 쓴다
+    private static func fireDate(type: SeepNotification.NotificationType, time: Date, deadline: Date) -> Date {
+        let date = time.setDay(date: deadline)
+        switch type {
+        case .targetDay, .everyDay:
+            return date
+        case .dayAgo:
+            return date.addDay(day: -1)
+        case .twoDayAgo:
+            return date.addDay(day: -2)
+        case .weekAgo:
+            return date.addDay(day: -7)
+        }
+    }
+
     private func reserveNotification(
         title: String,
         deadline: Date,
@@ -136,61 +181,19 @@ final class NotificationManager: NotificationManagerProtocol {
         notificationContent.title = Strings.notificationTitle
         notificationContent.body = Strings.notificationBodyFormat(title)
         notificationContent.sound = .default
-        var trigger: UNCalendarNotificationTrigger
-        
-        switch notification.type {
-        case .targetDay:
-            let date = notification.time.setDay(date: deadline)
-            let components = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute, .second],
-                from: date
-            )
-            
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            
-        case .dayAgo:
-            let date = notification.time
-                .setDay(date: deadline)
-                .addDay(day: 1)
-            let components = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute, .second],
-                from: date
-            )
-            
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            
-        case .twoDayAgo:
-            let date = notification.time
-                .setDay(date: deadline)
-                .addDay(day: 2)
-            let components = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute, .second],
-                from: date
-            )
-            
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            
-        case .weekAgo:
-            let date = notification.time
-                .setDay(date: deadline)
-                .addDay(day: -7)
-            let components = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute, .second],
-                from: date
-            )
-            
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            
-        case .everyDay:
-            let date = notification.time
-                .setDay(date: deadline)
-            let components = Calendar.current.dateComponents(
-                [.hour, .minute, .second],
-                from: date
-            )
-            
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+
+        let date = Self.fireDate(type: notification.type, time: notification.time, deadline: deadline)
+        let isRepeating = notification.type == .everyDay
+        guard isRepeating || date > now() else {
+            // 이미 지난 날짜는 울릴 일이 없다. 같은 id 로 잘못 걸린 예전 예약이 남지 않게 지운다 (GH-211)
+            cancelNotification(notification: notification)
+            return
         }
+        let components = Calendar.current.dateComponents(
+            isRepeating ? [.hour, .minute, .second] : [.year, .month, .day, .hour, .minute, .second],
+            from: date
+        )
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: isRepeating)
 
         let request = UNNotificationRequest(
             identifier: notification.id,

@@ -26,6 +26,8 @@ enum AppDestination: Hashable {
     case license
     /// 새해 챌린지 (GH-166 R-4, R-13)
     case newYearChallenge
+    /// 싶 달력 (GH-207 R-1)
+    case wishCalendar
 }
 
 /// 아이패드 사이드바 항목 (GH-99 R-4). 싶: 카테고리 3개 / 돌아보기: 이룬 싶·배지·지도 / 앱: 설정

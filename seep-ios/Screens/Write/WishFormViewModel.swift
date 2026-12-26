@@ -49,7 +49,9 @@ final class WishFormViewModel {
             // 날짜·알림은 칩으로 꺼낼 때만 켠다 (GH-70 R-7)
             state = State(
                 category: category,
-                isDeadlineEnabled: false,
+                // 싶 달력에서 열었으면 고른 날을 넣어 둔다. 알림은 켜지 않는다 (GH-207 R-8, R-9)
+                deadline: config.deadline?.endOfDay,
+                isDeadlineEnabled: config.deadline != nil,
                 isNotificationEnabled: false,
                 currency: dependency.defaultCurrency(),
                 companions: config.companions,
@@ -126,10 +128,10 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
-    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기에서 연 적기는 뺀다 (GH-183 R-1).
+    /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기·싶 달력(고른 날이 사라진다)에서 연 적기는 뺀다 (GH-183 R-1).
     /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
     var isCaptureBatchEntryVisible: Bool {
-        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && !hasDocumentContent
+        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && config.deadline == nil && !hasDocumentContent
     }
 
     // MARK: 문서 블록 (GH-70)

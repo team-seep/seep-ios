@@ -319,6 +319,8 @@ extension WishFormViewModel {
         var previousWishId: String?
         /// 새로 적을 때 미리 넣어 둘 함께할 사람. 사람별 모아보기 "…랑 하고 싶은 것 적기"에서 연다 (GH-122 R-6)
         var companions: [WishCompanion] = []
+        /// 새로 적을 때 미리 넣어 둘 날짜 기한. 싶 달력의 고른 날에서 연다 (GH-207 R-8)
+        var deadline: Date?
     }
 
     struct Dependency {
