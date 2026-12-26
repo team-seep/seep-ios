@@ -284,9 +284,7 @@ final class WishMonthFeatureTests: ViewModelTestCase {
         XCTAssertTrue(scheduler.removedIdentifiers.contains([saved.id]))
         XCTAssertEqual(scheduler.pending.count, 1)
         let components = (scheduler.pending[saved.id]?.trigger as? UNCalendarNotificationTrigger)?.dateComponents
-        XCTAssertEqual(components?.month, 12)
-        XCTAssertEqual(components?.day, 26)
-        XCTAssertEqual(components?.hour, 9)
+        XCTAssertEqual([components?.month, components?.day, components?.hour], [12, 26, 9])
     }
 
     func test_GH207_TC10_알림이없는싶은_날짜를정해도_알림이생기지않는다() throws {
@@ -401,11 +399,12 @@ final class WishMonthFeatureTests: ViewModelTestCase {
     // MARK: GH-207 TC20
 
     func test_GH207_TC20_체크하면_소감시트가뜨고_닫으면이룬날로옮겨가고토스트가뜬다() throws {
-        // Given
-        try add(Wish(id: "tree", emoji: "🎄", endDate: endOfDay(12, 25)))
+        // Given: 저장소는 이룬 날을 실제 오늘로 남긴다. 어느 날 돌려도 기한이 이룬 날과 겹치지 않게 실제 오늘 기준으로 잡는다
+        let deadline = try XCTUnwrap(calendar.date(byAdding: .day, value: 3, to: calendar.startOfDay(for: Date())))
+        try add(Wish(id: "tree", emoji: "🎄", endDate: deadline))
         let sut = makeSut()
         sut.send(.onAppear)
-        sut.send(.selectDay(date(2026, 12, 25)))
+        sut.send(.selectDay(deadline))
 
         // When
         sut.send(.tapFinish(id: "tree"))
