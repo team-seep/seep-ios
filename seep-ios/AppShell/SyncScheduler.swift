@@ -22,7 +22,33 @@ final class SyncScheduler {
     func appDidBecomeActive(isLaunch: Bool) {
         startObservingIfNeeded()
         let engine = engine
-        Task { await engine.sync(trigger: isLaunch ? .launch : .foreground) }
+        Task {
+            let report = await engine.sync(trigger: isLaunch ? .launch : .foreground)
+            await handle(report)
+        }
+    }
+
+    /// 받아온 변경을 화면에 알린다. 상대 소식은 토스트 한 번만 (GH-201)
+    private func handle(_ report: SyncReport) async {
+        let environment = AppEnvironment.shared
+        if !report.changedWishIds.isEmpty { environment.router.wishesDidChange() }
+        guard !report.isSkipped, report.failedStage == nil else { return }
+        // 로그인하면서 처음 맞추기가 실패했던 경우. 이제 맞췄으니 미뤄 둔 초대를 띄운다
+        environment.router.resumeTogetherInvite()
+
+        guard let toast = TogetherNewsToast(news: report.news) else { return }
+        // 스플래시 위에 뜨면 못 보고 지나간다
+        while !environment.router.isMainReady {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        // 고치는 중이면 "보기"를 빼 적던 글을 버리지 않게 한다
+        if let wishId = toast.wishId, !environment.router.isEditingDetail {
+            environment.toastCenter.show(toast.message, actionTitle: Strings.Together.News.view) {
+                environment.router.openWishDetail(id: wishId)
+            }
+        } else {
+            environment.toastCenter.show(toast.message, duration: ToastCenter.actionDuration)
+        }
     }
 
     private func startObservingIfNeeded() {

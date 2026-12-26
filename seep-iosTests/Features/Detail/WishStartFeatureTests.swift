@@ -67,6 +67,7 @@ final class WishStartFeatureTests: ViewModelTestCase {
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
                 nearbyAlertScheduler: MockNearbyAlertScheduler(),
+                togetherManager: MockTogetherManager(),
                 now: { now },
                 calendar: calendar
             )

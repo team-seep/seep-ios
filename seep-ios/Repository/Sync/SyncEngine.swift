@@ -28,6 +28,8 @@ struct SyncReport: Equatable {
     /// 실패한 단계(push·pull). nil 이면 성공 또는 건너뜀
     var failedStage: String?
     var isSkipped = false
+    /// 상대가 한 일. 있으면 토스트 한 번으로 알린다 (GH-201)
+    var news: [TogetherNews] = []
 }
 
 struct SyncStatus: Equatable {
@@ -68,6 +70,8 @@ actor SyncEngine: SyncEngineProtocol {
         let now: () -> Date
         /// 받은 위시로 기념일 알림을 다시 맞춘다. 처음 로그인처럼 이룬 싶이 새로 들어오면 예약·취소 경로를 지나지 않는다 (GH-131 R-7)
         var onThisDay: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared
+        /// 오프라인에서 지운 같이 하는 싶의 나가기를 보낸다 (GH-201)
+        var together: RemoteTogetherStore = FirebaseRemoteTogetherStore()
     }
 
     private enum StateKey {
@@ -84,6 +88,8 @@ actor SyncEngine: SyncEngineProtocol {
 
     private let dependency: Dependency
     private var store: SyncStore { dependency.store }
+    /// 받았지만 아직 알리지 못한 상대 소식 (GH-201)
+    private var unreadNews: [TogetherNews] = []
 
     init(dependency: Dependency) {
         self.dependency = dependency
@@ -128,7 +134,11 @@ actor SyncEngine: SyncEngineProtocol {
             // 아직 못 올린 변경을 한 번은 올려 본다. 실패해도 로그아웃은 막지 않는다
             var report = SyncReport()
             try? await push(uid: uid, into: &report)
+            await sendPendingLeaves(uid: uid)
         }
+        unreadNews = []
+        // 같이 하던 싶은 이 기기에 혼자 싶으로 남는다. 멤버 자격은 서버에 그대로라 다시 로그인하면 이어진다 (GH-201)
+        store.convertAllToSolo(unlinks: unbindDevice, now: dependency.now())
         store.setValue(nil, for: SyncStore.StateKey.uid)
         store.setValue(nil, for: StateKey.needsFullUpload)
         store.clearCursors()
@@ -154,7 +164,8 @@ actor SyncEngine: SyncEngineProtocol {
         }
         guard dependency.isEnabled() else { return SyncReport(isSkipped: true) }
         // 로컬 쓰기 감지는 엔진 자신의 쓰기(syncState 등)에도 불린다. 올릴 것이 없으면 아무것도 하지 않는다
-        if trigger == .localChange, store.pendingCount() == 0, store.pendingPhotoCount() == 0, store.value(StateKey.needsFullUpload) == nil {
+        if trigger == .localChange, store.pendingCount() == 0, store.pendingPhotoCount() == 0,
+           store.value(StateKey.needsFullUpload) == nil, store.pendingLeaves(uid: uid).isEmpty {
             return SyncReport(isSkipped: true)
         }
 
@@ -172,6 +183,7 @@ actor SyncEngine: SyncEngineProtocol {
             sendErrorLog(stage: "push")
             return report
         }
+        await sendPendingLeaves(uid: uid)
         if trigger == .localChange {
             logPush(report, trigger: trigger)
             return report
@@ -188,6 +200,14 @@ actor SyncEngine: SyncEngineProtocol {
             sendErrorLog(stage: "pull")
             return report
         }
+        // 소식은 앱을 열 때만 알린다. "지금 동기화"처럼 다른 때 받은 소식은 다음에 열 때까지 들고 있는다 (GH-201)
+        if trigger == .manual {
+            unreadNews += report.news
+        } else {
+            report.news = TogetherNews.merged(unreadNews + report.news)
+            unreadNews = []
+        }
+        await verifySuspects(into: &report)
         await downloadMissingPhotos(uid: uid, into: &report)
         report.purged += purgeTombstones()
         finish(report, trigger: trigger)
@@ -217,7 +237,7 @@ actor SyncEngine: SyncEngineProtocol {
     }
 
     private func uploadAll(uid: String, progress: @escaping @Sendable (Int, Int) -> Void) async throws {
-        store.clearOutbox()
+        store.clearOutbox(keepingShared: true)
         store.enqueueAllPhotos()
         let documents = store.allDocuments()
         progress(0, documents.count)
@@ -235,9 +255,11 @@ actor SyncEngine: SyncEngineProtocol {
     private func push(uid: String, into report: inout SyncReport) async throws {
         await uploadPhotos(uid: uid, into: &report)
         while let pending = store.pendingDocuments(limit: Self.pushBatch) {
-            if !pending.documents.isEmpty {
-                try await dependency.remote.push(pending.documents, metadata: metadata(uid))
+            let own = pending.documents.filter { !$0.collection.isShared }
+            if !own.isEmpty {
+                try await dependency.remote.push(own, metadata: metadata(uid))
             }
+            try await pushShared(pending.documents.filter(\.collection.isShared), uid: uid)
             store.removeOutbox(upTo: pending.lastSeq)
             report.pushed += pending.documents.count
         }
@@ -258,9 +280,11 @@ actor SyncEngine: SyncEngineProtocol {
         guard !documents.isEmpty else { return }
         report.pulled += documents.count
 
-        let before = Set(documents.compactMap(\.wishId)).compactMap(dependency.wishRepository.fetchWish(id:))
+        let linkedWishIds = store.wishIds(sharedWishIds: Set(documents.filter(\.collection.isShared).compactMap(\.sharedWishId)))
+        let before = Set(documents.compactMap(\.wishId) + linkedWishIds).compactMap(dependency.wishRepository.fetchWish(id:))
         let result = store.apply(documents)
         report.changedWishIds.formUnion(result.changedWishIds)
+        report.news += result.news
         rescheduleNotifications(before: before, changed: result.changedWishIds)
         for (collection, page) in received where !page.isEmpty {
             let deferred = result.deferred.filter { $0.collection == collection }
@@ -270,7 +294,11 @@ actor SyncEngine: SyncEngineProtocol {
 
     /// 서버에서 TTL 로 지워진 위시는 이 기기에서도 지운다. 살아 있던 위시면 알림·사진도 정리한다
     private func removeRowsMissingFromServer(received: [SyncCollection: [SyncDocument]], into report: inout SyncReport) {
-        let missing = store.rowsMissing(fromServer: received.mapValues { Set($0.map(\.id)) })
+        var missing = store.rowsMissing(fromServer: received.mapValues { Set($0.map(\.id)) })
+        // 사본이 서버에 없으면(운영자가 지웠거나 내가 빠졌으면) 지우지 않고 혼자 싶으로 바꾼다 (GH-201)
+        for id in missing.removeValue(forKey: .sharedWish) ?? [] {
+            report.changedWishIds.formUnion(store.convertToSolo(sharedWishId: id, now: dependency.now()))
+        }
         guard !missing.isEmpty else { return }
         let wishIds = missing[.wish] ?? []
         let alive = wishIds.compactMap(dependency.wishRepository.fetchWish(id:))
@@ -383,6 +411,88 @@ actor SyncEngine: SyncEngineProtocol {
 
     private func sendErrorLog(stage: String) {
         dependency.logManager.sendEvent(event: CustomEvent(screen: .sync, name: .syncError, extraParameters: [.errorType: stage]))
+    }
+}
+
+// MARK: 같이 이루기 (GH-201)
+
+extension SyncEngine {
+    /// 공유 사본은 사본마다 따로 올린다. 한 사본이 막혀도 내 문서와 다른 사본은 올라간다 (TC-25)
+    private func pushShared(_ documents: [SyncDocument], uid: String) async throws {
+        let groups = Dictionary(grouping: documents) { $0.sharedWishId ?? "" }
+        for (sharedWishId, group) in groups.sorted(by: { $0.key < $1.key }) {
+            // 그사이 나갔거나 지운 사본이면 올릴 곳이 없다
+            guard let members = store.sharedMemberUids(sharedWishId) else { continue }
+            do {
+                try await dependency.remote.pushShared(group, memberUids: members, metadata: metadata(uid))
+            } catch SharedPushError.rejected {
+                try await retryShared(group, sharedWishId: sharedWishId, uid: uid)
+            }
+        }
+    }
+
+    /// 상대가 방금 들어왔거나 나갔으면 내가 아는 멤버가 오래됐다. 서버의 멤버로 한 번 더 올린다.
+    /// 로컬 멤버는 여기서 고치지 않는다 — 다음에 받을 때 "같이 하기 시작했어요" 소식으로 알려야 한다
+    private func retryShared(_ documents: [SyncDocument], sharedWishId: String, uid: String) async throws {
+        guard let remote = try await dependency.remote.fetchSharedWish(id: sharedWishId),
+              let memberUids = remote.fields["memberUids"]?.stringValue else {
+            store.addSuspect(sharedWishId)
+            return
+        }
+        let members = (try? JSONDecoder().decode([String].self, from: Data(memberUids.utf8))) ?? []
+        do {
+            try await dependency.remote.pushShared(
+                documents.map { Self.withoutPartnerMarks($0, uid: uid) },
+                memberUids: members,
+                metadata: metadata(uid)
+            )
+        } catch SharedPushError.rejected {
+            store.addSuspect(sharedWishId)
+            sendErrorLog(stage: "push_shared")
+        }
+    }
+
+    /// 상대가 남긴 "체크한 사람·이룬 사람"이 그사이 서버에서 바뀌었으면 규칙이 내 배치를 통째로 막는다.
+    /// 남의 표시는 빼고 내가 바꾼 것만 올린다
+    private static func withoutPartnerMarks(_ document: SyncDocument, uid: String) -> SyncDocument {
+        var document = document
+        if let checker = document.fields["checkedByUid"]?.stringValue, checker != uid {
+            document.fields["checkedByUid"] = .null
+        }
+        if let finisher = document.fields["finishedByUid"]?.stringValue, finisher != uid {
+            document.fields["finishedByUid"] = nil
+            document.fields["finishedAt"] = nil
+        }
+        return document
+    }
+
+    private func verifySuspects(into report: inout SyncReport) async {
+        let ids = store.suspectSharedWishIds()
+        guard !ids.isEmpty else { return }
+        do {
+            for id in ids where store.sharedMemberUids(id) != nil {
+                if try await dependency.remote.fetchSharedWish(id: id) == nil {
+                    report.changedWishIds.formUnion(store.convertToSolo(sharedWishId: id, now: dependency.now()))
+                } else {
+                    store.enqueueShared(id, now: dependency.now())
+                }
+            }
+            store.clearSuspects()
+        } catch {
+            // 연결이 끊겼다. 다음 동기화에서 다시 확인한다
+        }
+    }
+
+    /// 지운 싶의 같이 하기에서 나간다. 실패하면 적어 둔 채로 다음 동기화 때 다시 보낸다 (TC-23)
+    private func sendPendingLeaves(uid: String) async {
+        for id in store.pendingLeaves(uid: uid) {
+            do {
+                try await dependency.together.leave(sharedWishId: id)
+                store.removePendingLeave(uid: uid, sharedWishId: id)
+            } catch {
+                sendErrorLog(stage: "leave_together")
+            }
+        }
     }
 }
 

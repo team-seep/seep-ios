@@ -6,11 +6,15 @@ Firestore·Storage 보안 규칙·인덱스와 Cloud Functions (GH-93, 설계 `d
 | 파일 | 내용 |
 |---|---|
 | `firestore.rules` | `wishes`·`wishSteps`·`wishSavings`·`wishNotifications`·`wishJournals`·`wishTags`·`wishCompanions`·`wishBudgetItems`(멤버만, `wishCompanions`는 `linkedUid`가 null 일 때만), `users/{uid}`(본인만), 문서 삭제 금지, 탈퇴 표시(`deletedUsers/{uid}`)가 있으면 쓰기 금지 |
+| `firestore.rules` (같이 이루기, GH-201) | `sharedWishes`·`sharedWishSteps`(멤버만, 멤버 변경은 함수만), `togetherInvites`(토큰을 알면 한 건 읽기), `togetherBlocks`(본인만). 설계 §4.2 |
 | `firestore.indexes.json` | 컬렉션마다 `memberUids`(array-contains) + `serverUpdatedAt` |
 | `storage.rules` | `wishPhotos/{uid}/…` 본인만, 이미지·5MB 이하 |
 | `.firebaserc` | `dev` = `seep-dev`, `prod` = `seep-ios` |
 | `tests/` | 규칙 테스트 (`@firebase/rules-unit-testing`, `node --test`) |
 | `functions/` | `eraseDeletedUser`: Auth 사용자가 지워지면(앱의 계정 삭제) 그 사용자의 문서·`users/{uid}`·사진을 지우고 탈퇴 표시를 남긴다. 1세대 Auth 트리거, `us-central1` |
+| `functions/together.js` | `joinTogether`·`leaveTogether`: 같이 이루기 멤버 변경 (GH-201) |
+| `functions/invitePage.js` | `togetherInvitePage`: 초대 링크를 브라우저로 열었을 때의 페이지 |
+| `hosting/` | 유니버설 링크용 `apple-app-site-association`. `/t/**`는 `togetherInvitePage`로 넘긴다 |
 
 ## 규칙 테스트
 
@@ -30,6 +34,7 @@ firebase emulators:exec --only auth,firestore,storage,functions --project demo-s
 
 - `eraseUserData.test.js`: 지우는 로직을 에뮬레이터 Firestore·Storage에 직접 돌린다 (TC-43·44)
 - `trigger.test.js`: Auth 에뮬레이터에서 사용자를 지우면 함수가 돌아 데이터가 지워진다 (TC-45)
+- `together.test.js`: 초대 수락·나가기·만료·차단·초대 페이지 (GH-201)
 - `wishPhotoCleanup.test.js`: 위시를 지우거나 사진을 바꾸면 예전 사진이 지워지고, 늦게 올라온 옛 값이면 지우지 않는다 (TC-49)
 
 ### 삭제 표시 TTL
@@ -45,6 +50,8 @@ Auth 사용자를 지워도 다른 기기에 있던 ID 토큰은 최대 1시간 
 쓰기마다 `exists()` 읽기가 1건 더 든다(450개 묶음 쓰기도 한도 안에서 통과한다).
 
 ## 배포
+
+- **Hosting은 CI가 배포하지 않는다**(배포 계정에 권한이 없다). `firebase/`에서 `firebase deploy --only hosting --project dev`(또는 `prod`)로 직접 올린다. 함수 `togetherInvitePage`가 먼저 배포돼 있어야 한다 (GH-201).
 
 - `develop`에 머지되면 `.github/workflows/firebase-rules.yml`이 `dev`에 배포한다.
 - `prod`는 같은 워크플로를 수동 실행(`workflow_dispatch`, target `prod`)한다.

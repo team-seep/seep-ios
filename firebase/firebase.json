@@ -22,6 +22,9 @@
     "singleProjectMode": true,
     "functions": {
       "port": 5001
+    },
+    "hosting": {
+      "port": 5002
     }
   },
   "functions": [
@@ -36,5 +39,32 @@
         "*.log"
       ]
     }
-  ]
+  ],
+  "hosting": {
+    "public": "hosting",
+    "ignore": [
+      "firebase.json",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/apple-app-site-association",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/t/**",
+        "function": {
+          "functionId": "togetherInvitePage",
+          "region": "us-central1"
+        }
+      }
+    ]
+  }
 }

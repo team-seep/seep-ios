@@ -1107,6 +1107,13 @@ final class WishFormViewModel {
             route = .dismissKeyboard
             return false
         }
+
+        // 같이 이루는 싶의 제목·단계는 상대에게 보인다. 저장하기 전에 거른다 (GH-201)
+        if case .edit(let original) = config.mode, original.together?.isSharing == true,
+           ([state.title] + state.steps.map(\.title)).contains(where: TogetherText.hasForbiddenWord) {
+            route = .toast(Strings.Together.Error.forbiddenText)
+            return false
+        }
         return true
     }
 
@@ -1252,7 +1259,7 @@ final class WishFormViewModel {
             createdAt: original.createdAt
         )
 
-        switch dependency.wishRepository.updateWish(wish) {
+        switch dependency.wishRepository.updateWish(wish, original: original) {
         case .success(let saved):
             // 지운 알림까지 지우도록 수정 전 위시의 알림을 지우고 새로 예약한다
             dependency.notificationManager.cancelNotifications(wish: original)

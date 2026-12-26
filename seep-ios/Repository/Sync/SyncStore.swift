@@ -18,9 +18,11 @@ final class SyncStore {
         var changedWishIds: Set<String> = []
         /// 부모 위시가 아직 없어 다음 사이클로 미룬 문서
         var deferred: [SyncDocument] = []
+        /// 상대가 한 일 (GH-201)
+        var news: [TogetherNews] = []
     }
 
-    private let database: AppDatabase?
+    let database: AppDatabase?
 
     init(database: AppDatabase? = AppDatabase.shared) {
         self.database = database
@@ -97,9 +99,11 @@ final class SyncStore {
         }
     }
 
-    func clearOutbox() {
+    /// - Parameter keepingShared: 공유 사본 줄은 남긴다. 전체 올리기는 내 문서만 올려서, 지우면 못 올린 체크가 사라진다 (GH-201)
+    func clearOutbox(keepingShared: Bool = false) {
         _ = try? database?.writer.write { db in
-            try db.execute(sql: "DELETE FROM syncOutbox")
+            let condition = keepingShared ? " WHERE tableName NOT IN ('sharedWish', 'sharedWishStep')" : ""
+            try db.execute(sql: "DELETE FROM syncOutbox" + condition)
         }
     }
 
@@ -157,10 +161,10 @@ final class SyncStore {
         return (covers + others).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// 처음 로그인할 때 올릴 로컬 전체(삭제 표시 포함, 설계 §6.3)
+    /// 처음 로그인할 때 올릴 로컬 전체(삭제 표시 포함, 설계 §6.3). 공유 사본은 서버가 원본이라 빼고 받기만 한다 (GH-201)
     func allDocuments() -> [SyncDocument] {
         (try? database?.writer.read { db in
-            try SyncCollection.allCases.flatMap { collection in
+            try SyncCollection.allCases.filter { !$0.isShared }.flatMap { collection in
                 try Row.fetchAll(db, sql: "SELECT * FROM \(collection.tableName)").map { Self.document(collection: collection, row: $0) }
             }
         }) ?? []
@@ -234,6 +238,7 @@ final class SyncStore {
             var resendLocal: [(SyncCollection, String)] = []
             // 위시 문서 자체를 이 배치에서 받은 위시. 항목만 받은 위시는 로컬 위시가 서버보다 오래됐을 수 있어 다시 올리지 않는다
             var writtenWishIds: Set<String> = []
+            let together = try TogetherApply(documents: ordered, in: db)
             for document in ordered {
                 if document.collection.isChild {
                     let parentId = document.wishId ?? ""
@@ -244,6 +249,8 @@ final class SyncStore {
                         continue
                     }
                 }
+                // 멤버는 서버 함수만 바꾼다. 내용의 LWW 판단과 상관없이 늘 받은 값이 맞다
+                if document.collection == .sharedWish { try? TogetherApply.writeMembership(document, in: db) }
                 switch try Self.decide(document, in: db) {
                 case .write:
                     let placeBefore = try? Self.placeSnapshot(document, in: db)
@@ -268,6 +275,10 @@ final class SyncStore {
             for wishId in result.changedWishIds.sorted() where (try? WishRecordStore.alignBudgetTarget(wishId: wishId, in: db)) == true {
                 if writtenWishIds.contains(wishId) { resendLocal.append((.wish, wishId)) }
             }
+            let shared = try together.finish(in: db)
+            result.changedWishIds.formUnion(shared.changedWishIds)
+            result.news = shared.news
+            resendLocal += shared.rowsToPush.map { ($0.collection, $0.id) }
             try db.execute(sql: "DELETE FROM syncOutbox WHERE seq > ?", arguments: [startSeq])
             // 받은 위시의 사진은 다른 기기가 올린 것이다. 이 기기 업로드 큐에 남기지 않는다
             for fileName in try String.fetchAll(db, sql: "SELECT fileName FROM photoOutbox") where !photosBefore.contains(fileName) {
@@ -367,7 +378,7 @@ final class SyncStore {
         )
     }
 
-    private static func document(collection: SyncCollection, id: String, in db: Database) throws -> SyncDocument? {
+    static func document(collection: SyncCollection, id: String, in db: Database) throws -> SyncDocument? {
         try Row.fetchOne(db, sql: "SELECT * FROM \(collection.tableName) WHERE id = ?", arguments: [id])
             .map { document(collection: collection, row: $0) }
     }

@@ -449,6 +449,57 @@ final class AppDatabase {
             }
         }
 
+        // GH-201: 같이 이루기. 둘이 같이 보는 부분만 공유 사본(`sharedWish`·`sharedWishStep`)에 두고 내 위시는 `sharedWishId`로 가리킨다.
+        // 기존 위시는 모두 혼자 싶(NULL)이고 새 테이블은 비어 있다. FK·UNIQUE 를 두지 않는다(받는 순서가 정해져 있지 않다, R4).
+        // v23 은 GH-206(사진 여러 장)이 쓴다
+        migrator.registerMigration("v24") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "sharedWishId", .text)
+            }
+            try db.create(table: SharedWishRecord.databaseTableName) { table in
+                table.primaryKey("id", .text)
+                table.column("memberUids", .text).notNull().defaults(to: "[]")
+                table.column("memberNames", .text).notNull().defaults(to: "{}")
+                table.column("title", .text).notNull().defaults(to: "")
+                table.column("emoji", .text).notNull().defaults(to: "")
+                table.column("category", .text).notNull().defaults(to: "")
+                table.column("date", .double)
+                table.column("deadlineKind", .text).notNull().defaults(to: "")
+                table.column("finishedByUid", .text)
+                table.column("finishedAt", .double)
+                table.column("leftAt", .double)
+                table.column("leftName", .text).notNull().defaults(to: "")
+                table.column("updatedAt", .double).notNull()
+                table.column("deletedAt", .double)
+            }
+            try db.create(table: SharedWishStepRecord.databaseTableName) { table in
+                table.primaryKey("id", .text)
+                table.column("sharedWishId", .text).notNull()
+                table.column("title", .text).notNull().defaults(to: "")
+                table.column("isDone", .boolean).notNull().defaults(to: false)
+                table.column("doneAt", .double)
+                table.column("checkedByUid", .text)
+                table.column("order", .integer).notNull().defaults(to: 0)
+                table.column("updatedAt", .double).notNull()
+                table.column("deletedAt", .double)
+            }
+            try db.create(
+                index: "sharedWishStep_on_sharedWishId",
+                on: SharedWishStepRecord.databaseTableName,
+                columns: ["sharedWishId"]
+            )
+            for table in ["sharedWish", "sharedWishStep"] {
+                for event in ["INSERT", "UPDATE"] {
+                    try db.execute(sql: """
+                        CREATE TRIGGER \(table)_after_\(event.lowercased())_outbox AFTER \(event) ON \(table)
+                        BEGIN
+                          INSERT INTO syncOutbox (tableName, rowId, enqueuedAt) VALUES ('\(table)', NEW.id, NEW.updatedAt);
+                        END
+                        """)
+                }
+            }
+        }
+
         return migrator
     }
 
@@ -461,7 +512,9 @@ final class AppDatabase {
         WishJournalRecord.databaseTableName,
         WishTagRecord.databaseTableName,
         WishCompanionRecord.databaseTableName,
-        WishBudgetItemRecord.databaseTableName
+        WishBudgetItemRecord.databaseTableName,
+        SharedWishRecord.databaseTableName,
+        SharedWishStepRecord.databaseTableName
     ]
 
     // MARK: - appMetadata
@@ -582,6 +635,8 @@ extension AppDatabase {
         let tags: [WishTagRecord]
         let companions: [WishCompanionRecord]
         let budgetItems: [WishBudgetItemRecord]
+        let sharedWishes: [SharedWishRecord]
+        let sharedSteps: [SharedWishStepRecord]
         let metadata: [String: String]
     }
 
@@ -596,6 +651,8 @@ extension AppDatabase {
                 tags: try WishTagRecord.fetchAll(db),
                 companions: try WishCompanionRecord.fetchAll(db),
                 budgetItems: try WishBudgetItemRecord.fetchAll(db),
+                sharedWishes: try SharedWishRecord.fetchAll(db),
+                sharedSteps: try SharedWishStepRecord.fetchAll(db),
                 metadata: Dictionary(
                     uniqueKeysWithValues: try Row.fetchAll(db, sql: "SELECT key, value FROM appMetadata")
                         .map { (row: Row) -> (String, String) in (row["key"], row["value"]) }

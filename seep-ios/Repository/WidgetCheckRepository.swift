@@ -58,7 +58,7 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
 
     func checkStep(wishId: String, stepId: String) -> Result<Wish, RepositoryError> {
         let result = write(wishId: wishId) { db, now in
-            try WishRecordStore.updateStep(wishId: wishId, stepId: stepId, now: now, in: db) { $0.setDone(true, at: now) }
+            try WishRecordStore.updateStepDone(wishId: wishId, stepId: stepId, now: now, in: db) { _ in true }
         }
         if case .success = result {
             store.recordStepCheck(at: now())
@@ -70,7 +70,7 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
         let finishedAt = now()
         let result = write(wishId: wishId) { db, now in
             if let lastStepId {
-                try WishRecordStore.updateStep(wishId: wishId, stepId: lastStepId, now: now, in: db) { $0.setDone(true, at: now) }
+                try WishRecordStore.updateStepDone(wishId: wishId, stepId: lastStepId, now: now, in: db) { _ in true }
             }
             try WishRecordStore.updateWish(id: wishId, now: now, in: db) { record in
                 record.isSuccess = true
@@ -85,6 +85,7 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
                 record.finishPhotoFileName = ""
             }
+            try SharedWishStore.markFinished(wishId: wishId, now: now, in: db)
         }
         if case .success = result {
             store.recordFinish(wishId: wishId, at: finishedAt)
@@ -107,6 +108,7 @@ final class WidgetCheckRepositoryImpl: WidgetCheckRepository {
                 // 앱의 완료 취소와 같이 겹쳐 남은 보낸 기록을 비운다 (GH-132 R-9)
                 record.clearLetGo()
             }
+            try SharedWishStore.unmarkFinished(wishId: wishId, now: now, in: db)
         }
         if case .success = result {
             store.recordUnfinish(wishId: wishId, at: now())

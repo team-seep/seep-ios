@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["X975A2HM62.macgongmon.seep-ios", "X975A2HM62.macgongmon.seep-ios.dev"],
+        "components": [{ "/": "/t/*", "comment": "같이 이루기 초대 (GH-201)" }]
+      }
+    ]
+  }
+}

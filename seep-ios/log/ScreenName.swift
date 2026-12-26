@@ -67,6 +67,8 @@ extension ScreenName {
     static let appStoreEvent = ScreenName(rawValue: "app_store_event")
     /// 싶 달력 (GH-207)
     static let wishCalendar = ScreenName(rawValue: "wish_calendar")
+    /// 같이 이루기 초대 수락 화면 (GH-201)
+    static let togetherInvite = ScreenName(rawValue: "together_invite")
     /// 공유 시트 "싶에 담기" 확장 (GH-130)
     static let shareExtension = ScreenName(rawValue: "share_extension")
 }

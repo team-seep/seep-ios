@@ -47,6 +47,8 @@ extension WishDetailViewModel {
         case letGoSheetDismissed
         /// 보낸 뒤 토스트 "되돌리기" (GH-132 R-8)
         case undoLetGo
+        /// 상대가 먼저 이뤘을 때 "나도 이뤘어요" (GH-201)
+        case tapFinishToo
         case routeHandled
     }
 
@@ -78,6 +80,8 @@ extension WishDetailViewModel {
         case restoredClose(toast: String, category: Category)
         /// 보내준 싶 "완전히 지우기" 확인 (GH-132 R-7)
         case confirmDeleteForever
+        /// 상세를 닫고 홈에서 평소 이루기 흐름을 연다 (GH-201)
+        case requestFinish(Wish)
     }
 
     /// 자동 시작을 부른 동작 (`auto_start_wish` 의 `trigger`)
@@ -122,6 +126,7 @@ extension WishDetailViewModel {
         let linkPreviewCache: LinkPreviewCaching
         let calendarManager: CalendarManagerProtocol
         let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
+        let togetherManager: TogetherManagerProtocol
         let now: () -> Date
         let calendar: Calendar
 
@@ -135,6 +140,7 @@ extension WishDetailViewModel {
             linkPreviewCache: LinkPreviewCaching = LinkPreviewCache.shared,
             calendarManager: CalendarManagerProtocol = CalendarManager.shared,
             nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
+            togetherManager: TogetherManagerProtocol = TogetherManager.shared,
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
@@ -147,8 +153,24 @@ extension WishDetailViewModel {
             self.linkPreviewCache = linkPreviewCache
             self.calendarManager = calendarManager
             self.nearbyAlertScheduler = nearbyAlertScheduler
+            self.togetherManager = togetherManager
             self.now = now
             self.calendar = calendar
         }
+    }
+}
+
+// MARK: 위시 읽기 — 뷰모델 본문이 400줄을 넘지 않게 나눴다 (R7)
+extension WishDetailViewModel.Dependency {
+    /// 저장소에서 위시를 읽는다. 구버전 앱이 가고·하고 위시의 목표 금액을 0 으로 덮었으면 예산 합계로 맞춘 뒤 돌려준다 (GH-181 R-11)
+    func fetchAlignedWish(id: String) -> Wish? {
+        guard let wish = wishRepository.fetchWish(id: id) else { return nil }
+        guard wish.needsBudgetTargetAlignment,
+              case .success(let aligned) = wishRepository.alignBudgetTarget(wishId: wish.id) else { return wish }
+        // 목표 금액이 0 이면 적금 계획 알림이 꺼져 있다. 되찾은 목표로 다시 맞춘다
+        if aligned.savingPlan != nil {
+            notificationManager.updateSavingPlanNotification(wish: aligned)
+        }
+        return aligned
     }
 }

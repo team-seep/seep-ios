@@ -79,6 +79,10 @@ final class DetailStepsViewModel {
                     objectId: .checkStep,
                     extraParameters: [.isDone: toggledStep.isDone]
                 ))
+                // 체크한 사람이 있으면 같이 하는 단계다 (GH-201)
+                if toggledStep.isDone, toggledStep.checker == .me {
+                    dependency.logManager.sendEvent(event: CustomEvent(screen: .wishDetail, name: .togetherStepChecked))
+                }
             }
         case .failure(let error):
             route = .errorAlert(error.localizedDescription)

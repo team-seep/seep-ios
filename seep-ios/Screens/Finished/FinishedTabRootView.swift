@@ -307,7 +307,11 @@ private struct FinishedEvents: ViewModifier {
                 Button(role: .cancel) { viewModel.send(.cancelDeleteLetGoWish) } label: { Text(Strings.commonCancel) }
                 Button(role: .destructive) { viewModel.send(.confirmDeleteLetGoWish) } label: { Text(Strings.LetGo.DeleteAlert.confirm) }
             } message: {
-                Text(Strings.LetGo.DeleteForeverAlert.message)
+                // 같이 이루는 싶이면 한 줄을 덧붙인다 (GH-201)
+                Text(verbatim: [
+                    Strings.LetGo.DeleteForeverAlert.message,
+                    viewModel.state.deleteLetGoWish?.together?.isWithPartner == true ? Strings.Together.Delete.message : nil
+                ].compactMap { $0 }.joined(separator: "\n"))
             }
             .alert(Text(verbatim: ""), isPresented: errorBinding) {
                 Button(role: .cancel) {} label: { Text(Strings.commonOk) }

@@ -123,6 +123,9 @@ protocol WishRepository: WishLetGoRepository {
     /// (모은 돈 기록·장소·완료 상태는 건드리지 않는다) (GH-64 P2). 사진·편지는 수정 문서 블록 값으로 저장한다 (GH-61 R-11)
     func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError>
 
+    /// 수정 문서를 저장한다. `original`은 문서를 열 때의 위시다. 같이 이루는 싶이면 그사이 상대가 고친 것을 옛 값으로 덮지 않는다 (GH-201)
+    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError>
+
     /// 가고·하고 위시의 목표 금액을 예산 항목 합계로 맞추고 반영된 위시를 돌려준다. 맞출 게 없으면 그대로 돌려준다 (GH-181 R-11)
     func alignBudgetTarget(wishId: String) -> Result<Wish, RepositoryError>
     
@@ -208,6 +211,7 @@ final class WishRepositoryImpl: WishRepository {
                 // 안 이룬 싶의 이룬 날 사진 이름은 지난 완료의 것이다(구버전 기기의 완료 취소가 남긴 값). 새 완료에 이어 붙이지 않는다 (GH-153 R-9)
                 record.finishPhotoFileName = ""
             }
+            try SharedWishStore.markFinished(wishId: wish.id, now: now, in: db)
             var finishedWish = wish
             finishedWish.isSuccess = true
             finishedWish.finishDate = finishDate
@@ -242,6 +246,7 @@ final class WishRepositoryImpl: WishRepository {
             try WishTagRecord.deleteAll(db)
             try WishCompanionRecord.deleteAll(db)
             try WishBudgetItemRecord.deleteAll(db)
+            try SharedWishStore.eraseAll(in: db)
             try WishRecord.deleteAll(db)
             return wishes
         }
@@ -249,10 +254,8 @@ final class WishRepositoryImpl: WishRepository {
 
     func toggleStep(wishId: String, stepId: String) -> Result<[WishStep], RepositoryError> {
         return write { db, now in
-            try WishRecordStore.updateStep(wishId: wishId, stepId: stepId, now: now, in: db) { $0.setDone(!$0.isDone, at: now) }
-            return try WishRecordStore.aliveSteps(wishId: wishId, in: db)
-                .map { WishStep(id: $0.id, title: $0.title, isDone: $0.isDone, order: $0.order) }
-                .sorted { $0.order < $1.order }
+            try WishRecordStore.updateStepDone(wishId: wishId, stepId: stepId, now: now, in: db) { !$0 }
+            return try Self.fetchExisting(id: wishId, in: db).steps
         }
     }
 
@@ -335,35 +338,6 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
-    func fetchWishesCreated(from: Date, to: Date) -> [Wish] {
-        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.activeWishes(), in: $0) } ?? []
-        return wishes
-            .filter { $0.createdAt >= from && $0.createdAt < to }
-            .sorted { $0.createdAt < $1.createdAt }
-    }
-
-    func fetchChallengeWishes(challengeId: String, from: Date, to: Date) -> [Wish] {
-        let wishes = read { try WishRecordStore.fetchWishes(WishRecordStore.activeWishes(), in: $0) } ?? []
-        return wishes
-            .compactMap { wish in wish.challengeJoinedAt(challengeId: challengeId, from: from, to: to).map { (wish, $0) } }
-            // 같은 때 가져온 위시끼리는 만든 순으로 가른다(정렬이 안정적이지 않아 순서가 흔들리지 않게)
-            .sorted { ($0.1, $0.0.createdAt, $0.0.id) < ($1.1, $1.0.createdAt, $1.0.id) }
-            .map(\.0)
-    }
-
-    func updateChallengeMembership(wishIds: [String], challengeId: String, state: WishChallengeMembership.State) -> Result<Void, RepositoryError> {
-        return write { db, now in
-            for id in wishIds {
-                // updatedAt 이 바뀌어 wish 아웃박스 트리거가 로그인 사용자의 Firestore 위시 문서에도 올린다
-                try WishRecordStore.updateWish(id: id, now: now, in: db) { record in
-                    record.challengeId = challengeId
-                    record.challengeState = state.rawValue
-                    record.challengeChangedAt = now
-                }
-            }
-        }
-    }
-
     func fetchAllFinishedWishes() -> [Wish] {
         let request = WishRecordStore.activeWishes().filter(WishRecord.Columns.isSuccess == true)
         return read { try WishRecordStore.fetchWishes(request, in: $0) } ?? []
@@ -433,6 +407,7 @@ final class WishRepositoryImpl: WishRepository {
                 record.date = endDate
                 record.deadlineKind = endDate == nil ? DeadlineKind.date.rawValue : kind.rawValue
             }
+            try SharedWishStore.copyContent(fromWish: wishId, now: now, in: db)
             if endDate == nil {
                 try WishRecordStore.replaceNotifications(wishId: wishId, with: [], now: now, in: db)
             }
@@ -477,17 +452,21 @@ final class WishRepositoryImpl: WishRepository {
     }
 
     func cancelFinish(wishId: String) -> Result<Wish, RepositoryError> {
-        return updateAndFetch(wishId: wishId) { record in
-            record.isSuccess = false
-            record.finishDate = nil
-            // 다시 완료하면 소감·기대 비교를 새로 묻는다 (GH-25 R-6, GH-139 R-9)
-            record.finishNote = ""
-            record.finishFeeling = ""
-            // 근처 알림은 꺼진 채로 돌아온다. 완료 때 껐지만 다른 기기·구버전이 쓴 값도 맞춘다 (GH-126 R-7)
-            record.nearbyAlertOn = false
-            // 이룬 날 사진도 그 완료의 기록이라 같이 지운다 (GH-153 R-9)
-            record.finishPhotoFileName = ""
-            record.clearLetGo() // 동기화로 겹쳐 남은 보낸 기록. 안 비우면 홈 대신 보내준 싶으로 간다 (GH-132 R-9)
+        return write { db, now in
+            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { record in
+                record.isSuccess = false
+                record.finishDate = nil
+                // 다시 완료하면 소감·기대 비교를 새로 묻는다 (GH-25 R-6, GH-139 R-9)
+                record.finishNote = ""
+                record.finishFeeling = ""
+                // 근처 알림은 꺼진 채로 돌아온다. 완료 때 껐지만 다른 기기·구버전이 쓴 값도 맞춘다 (GH-126 R-7)
+                record.nearbyAlertOn = false
+                // 이룬 날 사진도 그 완료의 기록이라 같이 지운다 (GH-153 R-9)
+                record.finishPhotoFileName = ""
+                record.clearLetGo() // 동기화로 겹쳐 남은 보낸 기록. 안 비우면 홈 대신 보내준 싶으로 간다 (GH-132 R-9)
+            }
+            try SharedWishStore.unmarkFinished(wishId: wishId, now: now, in: db)
+            return try Self.fetchExisting(id: wishId, in: db)
         }
     }
 
@@ -524,9 +503,11 @@ final class WishRepositoryImpl: WishRepository {
         }
     }
 
-    func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
+    /// `original`이 있으면 같이 이루는 싶에서 그사이 상대가 고친 것을 남긴다
+    fileprivate func saveForm(_ wish: Wish, original: Wish?) -> Result<Wish, RepositoryError> {
         let checkedAt = now()
         return write { db, now in
+            let wish = try original.map { try SharedWishMerge.merged(form: wish, original: $0, in: db) } ?? wish
             let newCategoryTop = try WishRecordStore.topManualOrder(category: wish.category.rawValue, in: db)
             // 예산 항목을 위시보다 먼저 쓴다. 아웃박스가 항목을 먼저 올려, 올리기가 중간에 끊겨도 "목표 금액 0 + 살아 있는 항목"(구버전 덮어쓰기로 오인해 되살림)이 서버에 남지 않는다 (GH-181 R-11)
             try WishRecordStore.replaceBudgetItems(wishId: wish.id, with: wish.budgetItems, now: now, in: db)
@@ -562,6 +543,8 @@ final class WishRepositoryImpl: WishRepository {
                 // 수정해 저장하면 손댄 것으로 보고 잠든 위시 판정 기준을 갱신한다 (GH-30 R-2)
                 record.lastCheckedAt = wish.lastCheckedAt ?? checkedAt
             }
+            // 같이 이루는 싶이면 제목·이모지·D-day 가 상대에게도 간다 (GH-201)
+            try SharedWishStore.copyContent(fromWish: wish.id, now: now, in: db)
             try WishRecordStore.replaceNotifications(wishId: wish.id, with: wish.notifications, now: now, in: db)
             try WishRecordStore.replaceSteps(wishId: wish.id, with: wish.steps, now: now, in: db)
             try WishRecordStore.replaceTags(wishId: wish.id, with: wish.tags, now: now, in: db)
@@ -659,6 +642,17 @@ extension WishRepositoryImpl {
             }
             return try wishes.map { try Self.fetchExisting(id: $0.id, in: db) }
         }
+    }
+}
+
+// MARK: 수정 문서 저장
+extension WishRepositoryImpl {
+    func updateWish(_ wish: Wish) -> Result<Wish, RepositoryError> {
+        saveForm(wish, original: nil)
+    }
+
+    func updateWish(_ wish: Wish, original: Wish) -> Result<Wish, RepositoryError> {
+        saveForm(wish, original: original)
     }
 }
 

@@ -19,6 +19,7 @@ final class WishDetailViewModel {
     private(set) var photo: WishPhotoViewModel?
     private(set) var finishPhoto: WishFinishPhotoViewModel?
     private(set) var nearby: DetailNearbyViewModel?
+    private(set) var together: DetailTogetherViewModel?
 
     private let config: Config
     private let dependency: Dependency
@@ -52,7 +53,7 @@ final class WishDetailViewModel {
     init(config: Config, dependency: Dependency = Dependency()) {
         self.config = config
         self.dependency = dependency
-        if let wish = fetchAlignedWish() {
+        if let wish = dependency.fetchAlignedWish(id: config.wishId) {
             reloadChain()
             // "가는 김에" 섹션을 그릴지 알려면 섹션 ViewModel 이 먼저 있어야 한다 (GH-134)
             makeSectionViewModels(wish: wish)
@@ -107,6 +108,8 @@ final class WishDetailViewModel {
             handleLetGoSheetDismissed()
         case .undoLetGo:
             undoLetGo()
+        case .tapFinishToo:
+            requestFinish()
         case .routeHandled:
             route = nil
         }
@@ -131,7 +134,8 @@ final class WishDetailViewModel {
             hasPhoto: photo?.isDeletable ?? false,
             isPhotoEditVisible: !state.sections.contains(.photo) && (photo?.isEditableFromMenu ?? false),
             isFinished: state.wish?.isSuccess ?? false,
-            isLetGo: isLetGo
+            isLetGo: isLetGo,
+            isTogether: together?.state.partnerName != nil
         ))
         route = .moreMenu(items)
     }
@@ -161,6 +165,8 @@ final class WishDetailViewModel {
             restoreLetGo()
         case .deleteForever:
             route = .confirmDeleteForever
+        case .leaveTogether, .reportTogether:
+            together?.send(item == .leaveTogether ? .tapLeave : .tapReport)
         }
     }
 
@@ -295,20 +301,8 @@ final class WishDetailViewModel {
 
     // MARK: 위시 반영
 
-    /// 저장소에서 위시를 읽는다. 구버전 앱이 가고·하고 위시의 목표 금액을 0 으로 덮었으면 예산 합계로 맞춘 뒤 돌려준다 (GH-181 R-11)
-    private func fetchAlignedWish() -> Wish? {
-        guard let wish = dependency.wishRepository.fetchWish(id: config.wishId) else { return nil }
-        guard wish.needsBudgetTargetAlignment,
-              case .success(let aligned) = dependency.wishRepository.alignBudgetTarget(wishId: wish.id) else { return wish }
-        // 목표 금액이 0 이면 적금 계획 알림이 꺼져 있다. 되찾은 목표로 다시 맞춘다
-        if aligned.savingPlan != nil {
-            dependency.notificationManager.updateSavingPlanNotification(wish: aligned)
-        }
-        return aligned
-    }
-
     private func reload() {
-        guard let wish = fetchAlignedWish() else {
+        guard let wish = dependency.fetchAlignedWish(id: config.wishId) else {
             // 다른 곳(위젯 등)에서 지워졌다
             if state.wish != nil {
                 route = .close
@@ -468,6 +462,7 @@ final class WishDetailViewModel {
         self.finishPhoto = finishPhoto
 
         nearby = dependency.makeNearby(wish: wish)
+        together = makeTogether(wish: wish)
     }
 
     private func reloadSections(wish: Wish) {
@@ -479,6 +474,7 @@ final class WishDetailViewModel {
         place?.send(.reload(wish))
         photo?.send(.reload(wish))
         finishPhoto?.send(.reload(wish))
+        together?.send(.reload(wish))
     }
 
     private func sendClickLog(objectId: LogObjectId, type: String? = nil) {
@@ -556,5 +552,20 @@ extension WishDetailViewModel {
     fileprivate func undoLetGo() {
         guard case .success(let restored) = letGoRestorer.restore(wishId: config.wishId, screen: screenName) else { return }
         apply(wish: restored)
+    }
+}
+
+// MARK: 같이 이루기 (GH-201)
+extension WishDetailViewModel {
+    fileprivate func requestFinish() {
+        guard let wish = state.wish, together?.state.isPartnerFinished == true else { return }
+        route = .requestFinish(wish)
+    }
+
+    fileprivate func makeTogether(wish: Wish) -> DetailTogetherViewModel {
+        let together = dependency.makeTogether(wish: wish, isEditable: config.mode == .fromHome)
+        // 초대·취소·나가기는 단계 줄까지 바꾼다. 상세 전체를 다시 읽는다
+        together.onUpdate = { [weak self] in self?.reload() }
+        return together
     }
 }
