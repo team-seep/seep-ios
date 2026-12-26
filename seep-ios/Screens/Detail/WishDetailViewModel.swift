@@ -128,7 +128,8 @@ final class WishDetailViewModel {
             mode: config.mode,
             isCalendarVisible: calendar?.state.isVisible ?? false,
             isCalendarAdded: calendar?.state.isAdded ?? false,
-            hasPhoto: photo?.hasPhoto ?? false,
+            hasPhoto: photo?.isDeletable ?? false,
+            isPhotoEditVisible: !state.sections.contains(.photo) && (photo?.isEditableFromMenu ?? false),
             isFinished: state.wish?.isSuccess ?? false,
             isLetGo: isLetGo
         ))
@@ -142,6 +143,8 @@ final class WishDetailViewModel {
         case .share:
             guard let wish = state.wish else { return }
             route = .sharePhoto(wish)
+        case .editPhotos:
+            photo?.send(.tapEdit)
         case .deletePhoto:
             photo?.send(.tapDelete)
         case .chainNext:
@@ -324,6 +327,7 @@ final class WishDetailViewModel {
         if !isFirstLoad {
             reloadSections(wish: wish)
         }
+        photo?.send(.onAppear)
     }
 
     private func openChainWish(id: String) {
@@ -351,7 +355,7 @@ final class WishDetailViewModel {
         }
         let sections = DetailSectionBuilder.sections(
             for: wish,
-            hasPhoto: dependency.photoStorage.photoURL(fileName: wish.photoFileName) != nil,
+            hasPhoto: wish.photoFileNames.contains { dependency.photoStorage.photoURL(fileName: $0) != nil },
             isPhotoEditable: config.mode == .fromFinish && !wish.isLetGo,
             hasChain: state.chain != nil,
             isJournalEditable: config.mode == .fromHome && !wish.isLetGo,
@@ -449,9 +453,9 @@ final class WishDetailViewModel {
         self.place = place
 
         let photo = dependency.makePhoto(wish: wish, isEditable: config.mode == .fromFinish && isEditable)
-        photo.onUpdate = { [weak self] fileName in
+        photo.onUpdate = { [weak self] fileNames in
             guard let self else { return }
-            update { $0.photoFileName = fileName }
+            update { $0.photoFileNames = fileNames }
             // 왼쪽 "담을 때" 칸도 같은 사진이다
             if let wish = state.wish { self.finishPhoto?.send(.reload(wish)) }
         }
