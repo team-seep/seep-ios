@@ -568,7 +568,8 @@ final class WishMonthFeatureTests: ViewModelTestCase {
         NotificationManager(
             scheduler: scheduler,
             nearbyAlertScheduler: MockNearbyAlertScheduler(),
-            onThisDay: MockOnThisDayNotificationRefreshing()
+            onThisDay: MockOnThisDayNotificationRefreshing(),
+            now: { [today] in today ?? Date() }
         )
     }
 

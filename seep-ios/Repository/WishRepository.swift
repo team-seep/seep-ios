@@ -10,6 +10,9 @@ protocol WishRepository: WishLetGoRepository {
 
     /// 카테고리·완료 여부와 무관하게 살아 있고 보내지 않은 위시 전체. 싶 달력용 (GH-207 R-3)
     func fetchActiveWishes() -> [Wish]
+
+    /// 카테고리와 상관없이 아직 못 이룬(보내준 싶 제외) 위시. 못 읽으면 "없음"과 구분하도록 nil (GH-211)
+    func fetchUnfinishedWishes() -> [Wish]?
     
     /// 완료한다. 지난 완료가 남긴 이룬 날 사진 이름은 지운다(파일은 부르는 쪽이 지운다, GH-153)
     func finishWish(wish: Wish) -> Result<Wish, RepositoryError>
@@ -652,5 +655,13 @@ extension WishRepositoryImpl {
             }
             return try wishes.map { try Self.fetchExisting(id: $0.id, in: db) }
         }
+    }
+}
+
+// 잘못 예약된 알림 고치기(GH-211)
+extension WishRepositoryImpl {
+    func fetchUnfinishedWishes() -> [Wish]? {
+        let request = WishRecordStore.activeWishes().filter(WishRecord.Columns.isSuccess == false)
+        return read { try WishRecordStore.fetchWishes(request, in: $0) }
     }
 }

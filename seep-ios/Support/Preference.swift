@@ -149,6 +149,16 @@ final class Preference {
         }
     }
 
+    /// 1일 전·2일 전 알림이 기한 뒤로 잘못 예약된 것을 다시 예약했는지. 한 번만 돈다 (GH-211)
+    var isDayAgoNotificationFixed: Bool {
+        set {
+            instance.set(newValue, forKey: "isDayAgoNotificationFixed")
+        }
+        get {
+            instance.bool(forKey: "isDayAgoNotificationFixed")
+        }
+    }
+
     /// 앱 잠금(Face ID·기기 암호)을 켰는지 (GH-46 R-9)
     var isAppLockEnabled: Bool {
         set {
