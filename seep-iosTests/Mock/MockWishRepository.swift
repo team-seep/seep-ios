@@ -73,6 +73,13 @@ final class MockWishRepository: WishRepository {
         return fetchWishesResult
     }
 
+    /// 싶 달력 (GH-207)
+    var activeWishesResult: [Wish] = []
+
+    func fetchActiveWishes() -> [Wish] {
+        return activeWishesResult
+    }
+
     var fetchUnfinishedWishesResult: [Wish]? = []
 
     func fetchUnfinishedWishes() -> [Wish]? {
