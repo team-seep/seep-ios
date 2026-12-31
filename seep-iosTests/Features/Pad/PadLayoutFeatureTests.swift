@@ -247,4 +247,18 @@ final class PadLayoutFeatureTests: ViewModelTestCase {
         // Then
         XCTAssertEqual(impressionEvents(objectId: .padLayout).first?.extraParameters?[.type] as? String, "two_column")
     }
+
+    // MARK: GH-216 TC18
+
+    func test_GH216_TC18_아이패드상세에서_위젯안내를열면_보던섹션의목록열에쌓인다() {
+        // Given
+        router.push(.wishDetail(id: "w1", isFinished: false))
+
+        // When
+        router.push(.widgetGuide)
+
+        // Then
+        XCTAssertEqual(router.wishPath, [.widgetGuide])
+        XCTAssertNil(router.padSettingsDetail)
+    }
 }

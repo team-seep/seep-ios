@@ -286,6 +286,8 @@ private struct WishDetailContent: View {
             router?.openChainedWrite(from: wish)
         case .wishDetail(let id, let isFinished):
             router?.push(.wishDetail(id: id, isFinished: isFinished))
+        case .widgetGuide:
+            router?.push(.widgetGuide)
         case .companionWishes(let person):
             router?.push(.companionWishes(personId: person.personId, name: person.name))
         case .errorAlert(let message):

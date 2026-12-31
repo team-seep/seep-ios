@@ -12,6 +12,7 @@ struct widgets: WidgetBundle {
         MediumVerticalWidget()
         MediumHorizontalWidget()
         CheckWidget()
+        PhotoWidget()
         LockScreenDdayWidget()
         LockScreenRemainWidget()
         SeepWriteControl()

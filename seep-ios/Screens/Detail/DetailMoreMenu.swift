@@ -1,7 +1,7 @@
 import Foundation
 
 /// 상세 ⋯ 메뉴(액션 시트) 구성 (GH-59 R-9). "수정하기"는 없다 — 수정은 상단 바 "수정" 버튼으로만 (사용자 결정).
-/// 홈에서 연 상세: 캘린더에 추가(날짜 있을 때) · 공유하기 · 삭제하기 · 취소하기 — 사진·편지 지우기는 수정 문서에서 (GH-61 R-9)
+/// 홈에서 연 상세: 캘린더에 추가(날짜 있을 때) · 공유하기 · 홈 화면에 두는 법(사진 있을 때, GH-216) · 삭제하기 · 취소하기 — 사진·편지 지우기는 수정 문서에서 (GH-61 R-9)
 /// 완료 목록에서 연 상세: 완료 취소하기 · 이어서 적기(GH-84) · 사진 편집(사진 섹션이 숨었을 때, GH-206) · 사진 지우기(사진 있을 때) · 공유하기 · 취소하기 (GH-61 R-12)
 /// 홈에서 연 미완료 위시는 삭제 앞에 보내주기, 보내준 싶은 어디서 열든 다시 꺼내기 · 완전히 지우기만 (GH-132 R-3, R-7)
 enum DetailMoreMenu {
@@ -9,6 +9,8 @@ enum DetailMoreMenu {
         /// 이미 추가했으면 "캘린더에 추가됨" — 누르면 기존(GH-28) 확인 알림 흐름
         case addCalendar(isAdded: Bool)
         case share
+        /// 사진 위젯 안내 (GH-216 R-16)
+        case photoWidgetGuide
         /// 이룬 날 사진이 나란히 보이면 사진 섹션과 그 "편집"이 없어 메뉴에서 연다 (GH-206 R-7)
         case editPhotos
         case deletePhoto
@@ -32,6 +34,8 @@ enum DetailMoreMenu {
                 return isAdded ? Strings.Detail.Calendar.added : Strings.Detail.Calendar.add
             case .share:
                 return Strings.detailActionSheetShare
+            case .photoWidgetGuide:
+                return Strings.Detail.photoWidgetGuide
             case .editPhotos:
                 return Strings.PhotoAlbum.editTitle
             case .deletePhoto:
@@ -66,6 +70,8 @@ enum DetailMoreMenu {
         let isCalendarVisible: Bool
         let isCalendarAdded: Bool
         let hasPhoto: Bool
+        /// 대표 사진 파일이 있는지. 사진 위젯에 띄울 수 있는 싶이다 (GH-216 R-16)
+        var hasCoverPhoto = false
         var isPhotoEditVisible = false
         /// 이룬 위시인지. 이룬 위시는 보내줄 수 없다 (GH-132 R-9)
         var isFinished = false
@@ -87,6 +93,9 @@ enum DetailMoreMenu {
                 items.append(.addCalendar(isAdded: context.isCalendarAdded))
             }
             items.append(.share)
+            if context.hasCoverPhoto, !context.isFinished {
+                items.append(.photoWidgetGuide)
+            }
             if context.isTogether {
                 items.append(.leaveTogether)
                 items.append(.reportTogether)

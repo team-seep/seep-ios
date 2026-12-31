@@ -32,6 +32,8 @@ enum WidgetDeepLink: Equatable {
         case appEvent = "app_event"
         /// 이룬 날이 돌아온 날 "n년 전 오늘" 로컬 알림 (GH-131 R-6)
         case onThisDayNotification = "on_this_day_notification"
+        /// 사진 위젯 (GH-216)
+        case photoWidget = "photo_widget"
     }
 
     static let scheme = "widget"

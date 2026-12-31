@@ -793,6 +793,8 @@ internal enum Strings {
     }
   }
   internal enum Detail {
+    /// 홈 화면에 두는 법
+    internal static var photoWidgetGuide: String { Strings.tr("Localization", "detail.photo_widget_guide", fallback: "홈 화면에 두는 법") }
     internal enum Budget {
       /// 변경
       internal static var change: String { Strings.tr("Localization", "detail.budget.change", fallback: "변경") }
@@ -2622,6 +2624,30 @@ internal enum Strings {
         return Strings.tr("Localization", "widget.lock_screen.remain_format", p1, fallback: "남은 싶 %d개")
       }
     }
+    internal enum Photo {
+      /// %1$@, %2$@
+      internal static func accessibilityFormat(_ p1: Any, _ p2: Any) -> String {
+        return Strings.tr("Localization", "widget.photo.accessibility_format", String(describing: p1), String(describing: p2), fallback: "%1$@, %2$@")
+      }
+      /// 자동
+      internal static var auto: String { Strings.tr("Localization", "widget.photo.auto", fallback: "자동") }
+      /// 사진 있는 싶 중 기한이 가까운 것
+      internal static var autoDescription: String { Strings.tr("Localization", "widget.photo.auto_description", fallback: "사진 있는 싶 중 기한이 가까운 것") }
+      /// %d일 남음
+      internal static func daysLeftFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "widget.photo.days_left_format", p1, fallback: "%d일 남음")
+      }
+      /// %d일 지남
+      internal static func daysOverFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "widget.photo.days_over_format", p1, fallback: "%d일 지남")
+      }
+      /// 길게 눌러 위젯 편집
+      internal static var editHint: String { Strings.tr("Localization", "widget.photo.edit_hint", fallback: "길게 눌러 위젯 편집") }
+      /// 이뤘어요
+      internal static var finished: String { Strings.tr("Localization", "widget.photo.finished", fallback: "이뤘어요") }
+      /// 다른 싶을 골라 주세요
+      internal static var pickAnother: String { Strings.tr("Localization", "widget.photo.pick_another", fallback: "다른 싶을 골라 주세요") }
+    }
     internal enum Preview {
       /// 기타로 노래 한 곡 치기
       internal static var guitarWish: String { Strings.tr("Localization", "widget.preview.guitar_wish", fallback: "기타로 노래 한 곡 치기") }
@@ -2697,6 +2723,18 @@ internal enum Strings {
       internal static var step3: String { Strings.tr("Localization", "widget_guide.lock.step3", fallback: "\"싶\"에서 원하는 위젯을 골라요.") }
       /// 잠금화면 위젯
       internal static var title: String { Strings.tr("Localization", "widget_guide.lock.title", fallback: "잠금화면 위젯") }
+    }
+    internal enum Photo {
+      /// 싶 하나를 골라 사진과 D-day로 홈 화면에 크게 띄울 수 있어요.
+      internal static var description: String { Strings.tr("Localization", "widget_guide.photo.description", fallback: "싶 하나를 골라 사진과 D-day로 홈 화면에 크게 띄울 수 있어요.") }
+      /// 홈 화면 위젯처럼 "싶"을 찾아 사진 위젯을 추가해요.
+      internal static var step1: String { Strings.tr("Localization", "widget_guide.photo.step1", fallback: "홈 화면 위젯처럼 \"싶\"을 찾아 사진 위젯을 추가해요.") }
+      /// 추가한 위젯을 길게 눌러 위젯 편집을 눌러요.
+      internal static var step2: String { Strings.tr("Localization", "widget_guide.photo.step2", fallback: "추가한 위젯을 길게 눌러 위젯 편집을 눌러요.") }
+      /// 띄울 싶을 골라요. 자동으로 두면 기한이 가까운 싶이 보여요.
+      internal static var step3: String { Strings.tr("Localization", "widget_guide.photo.step3", fallback: "띄울 싶을 골라요. 자동으로 두면 기한이 가까운 싶이 보여요.") }
+      /// 사진 위젯
+      internal static var title: String { Strings.tr("Localization", "widget_guide.photo.title", fallback: "사진 위젯") }
     }
   }
   internal enum WishCalendar {

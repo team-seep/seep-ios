@@ -460,6 +460,21 @@ extension AppRouter {
         padShowsNewYearChallenge = false
     }
 
+    /// 보던 섹션의 목록 열에 쌓는다(상세 ⋯ "홈 화면에 두는 법" 등, GH-216 R-16). 설정에는 쌓을 목록이 없다
+    private func pushOntoPadList(_ destination: AppDestination) -> Bool {
+        switch padSection {
+        case .category:
+            wishPath.append(destination)
+        case .finished:
+            finishedPath.append(destination)
+        case .badges, .placeMap:
+            padSectionPath.append(destination)
+        case .settings:
+            return false
+        }
+        return true
+    }
+
     /// 아이패드에서 다르게 여는 화면이면 열고 true. false 면 지금 탭에 쌓는다
     private func routePadPush(_ destination: AppDestination) -> Bool {
         switch destination {
@@ -490,22 +505,12 @@ extension AppRouter {
             padPlaceMapRequestId += 1
             return true
         case .widgetGuide, .controlGuide, .license:
-            guard padSection == .settings else { return false }
+            guard padSection == .settings else { return pushOntoPadList(destination) }
             padSettingsDetail = destination
             return true
         case .companionWishes:
             // 상세 열에서 눌러도 목록 열에 쌓는다. 모아보기에서 고른 위시는 다시 상세 열에 열린다
-            switch padSection {
-            case .category:
-                wishPath.append(destination)
-            case .finished:
-                finishedPath.append(destination)
-            case .badges, .placeMap:
-                padSectionPath.append(destination)
-            case .settings:
-                return false
-            }
-            return true
+            return pushOntoPadList(destination)
         case .search, .yearReviewList, .visitedStamps, .wishCalendar:
             switch padSection {
             case .badges, .placeMap:

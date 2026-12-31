@@ -104,6 +104,7 @@ final class AccountFeatureTests: ViewModelTestCase {
     private var wishRepository: MockWishRepository!
     private var notificationManager: MockNotificationManager!
     private var photoStorage: MockWishPhotoStorage!
+    private var widgetPhotoSync: MockWidgetPhotoSync!
     private var network: MockNetwork!
     private var syncEngine: MockSyncEngine!
     private var resumeTogetherInviteCount = 0
@@ -118,6 +119,7 @@ final class AccountFeatureTests: ViewModelTestCase {
         wishRepository = MockWishRepository()
         notificationManager = MockNotificationManager()
         photoStorage = MockWishPhotoStorage()
+        widgetPhotoSync = MockWidgetPhotoSync()
         network = MockNetwork()
         syncEngine = MockSyncEngine(log: callLog)
     }
@@ -128,6 +130,7 @@ final class AccountFeatureTests: ViewModelTestCase {
         wishRepository = nil
         notificationManager = nil
         photoStorage = nil
+        widgetPhotoSync = nil
         network = nil
         syncEngine = nil
         resumeTogetherInviteCount = 0
@@ -142,6 +145,7 @@ final class AccountFeatureTests: ViewModelTestCase {
             wishRepository: wishRepository,
             notificationManager: notificationManager,
             photoStorage: photoStorage,
+            widgetPhotoSync: widgetPhotoSync,
             network: network,
             remoteConfigRepository: SyncFlagRemoteConfig(isSyncEnabled: isSyncEnabled),
             logManager: logManager,
@@ -345,6 +349,8 @@ final class AccountFeatureTests: ViewModelTestCase {
         XCTAssertNil(sut.state.account)
         sut.send(.routeHandled)
         XCTAssertEqual(sut.route, .toast(Strings.Account.Toast.erased))
+        // GH-216 TC14: 사진 위젯용 사본도 지운다
+        XCTAssertEqual(widgetPhotoSync.removeAllCallCount, 1)
     }
 
     // MARK: TC-19

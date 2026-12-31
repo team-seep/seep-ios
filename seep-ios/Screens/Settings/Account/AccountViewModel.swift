@@ -74,6 +74,7 @@ extension AccountViewModel {
         let wishRepository: WishRepository
         let notificationManager: NotificationManagerProtocol
         let photoStorage: WishPhotoStorage
+        let widgetPhotoSync: WidgetPhotoSyncing
         let network: NetworkStatusProviding
         let remoteConfigRepository: RemoteConfigRepository
         let logManager: LogManagerProtocol
@@ -88,6 +89,7 @@ extension AccountViewModel {
             wishRepository: WishRepository = WishRepositoryImpl(),
             notificationManager: NotificationManagerProtocol = NotificationManager.shared,
             photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
+            widgetPhotoSync: WidgetPhotoSyncing = WidgetPhotoSync.shared,
             network: NetworkStatusProviding = NetworkMonitor.shared,
             remoteConfigRepository: RemoteConfigRepository = RemoteConfigRepositoryImpl(),
             logManager: LogManagerProtocol = LogManager.shared,
@@ -99,6 +101,7 @@ extension AccountViewModel {
             self.wishRepository = wishRepository
             self.notificationManager = notificationManager
             self.photoStorage = photoStorage
+            self.widgetPhotoSync = widgetPhotoSync
             self.network = network
             self.remoteConfigRepository = remoteConfigRepository
             self.logManager = logManager
@@ -391,6 +394,8 @@ final class AccountViewModel {
             dependency.notificationManager.cancelNotifications(wish: wish)
             dependency.photoStorage.deletePhotos(wishId: wish.id)
         }
+        // 홈 화면 사진 위젯이 쓰던 사본도 남기지 않는다 (GH-216 R-13)
+        dependency.widgetPhotoSync.removeAll()
     }
 
     private func sendClickLog(screen: ScreenName, objectId: LogObjectId, extraParameters: [ParameterName: Any]? = nil) {

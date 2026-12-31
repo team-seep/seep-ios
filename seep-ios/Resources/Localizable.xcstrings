@@ -561,6 +561,41 @@
         }
       }
     },
+    "사진 위젯" : {
+      "comment" : "위젯 고르기 화면 · 사진 위젯 이름 (GH-216)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo widget"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真ウィジェット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 위젯"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片小组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片小工具"
+          }
+        }
+      }
+    },
     "생각났을 때 바로 위시를 적어요" : {
       "comment" : "제어 센터 컨트롤·단축어 동작 설명",
       "localizations" : {
@@ -596,6 +631,41 @@
         }
       }
     },
+    "싶" : {
+      "comment" : "위젯 편집 · 사진 위젯에 띄울 싶을 고르는 줄 이름 (GH-216). 앱 이름이 아니라 위시 하나",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wish"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィッシュ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "싶"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心愿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心願"
+          }
+        }
+      }
+    },
     "싶 적기" : {
       "comment" : "제어 센터 컨트롤 이름이자 단축어 동작 이름. '싶'은 앱 이름",
       "localizations" : {
@@ -627,6 +697,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "寫下心願"
+          }
+        }
+      }
+    },
+    "싶 하나를 골라 사진과 D-day로 크게 띄워요" : {
+      "comment" : "위젯 고르기 화면 · 사진 위젯 설명 (GH-216)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show one wish big, with its photo and D-day"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィッシュをひとつ選んで写真とD-dayを大きく表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "싶 하나를 골라 사진과 D-day로 크게 띄워요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选一个心愿，大大地显示照片和 D-day"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選一個心願，大大地顯示照片和 D-day"
           }
         }
       }
