@@ -29,6 +29,8 @@ struct EndingCreditsVideoSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, 12)
+        // 시스템 반투명 바탕은 뒤의 어두운 크레딧이 비쳐 라이트 모드에서 글이 읽히지 않는다
+        .presentationBackground(Color.gray1)
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: viewModel.send(.enteredBackground)
