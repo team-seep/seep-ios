@@ -228,6 +228,14 @@ final class PhotoWidgetContentTests: XCTestCase {
         XCTAssertNil(router.open(url: url))
         XCTAssertEqual(router.wishPath, [.widgetGuide])
         XCTAssertEqual(router.writeCategory, .wantToDo)
+
+        // When / Then: 다른 싶을 고치는 중에는 위젯도 알림도 상세를 갈아 끼우지 않는다
+        router.writeCategory = nil
+        router.wishPath = [.wishDetail(id: "editing", isFinished: false)]
+        router.isEditingDetail = true
+        XCTAssertNil(router.open(url: url))
+        XCTAssertNil(router.openFromNotification(url: url))
+        XCTAssertEqual(router.wishPath, [.wishDetail(id: "editing", isFinished: false)])
     }
 
     // MARK: GH-216 TC6

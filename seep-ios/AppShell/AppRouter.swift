@@ -221,10 +221,10 @@ final class AppRouter {
     }
 
     /// 적금 계획 알림을 눌렀을 때 (GH-121 R-6). 위젯 링크와 달리 탭에 쌓인 화면(다른 위시 상세 등)이 있어도 비우고 그 위시 상세를 연다.
-    /// 시트·작성 화면이 떠 있으면 입력 중일 수 있어 위젯 링크처럼 버린다. 메인이 뜨기 전이면 맡아 둔다
+    /// 시트·작성 화면이 떠 있거나 상세를 고치는 중이면 입력을 잃을 수 있어 위젯 링크처럼 버린다. 메인이 뜨기 전이면 맡아 둔다
     @discardableResult
     func openFromNotification(url: URL) -> WidgetDeepLink? {
-        if isMainReady, presentedModalCount == 0, writeCategory == nil,
+        if isMainReady, presentedModalCount == 0, writeCategory == nil, !isEditingDetail,
            case .wish(let id, _) = WidgetDeepLink(string: url.absoluteString),
            dependency.wishRepository.fetchWish(id: id) != nil {
             wishPath = []
