@@ -53,7 +53,48 @@ struct FinishNoteSheet: View {
     @State private var isPhotoPickerPresented = false
     @State private var pickedPhoto: PhotosPickerItem?
 
+    /// 키보드가 올라오면 입력 칸 아래의 바꿔 보기 스위치까지 보이게 스크롤할 곳 (GH-223)
+    private static let switchId = "exchange"
+
     var body: some View {
+        ScrollViewReader { proxy in
+            // 바꿔 보기 스위치가 더해지면 작은 기기에서 화면보다 길어진다 (GH-223)
+            SeepSheetScrollView { form }
+                .onChange(of: isFocused) { _, isFocused in
+                    guard isFocused else { return }
+                    Task {
+                        // 키보드가 다 올라와 스크롤 영역이 줄어든 뒤에 옮긴다
+                        try? await Task.sleep(for: .milliseconds(350))
+                        withAnimation { proxy.scrollTo(Self.switchId, anchor: .bottom) }
+                    }
+                }
+        }
+        .onAppear { viewModel.send(.onAppear) }
+        .onDisappear { viewModel.send(.onDisappear) }
+        .onChange(of: viewModel.route) { _, route in
+            switch route {
+            case .dismiss:
+                dismiss()
+            case .photoPicker:
+                isPhotoPickerPresented = true
+                viewModel.send(.routeHandled)
+            case .errorAlert, nil:
+                break
+            }
+        }
+        .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
+        .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
+        .alert(
+            errorMessage ?? "",
+            // 닫으면 route 를 비운다. 같은 오류(사진 읽기 실패 등)가 다시 나도 알럿이 뜨게 (GH-153)
+            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { viewModel.send(.routeHandled) } }),
+            actions: {
+                Button(Strings.Home.ErrorAlert.confirm, role: .cancel) {}
+            }
+        )
+    }
+
+    private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let letter = viewModel.state.openedLetter {
                 openedLetter(letter)
@@ -122,6 +163,7 @@ struct FinishNoteSheet: View {
             if let exchange = viewModel.state.exchange {
                 TogetherNoteSwitch(exchange: exchange) { viewModel.send(.toggleExchange($0)) }
                     .padding(.top, 12)
+                    .id(Self.switchId)
             }
 
             chainRow
@@ -146,29 +188,6 @@ struct FinishNoteSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
-        .onAppear { viewModel.send(.onAppear) }
-        .onDisappear { viewModel.send(.onDisappear) }
-        .onChange(of: viewModel.route) { _, route in
-            switch route {
-            case .dismiss:
-                dismiss()
-            case .photoPicker:
-                isPhotoPickerPresented = true
-                viewModel.send(.routeHandled)
-            case .errorAlert, nil:
-                break
-            }
-        }
-        .photosPicker(isPresented: $isPhotoPickerPresented, selection: $pickedPhoto, matching: .images)
-        .onChange(of: pickedPhoto) { _, item in loadPickedPhoto(item) }
-        .alert(
-            errorMessage ?? "",
-            // 닫으면 route 를 비운다. 같은 오류(사진 읽기 실패 등)가 다시 나도 알럿이 뜨게 (GH-153)
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { viewModel.send(.routeHandled) } }),
-            actions: {
-                Button(Strings.Home.ErrorAlert.confirm, role: .cancel) {}
-            }
-        )
     }
 
     /// 이룬 날 사진 칸 (GH-153 R-3)

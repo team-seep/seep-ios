@@ -53,19 +53,23 @@ struct DetailNoteSection: View {
     }
 
     private func lockedCell(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            Text(verbatim: "🔒")
-                .font(.system(size: 14))
-                .accessibilityHidden(true)
-            Text(verbatim: text)
-                .font(.appleMedium(size: 14))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: name)
+                .font(.appleMedium(size: 12))
                 .foregroundStyle(Color.gray4)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                Text(verbatim: "🔒")
+                    .font(.system(size: 14))
+                    .accessibilityHidden(true)
+                Text(verbatim: text)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .frame(minHeight: 52)
         .overlay {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(Color.gray3, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
