@@ -177,6 +177,41 @@
     "title": "여행",
     "category": "do"
    }
+  },
+  {
+   "name": "앱이 만든 링크 (장소를 끔)",
+   "code": "v1.PY7BSsNQEEV_ZZz1Q0QoQn7BnRsXIRuriAtxoeCiFEp9itqABlJsJYkRLFREeG2DdhH8oPduwE9wklJneebeM9PhA_Y63GaPd_f2WfEJe77PuB3jJmS1syUTKJ-rqxSDhNV2A4KuairHZ9I4rAWn7LUEHgn8fQmvBZ-LiJFr18_JfpeYj_D0SCsxIXu1SyOpaliQS6buPibxW6MJ5gdD7RbFOpD8b3LdKEZvblJva44s4kDxhdyFnqFvkJb4SlxxR6J2DwOkcmAtu5SYM7HLwhpDL_Ecb8ozE2siIS6LpPVRhe9Ie2TLT8JsbOdTsqa3Cm9w9w8",
+   "plan": {
+    "emoji": "🌅",
+    "title": "성산일출봉 해돋이 보기",
+    "category": "go",
+    "steps": [
+     "전날 근처에 숙소 잡기",
+     "해 뜨는 시간 찾아보기",
+     "한 시간 전에 오르기 시작"
+    ],
+    "duration": {
+     "years": 0,
+     "months": 5,
+     "days": 0
+    },
+    "budget": {
+     "currency": "KRW",
+     "total": 90000,
+     "items": [
+      {
+       "title": "숙소",
+       "amount": 70000
+      },
+      {
+       "title": "택시",
+       "amount": 20000
+      }
+     ]
+    },
+    "place": null,
+    "word": "바람이 세요. 장갑이랑 핫팩은 꼭 챙겨 가세요!"
+   }
   }
  ],
  "invalid": [

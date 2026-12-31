@@ -14,7 +14,7 @@ Firestore·Storage 보안 규칙·인덱스와 Cloud Functions (GH-93, 설계 `d
 | `functions/` | `eraseDeletedUser`: Auth 사용자가 지워지면(앱의 계정 삭제) 그 사용자의 문서·`users/{uid}`·사진을 지우고 탈퇴 표시를 남긴다. 1세대 Auth 트리거, `us-central1` |
 | `functions/together.js` | `joinTogether`·`leaveTogether`: 같이 이루기 멤버 변경 (GH-201) |
 | `functions/invitePage.js` | `togetherInvitePage`: 초대 링크를 브라우저로 열었을 때의 페이지 |
-| `hosting/` | 유니버설 링크용 `apple-app-site-association`. `/t/**`는 `togetherInvitePage`로 넘긴다 |
+| `hosting/` | 유니버설 링크용 `apple-app-site-association`. `/t/**`는 `togetherInvitePage`로 넘긴다. `/r`(`r.html`, `how-to/`)은 "어떻게 이뤘어요" 읽기 페이지로, 내용이 주소의 `#` 뒤에만 있어 서버는 모른다 (GH-221) |
 
 ## 규칙 테스트
 
