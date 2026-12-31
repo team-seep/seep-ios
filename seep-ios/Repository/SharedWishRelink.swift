@@ -38,6 +38,8 @@ enum SharedWishRelink {
         /// 로그아웃할 때 이룬 싶이었는지. 로그아웃한 동안 취소한 것과, 이 기기가 이룬 것을 아직 모르는 것을 가린다 (GH-223).
         /// 이 값이 없던 버전에서 적었으면 nil
         var isFinished: Bool?
+        /// 사본을 마지막으로 고친 때. 못 올린 완료 취소와, 그 뒤 다른 기기에서 이룬 것의 앞뒤를 가린다
+        var copyUpdatedAt: Date?
     }
 
     // MARK: - 로그아웃
@@ -66,7 +68,8 @@ enum SharedWishRelink {
             isPending: try pendingIds(table: SharedWishRecord.databaseTableName, in: db).contains(sharedWishId),
             steps: steps,
             pendingNote: try pendingNote(sharedWishId: sharedWishId, in: db),
-            isFinished: wish.isSuccess
+            isFinished: wish.isSuccess,
+            copyUpdatedAt: try SharedWishStore.copy(id: sharedWishId, in: db)?.updatedAt
         )
         let data = try JSONEncoder().encode(snapshot)
         try SharedWishStore.setStateValue(String(bytes: data, encoding: .utf8), for: keyPrefix + wishId, in: db)
@@ -119,21 +122,20 @@ enum SharedWishRelink {
     private static func applyNote(
         of wish: WishRecord, snapshot: Snapshot, link: SharedWishStore.Link, now: Date, in db: Database
     ) throws -> String? {
+        let noteId = SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid)
+        let received = try SharedWishNoteRecord.fetchOne(db, key: noteId)
         var isChanged = false
-        if !wish.isSuccess {
-            // 이 기기가 이룬 것을 모른 채 로그아웃했다면, 다른 기기에서 이루고 남긴 한마디를 거두면 안 된다
-            guard snapshot.isFinished == true else { return nil }
-            isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
-        } else if let pending = snapshot.pendingNote {
-            let noteId = SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid)
-            if let received = try SharedWishNoteRecord.fetchOne(db, key: noteId), received.updatedAt >= pending.updatedAt { return nil }
+        if let pending = snapshot.pendingNote, received.map({ $0.updatedAt < pending.updatedAt }) ?? true {
             // 거두고 다시 남긴 것이면 서버의 옛 글이 살아서 내려와 있다. 거둔 다음 남겨야 새 글로 바뀐다
             isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
-            if let text = pending.text, pending.partnerUid == link.copy.partnerUid(me: link.uid) {
+            if wish.isSuccess, let text = pending.text, pending.partnerUid == link.copy.partnerUid(me: link.uid) {
                 isChanged = try SharedWishNoteStore.leave(text: text, link: link, now: now, in: db) || isChanged
             }
+        } else if !wish.isSuccess, snapshot.isFinished == true {
+            // 이 기기가 이룬 것을 모른 채 로그아웃했다면, 다른 기기에서 이루고 남긴 한마디를 거두면 안 된다
+            isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
         }
-        return isChanged ? SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid) : nil
+        return isChanged ? noteId : nil
     }
 
     private static func applyContent(
@@ -149,8 +151,7 @@ enum SharedWishRelink {
             copy.date = wish.date
             copy.deadlineKind = wish.deadlineKind
         }
-        // 로그아웃한 동안 완료를 취소했다
-        if copy.finishedByUid == link.uid, !wish.isSuccess, snapshot.isFinished != false {
+        if copy.finishedByUid == link.uid, !wish.isSuccess, isCancelled(copy, snapshot: snapshot) {
             copy.finishedByUid = nil
             copy.finishedAt = nil
         }
@@ -158,6 +159,14 @@ enum SharedWishRelink {
         copy.updatedAt = now
         try copy.update(db)
         return true
+    }
+
+    /// 내가 완료를 취소한 것인지: 로그아웃한 동안 취소했거나, 취소를 못 올린 채 로그아웃했다.
+    /// 이 기기가 이룬 것을 모른 채 로그아웃한 사이 다른 기기에서 이뤘으면 아니다 (GH-223)
+    private static func isCancelled(_ copy: SharedWishRecord, snapshot: Snapshot) -> Bool {
+        guard snapshot.isFinished == false else { return true }
+        guard snapshot.isPending, let updatedAt = snapshot.copyUpdatedAt, let finishedAt = copy.finishedAt else { return false }
+        return finishedAt <= updatedAt
     }
 
     private static func applySteps(

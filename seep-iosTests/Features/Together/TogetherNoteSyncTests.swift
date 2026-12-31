@@ -360,6 +360,30 @@ final class TogetherNoteSyncTests: TogetherSyncTestCase {
         XCTAssertEqual(notes(minjun)?.mine, "다시 적어 봤어")
     }
 
+    func test_GH223_TC12_완료취소를못올리고로그아웃해도_다시로그인하면거둬지고이룬표시도지워진다() async throws {
+        // Given: 민준만 이뤘고 한마디까지 올라갔다
+        _ = try await startTogether()
+        sharedId = try sharedId(minjun, "w1")
+        try finish(minjun, "w1")
+        try leaveMinjun()
+        await syncBoth()
+        XCTAssertEqual(server.documents[.sharedWish]?[sharedId]?.fields["finishedByUid"]?.stringValue, "minjun")
+
+        // When: 오프라인에서 취소하고 바로 로그아웃한다
+        minjun.device.remote.isOffline = true
+        _ = try minjun.device.repository.cancelFinish(wishId: "w1").get()
+        await minjun.device.engine.endSession(unbindDevice: false, flushPending: true)
+        minjun.device.remote.isOffline = false
+        tick()
+        await minjun.signIn()
+        await minjun.sync()
+
+        // Then
+        XCTAssertTrue(server.noteTexts.isEmpty)
+        XCTAssertNil(server.documents[.sharedWish]?[sharedId]?.fields["finishedByUid"]?.stringValue)
+        XCTAssertEqual(minjun.wish("w1")?.isSuccess, false)
+    }
+
     func test_GH223_TC12_이룬것을모르고로그아웃한기기가_다시로그인해도_한마디를거두지않는다() async throws {
         // Given: 다른 기기는 이루기 전에 로그아웃했다
         jieunWishId = try await startTogether()
@@ -382,6 +406,7 @@ final class TogetherNoteSyncTests: TogetherSyncTestCase {
         // Then
         XCTAssertEqual(server.noteTexts, ["\(sharedId)_minjun": "바다가 좋았어"])
         XCTAssertEqual(notes(minjun)?.mine, "바다가 좋았어")
+        XCTAssertEqual(server.documents[.sharedWish]?[sharedId]?.fields["finishedByUid"]?.stringValue, "minjun")
     }
 
     func test_GH223_TC12_한마디를모르는다른기기에서취소해도_남긴기기가거둔다() async throws {
