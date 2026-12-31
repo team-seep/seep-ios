@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 상세의 읽기 문서: 제목 블록 → 함께 칩(GH-201) → 시작 상태 → 기한 카드 → 메모 → 섹션들.
+/// 상세의 읽기 문서: 제목 블록 → 함께 칩(GH-201) → 시작 상태 → 엔딩 크레딧(GH-212) → 기한 카드 → 메모 → 섹션들.
 /// 이벤트·확인창·시트·라우트는 화면 본문(WishDetailContent)이 맡는다 (R7)
 struct WishDetailDocument: View {
     private enum Layout {
@@ -39,6 +39,10 @@ struct WishDetailDocument: View {
                     onUndo: { viewModel.send(.tapUnstart) }
                 )
                 .padding(.top, 20)
+            }
+            if let endingCredits = viewModel.state.endingCredits {
+                DetailEndingCreditsRow(caption: endingCredits.caption) { viewModel.send(.tapEndingCredits) }
+                    .padding(.top, 20)
             }
             if let deadlineOver = viewModel.state.deadlineOver {
                 DetailDeadlineOverCard(

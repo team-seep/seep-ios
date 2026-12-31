@@ -110,6 +110,8 @@ final class WishDetailViewModel {
             undoLetGo()
         case .tapFinishToo:
             requestFinish()
+        case .tapEndingCredits:
+            openEndingCredits()
         case .routeHandled:
             route = nil
         }
@@ -368,6 +370,7 @@ final class WishDetailViewModel {
             state.startStatus = startStatus
         }
         applyDeadlineOver(wish: wish)
+        applyEndingCredits(wish: wish)
     }
 
     /// 기간 기한이 지난 안 이룬 싶이면 미루기 카드를 보이고, 처음 보일 때 노출 로그를 남긴다 (R-6)
@@ -552,6 +555,30 @@ extension WishDetailViewModel {
     fileprivate func undoLetGo() {
         guard case .success(let restored) = letGoRestorer.restore(wishId: config.wishId, screen: screenName) else { return }
         apply(wish: restored)
+    }
+}
+
+// MARK: 엔딩 크레딧 (GH-212)
+extension WishDetailViewModel {
+    /// 이룬 싶에만 줄을 보인다. 보내준 싶은 이룬 싶이 아니다 (R-1)
+    fileprivate func applyEndingCredits(wish: Wish) {
+        let entry = wish.isSuccess ? EndingCreditsEntry(caption: endingCreditsCaption(wish: wish)) : nil
+        if entry != state.endingCredits {
+            state.endingCredits = entry
+        }
+    }
+
+    private func endingCreditsCaption(wish: Wish) -> String? {
+        guard let period = EndingCreditsPeriod(wish: wish, calendar: dependency.calendar) else { return nil }
+        return period.days > 0
+            ? Strings.Detail.EndingCredits.captionFormat(period.days)
+            : Strings.Detail.EndingCredits.captionSameDay
+    }
+
+    fileprivate func openEndingCredits() {
+        guard state.endingCredits != nil, let wish = state.wish else { return }
+        sendClickLog(objectId: .openEndingCredits)
+        route = .endingCredits(wish)
     }
 }
 

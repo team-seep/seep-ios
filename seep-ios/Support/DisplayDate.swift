@@ -18,6 +18,21 @@ enum DisplayDate {
         return string(date, template: "yMMMd", locale: locale, calendar: calendar)
     }
 
+    /// "2026년 4월 16일~12월 19일" / "Apr 16 – Dec 19, 2026". 같은 해·달은 언어 규칙대로 줄인다 (GH-212)
+    static func yearMonthDayInterval(
+        from start: Date,
+        to end: Date,
+        locale: Locale = AppLanguage.shared.locale,
+        calendar: Calendar = .current
+    ) -> String {
+        let formatter = DateIntervalFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateTemplate = "yMMMd"
+        return formatter.string(from: start, to: end)
+    }
+
     /// "2027년 1월 3일 (일)" / "Sun, Jan 3, 2027"
     static func yearMonthDayWeekday(_ date: Date, locale: Locale = AppLanguage.shared.locale, calendar: Calendar = .current) -> String {
         return string(date, template: "yMMMEd", locale: locale, calendar: calendar)

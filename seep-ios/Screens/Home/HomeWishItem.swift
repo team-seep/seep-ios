@@ -98,4 +98,8 @@ struct HomeToast: Equatable {
     let message: String
     /// 있으면 "되돌리기" 버튼을 붙이고, 누르면 이 위시를 다시 꺼낸다 (GH-132 R-8)
     var undoLetGoWishId: String?
+    /// 있으면 "보기" 버튼을 붙이고, 누르면 이 위시의 엔딩 크레딧을 연다 (GH-212 R-2)
+    var endingCreditsWishId: String?
+    /// 버튼 토스트가 끝나면 이어서 보일 글
+    var followUp: String?
 }

@@ -2,7 +2,7 @@ import UIKit
 
 /// 시스템 공유 시트를 띄운다. View 만 부르고, UIKit 은 이 파일에만 둔다 (GH-201)
 ///
-/// SwiftUI `ShareLink`는 누르기 전에 공유할 값이 있어야 한다. 초대 링크는 버튼을 누른 뒤 서버에 만들어지므로
+/// SwiftUI `ShareLink`는 누르기 전에 공유할 값이 있어야 한다. 초대 링크·엔딩 크레딧 영상(GH-212)은 버튼을 누른 뒤 만들어지므로
 /// `UIActivityViewController`를 직접 연다 (RULES.md R1 예외)
 @MainActor
 enum SystemShareSheet {

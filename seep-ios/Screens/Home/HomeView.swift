@@ -281,6 +281,12 @@ private struct HomeViewEvents: ViewModifier {
                     toastCenter.show(toast.message, actionTitle: Strings.LetGo.Toast.undo) { [viewModel] in
                         viewModel.send(.undoLetGo(wishId: wishId))
                     }
+                } else if let wishId = toast.endingCreditsWishId {
+                    toastCenter.show(toast.message, actionTitle: Strings.Home.Toast.endingCreditsOpen) { [viewModel] in
+                        viewModel.send(.openEndingCredits(wishId: wishId))
+                    }
+                    // 버튼 토스트가 끝나면 이어서 보인다
+                    if let followUp = toast.followUp { toastCenter.show(followUp) }
                 } else {
                     toastCenter.show(toast.message)
                 }
@@ -300,6 +306,7 @@ private struct HomeViewEvents: ViewModifier {
             .seepFullScreenCover(item: yearReviewBinding) { presentation in
                 YearReviewScreen(year: presentation.year)
             }
+            .seepFullScreenCover(item: endingCreditsBinding) { EndingCreditsScreen(wish: $0.wish) }
             .seepFullScreenCover(item: shareWishListBinding) { presentation in
                 ShareWishListScreen(presentation: presentation)
             }
@@ -396,6 +403,15 @@ private struct HomeViewEvents: ViewModifier {
             get: { viewModel.state.yearReviewPresentation },
             set: { newValue in
                 if newValue == nil { viewModel.send(.yearReviewDismissed) }
+            }
+        )
+    }
+
+    private var endingCreditsBinding: Binding<EndingCreditsPresentation?> {
+        Binding(
+            get: { viewModel.state.endingCredits },
+            set: { newValue in
+                if newValue == nil { viewModel.send(.endingCreditsDismissed) }
             }
         )
     }

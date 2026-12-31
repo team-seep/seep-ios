@@ -69,6 +69,8 @@ extension ScreenName {
     static let wishCalendar = ScreenName(rawValue: "wish_calendar")
     /// 같이 이루기 초대 수락 화면 (GH-201)
     static let togetherInvite = ScreenName(rawValue: "together_invite")
+    /// 이룬 싶 엔딩 크레딧 (GH-212)
+    static let endingCredits = ScreenName(rawValue: "ending_credits")
     /// 공유 시트 "싶에 담기" 확장 (GH-130)
     static let shareExtension = ScreenName(rawValue: "share_extension")
 }
