@@ -76,6 +76,9 @@ final class AppRouter {
     var togetherInvite: TogetherInvitePresentation?
     /// 시트·작성 화면이 떠 있어 미뤄 둔 초대. 다 닫히면 띄운다. 메신저에서 직접 누른 링크라 위젯 링크처럼 버리지 않는다 (GH-201)
     var waitingTogetherToken: String?
+    /// 홈 토스트로 연 엔딩 크레딧과, 시트가 닫히기를 기다리는 싶 (GH-212)
+    var endingCredits: EndingCreditsPresentation?
+    var waitingEndingCreditsWishId: String?
     /// 상세에서 바로 수정하는 중이다. 초대·소식이 화면을 바꿔 적던 글을 버리지 않게 한다 (GH-201)
     var isEditingDetail = false {
         didSet { if oldValue, !isEditingDetail { presentWaitingTogetherInvite() } }
@@ -150,6 +153,7 @@ final class AppRouter {
         presentedModalCount = max(0, presentedModalCount - 1)
         presentPendingIntentIfPossible()
         presentWaitingTogetherInvite()
+        presentWaitingEndingCredits()
     }
 
     func select(_ tab: MainTab) {

@@ -49,6 +49,8 @@ extension WishDetailViewModel {
         case undoLetGo
         /// 상대가 먼저 이뤘을 때 "나도 이뤘어요" (GH-201)
         case tapFinishToo
+        /// 이룬 싶 "엔딩 크레딧 보기" 줄 (GH-212 R-1)
+        case tapEndingCredits
         case routeHandled
     }
 
@@ -82,6 +84,8 @@ extension WishDetailViewModel {
         case confirmDeleteForever
         /// 상세를 닫고 홈에서 평소 이루기 흐름을 연다 (GH-201)
         case requestFinish(Wish)
+        /// 엔딩 크레딧 풀스크린 (GH-212 R-6)
+        case endingCredits(Wish)
     }
 
     /// 자동 시작을 부른 동작 (`auto_start_wish` 의 `trigger`)
@@ -106,8 +110,16 @@ extension WishDetailViewModel {
         var startStatus: WishStartStatus?
         /// 기간 기한이 지난 안 이룬 싶의 "아직 하고 싶어요?" 카드. nil 이면 그리지 않는다 (GH-118 R-6)
         var deadlineOver: DeadlineOverCard?
+        /// 이룬 싶의 "엔딩 크레딧 보기" 줄. nil 이면 그리지 않는다 (GH-212 R-1)
+        var endingCredits: EndingCreditsEntry?
         /// 제자리에서 고치는 중. 그동안 "수정"이 또 와도 편집을 새로 열지 않는다 (GH-171)
         var isEditing = false
+    }
+
+    /// "엔딩 크레딧 보기" 줄 (GH-212 R-1)
+    struct EndingCreditsEntry: Equatable {
+        /// "담은 날부터 이룬 날까지, n일". 이룬 날이 없는 옛 싶은 nil
+        let caption: String?
     }
 
     /// "아직 하고 싶어요?" 카드 (GH-118 R-6)

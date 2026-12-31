@@ -392,4 +392,10 @@ enum LogObjectId: String {
     case acceptTogether = "accept_together"
     /// '그만 같이 하기' 확인 (GH-201)
     case leaveTogether = "leave_together"
+    /// 이룬 싶 상세 "엔딩 크레딧 보기" 줄(wish_detail) · 소감 저장 뒤 토스트 "보기"(home) (GH-212)
+    case openEndingCredits = "open_ending_credits"
+    /// 엔딩 크레딧을 마지막 장면까지 봄. 열 때마다 한 번 (GH-212)
+    case endingCreditsEnd = "ending_credits_end"
+    /// 완성된 엔딩 크레딧 영상으로 공유 시트를 엶 (GH-212)
+    case shareEndingCredits = "share_ending_credits"
 }

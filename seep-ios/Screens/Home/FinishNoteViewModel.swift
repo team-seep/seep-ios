@@ -98,6 +98,8 @@ final class FinishNoteViewModel {
     private(set) var route: Route?
     /// 저장에 성공한 위시. 홈 목록이 받아서 셀을 갱신한다
     @ObservationIgnored var onSave: ((Wish) -> Void)?
+    /// "저장할게요"로 저장하고 닫는다. 건너뛰기·이어서 적기·끌어내려 닫기에서는 부르지 않는다 (GH-212 R-2)
+    @ObservationIgnored var onSaveAndClose: (() -> Void)?
     /// 이어서 적을 앞 위시. 시트가 닫힌 뒤 홈이 작성 화면을 연다 (GH-84 R-1)
     @ObservationIgnored var onChainNext: ((Wish) -> Void)?
 
@@ -213,6 +215,7 @@ final class FinishNoteViewModel {
         // save_finish_note 는 "저장할게요"로 소감·기대 비교를 저장한 것만 센다(사진만이면 save_finish_photo, 이어서 적기는 chain_next_wish)
         if hasNote { sendClickLog(objectId: .saveFinishNote) }
         onSave?(savedWish)
+        onSaveAndClose?()
         route = .dismiss
     }
 

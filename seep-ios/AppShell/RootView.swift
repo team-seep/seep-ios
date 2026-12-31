@@ -30,6 +30,8 @@ struct RootView: View {
                     .environment(\.locale, AppLanguage.shared.locale)
                     // 초대 링크 수락 화면 (GH-201)
                     .modifier(TogetherInvitePresenter())
+                    // 홈 토스트 "보기"로 연 엔딩 크레딧 (GH-212)
+                    .modifier(EndingCreditsPresenter())
                     .transition(.opacity)
             } else {
                 SplashScreen {

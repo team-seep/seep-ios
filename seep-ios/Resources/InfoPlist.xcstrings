@@ -145,6 +145,42 @@
         }
       }
     },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "권한 팝업 · 공유 시트에서 이미지·엔딩 크레딧 영상을 사진 앱에 저장 (GH-212)",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seep needs permission to save the images and videos you make to your photos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成した画像や動画を写真ライブラリに保存するため、アクセスが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만든 이미지와 영상을 앨범에 저장하기 위해 접근이 필요해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要访问你的相册，以保存你制作的图片和视频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要取用你的相簿，以儲存你製作的圖片和影片。"
+          }
+        }
+      }
+    },
     "NSPhotoLibraryUsageDescription" : {
       "comment" : "권한 팝업 · 사진 보관함 접근",
       "extractionState" : "extracted_with_value",

@@ -874,6 +874,16 @@ internal enum Strings {
       /// 오늘까지
       internal static var untilToday: String { Strings.tr("Localization", "detail.dday.until_today", fallback: "오늘까지") }
     }
+    internal enum EndingCredits {
+      /// 담은 날부터 이룬 날까지, %d일
+      internal static func captionFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "detail.ending_credits.caption_format", p1, fallback: "담은 날부터 이룬 날까지, %d일")
+      }
+      /// 하루 만에 이뤘어요
+      internal static var captionSameDay: String { Strings.tr("Localization", "detail.ending_credits.caption_same_day", fallback: "하루 만에 이뤘어요") }
+      /// 엔딩 크레딧 보기
+      internal static var title: String { Strings.tr("Localization", "detail.ending_credits.title", fallback: "엔딩 크레딧 보기") }
+    }
     internal enum FinishPhoto {
       /// ＋ 이룬 날 사진 남기기
       internal static var add: String { Strings.tr("Localization", "detail.finish_photo.add", fallback: "＋ 이룬 날 사진 남기기") }
@@ -1306,6 +1316,64 @@ internal enum Strings {
       internal static var symbols: String { Strings.tr("Localization", "emoji_picker.category.symbols", fallback: "기호") }
       /// 여행
       internal static var travel: String { Strings.tr("Localization", "emoji_picker.category.travel", fallback: "여행") }
+    }
+  }
+  internal enum EndingCredits {
+    /// 닫기
+    internal static var close: String { Strings.tr("Localization", "ending_credits.close", fallback: "닫기") }
+    /// 함께한 사람
+    internal static var companions: String { Strings.tr("Localization", "ending_credits.companions", fallback: "함께한 사람") }
+    /// %d일
+    internal static func daysFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "ending_credits.days_format", p1, fallback: "%d일")
+    }
+    /// 이뤘어요
+    internal static var finished: String { Strings.tr("Localization", "ending_credits.finished", fallback: "이뤘어요") }
+    /// 촬영 일지
+    internal static var journals: String { Strings.tr("Localization", "ending_credits.journals", fallback: "촬영 일지") }
+    /// 주연
+    internal static var lead: String { Strings.tr("Localization", "ending_credits.lead", fallback: "주연") }
+    /// 나
+    internal static var leadMe: String { Strings.tr("Localization", "ending_credits.lead_me", fallback: "나") }
+    /// 영상으로 보내기
+    internal static var makeVideo: String { Strings.tr("Localization", "ending_credits.make_video", fallback: "영상으로 보내기") }
+    /// 촬영 기간
+    internal static var period: String { Strings.tr("Localization", "ending_credits.period", fallback: "촬영 기간") }
+    /// “%@”
+    internal static func quoteFormat(_ p1: Any) -> String {
+      return Strings.tr("Localization", "ending_credits.quote_format", String(describing: p1), fallback: "“%@”")
+    }
+    /// 다시 보기
+    internal static var replay: String { Strings.tr("Localization", "ending_credits.replay", fallback: "다시 보기") }
+    /// 하루 만에
+    internal static var sameDay: String { Strings.tr("Localization", "ending_credits.same_day", fallback: "하루 만에") }
+    /// 모은 돈
+    internal static var savings: String { Strings.tr("Localization", "ending_credits.savings", fallback: "모은 돈") }
+    /// 여기까지 온 단계
+    internal static var steps: String { Strings.tr("Localization", "ending_credits.steps", fallback: "여기까지 온 단계") }
+    /// 외 %d개
+    internal static func stepsMoreFormat(_ p1: Int) -> String {
+      return Strings.tr("Localization", "ending_credits.steps_more_format", p1, fallback: "외 %d개")
+    }
+    internal enum Video {
+      /// 취소
+      internal static var cancel: String { Strings.tr("Localization", "ending_credits.video.cancel", fallback: "취소") }
+      /// 보내기 전에 골라 주세요
+      internal static var caption: String { Strings.tr("Localization", "ending_credits.video.caption", fallback: "보내기 전에 골라 주세요") }
+      /// 영상을 만들지 못했어요
+      internal static var failed: String { Strings.tr("Localization", "ending_credits.video.failed", fallback: "영상을 만들지 못했어요") }
+      /// 영상을 만들고 있어요 %d%%
+      internal static func makingFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "ending_credits.video.making_format", p1, fallback: "영상을 만들고 있어요 %d%%")
+      }
+      /// 한 줄 소감
+      internal static var note: String { Strings.tr("Localization", "ending_credits.video.note", fallback: "한 줄 소감") }
+      /// 이룬 날 사진
+      internal static var photo: String { Strings.tr("Localization", "ending_credits.video.photo", fallback: "이룬 날 사진") }
+      /// 영상 보내기
+      internal static var send: String { Strings.tr("Localization", "ending_credits.video.send", fallback: "영상 보내기") }
+      /// 영상에 넣을 것
+      internal static var title: String { Strings.tr("Localization", "ending_credits.video.title", fallback: "영상에 넣을 것") }
     }
   }
   internal enum FinishFeeling {
@@ -1873,6 +1941,10 @@ internal enum Strings {
     internal enum Toast {
       /// 👏 이룬 싶에 담았어요
       internal static var addedToFinished: String { Strings.tr("Localization", "home.toast.added_to_finished", fallback: "👏 이룬 싶에 담았어요") }
+      /// 보기
+      internal static var endingCreditsOpen: String { Strings.tr("Localization", "home.toast.ending_credits_open", fallback: "보기") }
+      /// 엔딩 크레딧이 준비됐어요
+      internal static var endingCreditsReady: String { Strings.tr("Localization", "home.toast.ending_credits_ready", fallback: "엔딩 크레딧이 준비됐어요") }
     }
     internal enum WaitingSince {
       /// 담은 지 %d일

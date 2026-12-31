@@ -281,6 +281,14 @@ private struct HomeViewEvents: ViewModifier {
                     toastCenter.show(toast.message, actionTitle: Strings.LetGo.Toast.undo) { [viewModel] in
                         viewModel.send(.undoLetGo(wishId: wishId))
                     }
+                } else if let wishId = toast.endingCreditsWishId {
+                    toastCenter.show(toast.message, actionTitle: Strings.Home.Toast.endingCreditsOpen) { [viewModel, toastCenter] in
+                        // 이어서 뜨는 "이룬 싶에 담았어요"가 크레딧을 가리지 않게 닫는다
+                        toastCenter.dismiss()
+                        viewModel.send(.openEndingCredits(wishId: wishId))
+                    }
+                    // 버튼 토스트가 끝나면 이어서 보인다
+                    if let followUp = toast.followUp { toastCenter.show(followUp) }
                 } else {
                     toastCenter.show(toast.message)
                 }

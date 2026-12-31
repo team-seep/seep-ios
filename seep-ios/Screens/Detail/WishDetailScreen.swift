@@ -52,6 +52,7 @@ private struct WishDetailContent: View {
     /// 수정 중이면 문서가 제자리에서 편집 상태로 바뀐다 (GH-70 R-14)
     @State private var editingViewModel: WishFormViewModel?
     @State private var sharingWish: SharingWish?
+    @State private var endingCredits: EndingCreditsPresentation?
     @State private var errorMessage: String?
     @State private var savingInput: SavingInputViewModel?
     @State private var savingPlanInput: SavingPlanInputViewModel?
@@ -210,6 +211,7 @@ private struct WishDetailContent: View {
             .seepFullScreenCover(item: $sharingWish) { sharing in
                 SharePhotoScreen(wish: sharing.wish)
             }
+            .seepFullScreenCover(item: $endingCredits) { EndingCreditsScreen(wish: $0.wish) }
             .seepSheet(item: $letGoSheet, onDismiss: { viewModel.send(.letGoSheetDismissed) }) { presentation in
                 LetGoSheet(viewModel: presentation.viewModel)
             }
@@ -321,6 +323,8 @@ private struct WishDetailContent: View {
         case .requestFinish(let wish):
             // 상세를 닫고 홈이 평소 이루기 흐름을 연다 (GH-201)
             router?.requestFinish(wish)
+        case .endingCredits(let wish):
+            endingCredits = EndingCreditsPresentation(wish: wish)
         }
         viewModel.send(.routeHandled)
     }
