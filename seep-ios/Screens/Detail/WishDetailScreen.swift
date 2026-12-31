@@ -48,7 +48,7 @@ private struct WishDetailContent: View {
     @State private var isDeleteForeverAlertPresented = false
     /// 보내주기 시트 (GH-132 R-3)
     @State private var letGoSheet: LetGoSheetPresentation?
-    @State private var cancelFinishDeletesPhoto = false
+    @State private var cancelFinishMessage = ""
     /// 수정 중이면 문서가 제자리에서 편집 상태로 바뀐다 (GH-70 R-14)
     @State private var editingViewModel: WishFormViewModel?
     @State private var sharingWish: SharingWish?
@@ -143,7 +143,7 @@ private struct WishDetailContent: View {
                 Button(role: .cancel) {} label: { Text(Strings.detailCancelFinishNo) }
                 Button { viewModel.send(.confirmCancelFinish) } label: { Text(Strings.detailCancelFinishOk) }
             } message: {
-                Text(cancelFinishDeletesPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
+                Text(verbatim: cancelFinishMessage)
             }
     }
 
@@ -277,8 +277,9 @@ private struct WishDetailContent: View {
             isMoreMenuPresented = true
         case .confirmDelete:
             isDeleteAlertPresented = true
-        case .confirmCancelFinish(let deletesFinishPhoto):
-            cancelFinishDeletesPhoto = deletesFinishPhoto
+        case .confirmCancelFinish(let deletesFinishPhoto, let withdrawsNote):
+            cancelFinishMessage = (deletesFinishPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
+                + (withdrawsNote ? "\n" + Strings.Together.Note.cancelFinish : "")
             isCancelFinishAlertPresented = true
         case .sharePhoto(let wish):
             sharingWish = SharingWish(wish: wish)

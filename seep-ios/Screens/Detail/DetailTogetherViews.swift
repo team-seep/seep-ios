@@ -1,15 +1,16 @@
 import SwiftUI
 
-/// "👥 지은과 같이 이루는 중" 칩 (GH-201, 디자인 After 3). `category-track` 바탕 + `seep-blue` Bold 13
+/// "👥 지은과 같이 이루는 중"·"지은과 같이 이룬 싶"(GH-223) 칩 (GH-201, 디자인 After 3). `category-track` 바탕 + `seep-blue` Bold 13
 struct DetailTogetherChip: View {
     let partnerName: String
+    var isFinished = false
 
     var body: some View {
         HStack(spacing: 5) {
             Text(verbatim: "👥")
                 .font(.system(size: 13))
                 .accessibilityHidden(true)
-            Text(verbatim: TogetherName.chip(partnerName))
+            Text(verbatim: TogetherName.chip(partnerName, isFinished: isFinished))
                 .font(.appleBold(size: 13))
                 .foregroundStyle(Color.seepBlue)
                 .lineLimit(1)
@@ -198,6 +199,7 @@ struct LeaveTogetherSheet: View {
 struct DetailTogetherEvents: ViewModifier {
     let together: DetailTogetherViewModel?
     @State private var inviteSheet: InviteTogetherPresentation?
+    @State private var leaveNoteSheet: LeaveNotePresentation?
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
     @Environment(\.openURL) private var openURL
 
@@ -206,6 +208,9 @@ struct DetailTogetherEvents: ViewModifier {
             .onChange(of: together?.route) { _, route in handle(route) }
             .seepSheet(item: $inviteSheet, onDismiss: { together?.send(.inviteSheetDismissed) }) { presentation in
                 InviteTogetherSheet(viewModel: presentation.viewModel)
+            }
+            .seepSheet(item: $leaveNoteSheet) { presentation in
+                LeaveNoteSheet(viewModel: presentation.viewModel)
             }
             .seepSheet(item: leaveSheetBinding) { _ in
                 if let together { LeaveTogetherSheet(viewModel: together) }
@@ -225,6 +230,8 @@ struct DetailTogetherEvents: ViewModifier {
         switch route {
         case .inviteSheet(let presentation):
             inviteSheet = presentation
+        case .leaveNoteSheet(let presentation):
+            leaveNoteSheet = presentation
         case .share(let url):
             SystemShareSheet.present(url: url)
         case .toast(let message):

@@ -16,6 +16,13 @@ protocol RemoteWishStore {
 
     /// 지금 서버의 공유 사본. 지워졌거나 내가 멤버가 아니면 nil
     func fetchSharedWish(id: String) async throws -> SyncDocument?
+
+    /// 내 한마디를 올린다 (GH-223): 표시와 글을 한 배치로 만들고, 거뒀으면 표시에 삭제 표시를 하고 글은 지운다.
+    /// 규칙이 막으면 `SharedPushError.rejected`
+    func pushNote(_ document: SyncDocument, memberUids: [String], metadata: SyncMetadata) async throws
+
+    /// 한마디의 글. 없거나 아직 볼 수 없으면(내 것이 서버에 없으면) nil
+    func fetchNoteText(id: String) async throws -> String?
 }
 
 enum SharedPushError: Error {
@@ -128,6 +135,50 @@ final class FirestoreRemoteWishStore: RemoteWishStore {
             let snapshot = try await firestore.collection(SyncCollection.sharedWish.collectionName).document(id).getDocument(source: .server)
             guard snapshot.exists else { return nil }
             return Self.document(collection: .sharedWish, snapshot: snapshot)
+        } catch where Self.isRejection(error) {
+            return nil
+        }
+    }
+
+    // MARK: 둘의 한마디 (GH-223)
+
+    private static let noteTexts = "sharedWishNoteTexts"
+
+    func pushNote(_ document: SyncDocument, memberUids: [String], metadata: SyncMetadata) async throws {
+        let marker = firestore.collection(document.collection.collectionName).document(document.id)
+        let textReference = firestore.collection(Self.noteTexts).document(document.id)
+        // 글은 표시 문서에 넣지 않는다. 표시는 잠겨 있을 때도 상대가 받는다
+        var data = document.fields.filter { $0.key != "text" }.mapValues(Self.firestoreValue)
+        data[Field.memberUids] = memberUids
+        data[Field.schemaVersion] = metadata.schemaVersion
+        data[Field.serverUpdatedAt] = FieldValue.serverTimestamp()
+        data[Field.purgeAt] = document.isDeleted ? Timestamp(date: metadata.purgeAt) : FieldValue.delete()
+        do {
+            let batch = firestore.batch()
+            batch.setData(data, forDocument: marker, merge: true)
+            if document.isDeleted {
+                batch.deleteDocument(textReference)
+            } else if let text = document.fields["text"]?.stringValue {
+                let existing = try await fetchNoteText(id: document.id)
+                // 글은 고칠 수 없다(규칙). 거두고 다시 남긴 것을 한 번에 올릴 때는 옛 글을 먼저 지운다
+                if existing != nil, existing != text { try await textReference.delete() }
+                if existing != text {
+                    batch.setData([
+                        "sharedWishId": document.sharedWishId ?? "",
+                        "authorUid": metadata.ownerUid,
+                        "text": text
+                    ], forDocument: textReference)
+                }
+            }
+            try await batch.commit()
+        } catch where Self.isRejection(error) {
+            throw SharedPushError.rejected
+        }
+    }
+
+    func fetchNoteText(id: String) async throws -> String? {
+        do {
+            return try await firestore.collection(Self.noteTexts).document(id).getDocument(source: .server).data()?["text"] as? String
         } catch where Self.isRejection(error) {
             return nil
         }

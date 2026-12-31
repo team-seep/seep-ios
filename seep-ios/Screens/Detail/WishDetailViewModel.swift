@@ -135,7 +135,8 @@ final class WishDetailViewModel {
             isPhotoEditVisible: !state.sections.contains(.photo) && (photo?.isEditableFromMenu ?? false),
             isFinished: state.wish?.isSuccess ?? false,
             isLetGo: isLetGo,
-            isTogether: together?.state.partnerName != nil
+            isTogether: together?.state.partnerName != nil,
+            isNoteOpened: together?.isNoteOpened ?? false
         ))
         route = .moreMenu(items)
     }
@@ -158,15 +159,18 @@ final class WishDetailViewModel {
         case .delete:
             route = .confirmDelete
         case .cancelFinish:
-            route = .confirmCancelFinish(deletesFinishPhoto: finishPhoto?.hasFinishPhoto ?? false)
+            route = .confirmCancelFinish(
+                deletesFinishPhoto: finishPhoto?.hasFinishPhoto ?? false,
+                withdrawsNote: state.wish?.together?.notes.mine != nil
+            )
         case .letGo:
             presentLetGoSheet()
         case .restoreLetGo:
             restoreLetGo()
         case .deleteForever:
             route = .confirmDeleteForever
-        case .leaveTogether, .reportTogether:
-            together?.send(item == .leaveTogether ? .tapLeave : .tapReport)
+        case .leaveTogether, .reportTogether, .withdrawNote:
+            handleTogetherMenu(item: item)
         }
     }
 
@@ -560,6 +564,15 @@ extension WishDetailViewModel {
     fileprivate func requestFinish() {
         guard let wish = state.wish, together?.state.isPartnerFinished == true else { return }
         route = .requestFinish(wish)
+    }
+
+    fileprivate func handleTogetherMenu(item: DetailMoreMenu.Item) {
+        switch item {
+        case .leaveTogether: together?.send(.tapLeave)
+        case .reportTogether: together?.send(.tapReport)
+        case .withdrawNote: together?.send(.tapWithdrawNote)
+        default: break
+        }
     }
 
     fileprivate func makeTogether(wish: Wish) -> DetailTogetherViewModel {

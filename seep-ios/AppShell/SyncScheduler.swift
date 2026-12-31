@@ -69,7 +69,9 @@ final class SyncScheduler {
         pendingLocalSync = Task {
             try? await Task.sleep(for: Self.debounce)
             guard !Task.isCancelled else { return }
-            await engine.sync(trigger: .localChange)
+            let report = await engine.sync(trigger: .localChange)
+            // 한마디를 남기면 상대 글이 이어서 열린다. 떠 있는 상세가 다시 읽게 한다 (GH-223)
+            if !report.changedWishIds.isEmpty { AppEnvironment.shared.router.wishesDidChange() }
         }
     }
 }

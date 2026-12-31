@@ -19,6 +19,10 @@ extension DetailTogetherViewModel {
         case dismissLeaveSheet
         /// ⋯ '신고하기'
         case tapReport
+        /// 둘의 한마디 '남기기' (GH-223 R-6)
+        case tapLeaveNote
+        /// '거두기'·⋯ '내 한마디 거두기' (GH-223 R-7)
+        case tapWithdrawNote
         case routeHandled
     }
 
@@ -29,6 +33,16 @@ extension DetailTogetherViewModel {
         case invite
         case inviting
         case partnerLeft(name: String?)
+    }
+
+    /// "둘의 한마디" (GH-223 R-5)
+    enum NoteSection: Equatable {
+        case empty
+        case partnerOnly
+        case mineOnly(String)
+        /// 둘 다 남겼는데 상대 글을 아직 못 받았다(오프라인 등)
+        case opening(mine: String)
+        case opened(mine: String, partner: String)
     }
 
     struct LeaveSheet: Equatable, Identifiable {
@@ -47,6 +61,10 @@ extension DetailTogetherViewModel {
         var isSharing = false
         /// 상대가 먼저 이뤘다고 했고 나는 아직이다
         var isPartnerFinished = false
+        /// 같이 이룬 싶인지. 칩 문구가 바뀐다 (GH-223)
+        var isFinished = false
+        /// 상대와 같이 이룬 싶에만 있다
+        var note: NoteSection?
         /// 다시 보내기·취소를 서버에 묻는 중
         var isWorking = false
         var leaveSheet: LeaveSheet?
@@ -55,6 +73,7 @@ extension DetailTogetherViewModel {
     enum Route: Equatable {
         case inviteSheet(InviteTogetherPresentation)
         case share(URL)
+        case leaveNoteSheet(LeaveNotePresentation)
         case toast(String)
         case openURL(URL)
     }
@@ -68,17 +87,23 @@ extension DetailTogetherViewModel {
     struct Dependency {
         let togetherManager: TogetherManagerProtocol
         let logManager: LogManagerProtocol
+        let noteRepository: TogetherNoteRepository
+        let preference: Preference
         let contactEmail: String?
         let deviceInfo: DeviceInfo
 
         init(
             togetherManager: TogetherManagerProtocol = TogetherManager.shared,
             logManager: LogManagerProtocol = LogManager.shared,
+            noteRepository: TogetherNoteRepository = TogetherNoteRepositoryImpl(),
+            preference: Preference = .shared,
             contactEmail: String? = SettingsLinks.contactEmail,
             deviceInfo: DeviceInfo = .current
         ) {
             self.togetherManager = togetherManager
             self.logManager = logManager
+            self.noteRepository = noteRepository
+            self.preference = preference
             self.contactEmail = contactEmail
             self.deviceInfo = deviceInfo
         }
@@ -92,6 +117,12 @@ final class DetailTogetherViewModel {
     private(set) var route: Route?
     /// 서버가 받아들여 이 기기의 싶이 바뀌었다. 상세가 다시 읽는다
     @ObservationIgnored var onUpdate: (() -> Void)?
+
+    /// 열린 뒤에는 상세에 '거두기'가 없어 ⋯ 메뉴에 둔다 (GH-223 R-7)
+    var isNoteOpened: Bool {
+        if case .opened = state.note { return true }
+        return false
+    }
 
     private var wish: Wish
     private let config: Config
@@ -110,6 +141,7 @@ final class DetailTogetherViewModel {
         switch action {
         case .reload(let wish):
             apply(wish)
+            logOpenedNoteIfNeeded()
         case .tapInvite:
             presentInviteSheet()
         case .tapResend:
@@ -133,6 +165,10 @@ final class DetailTogetherViewModel {
             state.leaveSheet = nil
         case .tapReport:
             report()
+        case .tapLeaveNote:
+            presentLeaveNoteSheet()
+        case .tapWithdrawNote:
+            withdrawNote()
         case .routeHandled:
             route = nil
         }
@@ -146,6 +182,8 @@ final class DetailTogetherViewModel {
         state.row = makeRow(wish: wish)
         state.partnerName = together?.partnerName
         state.isSharing = together?.isSharing ?? false
+        state.isFinished = wish.isSuccess
+        state.note = makeNote(wish: wish)
         state.isPartnerFinished = config.isEditable && !wish.isSuccess && !wish.isLetGo
             && together?.isWithPartner == true && together?.isFinishedByPartner == true
     }
@@ -232,6 +270,49 @@ final class DetailTogetherViewModel {
                 state.leaveSheet?.errorMessage = TogetherError(error).message
             }
         }
+    }
+
+    // MARK: 둘의 한마디 (GH-223)
+
+    private func makeNote(wish: Wish) -> NoteSection? {
+        guard wish.isSuccess, let together = wish.together, together.isWithPartner else { return nil }
+        switch (together.notes.mine, together.notes.partner) {
+        case (nil, .none): return .empty
+        case (nil, _): return .partnerOnly
+        case (let mine?, .none): return .mineOnly(mine)
+        case (let mine?, .locked): return .opening(mine: mine)
+        case (let mine?, .opened(let partner)): return .opened(mine: mine, partner: partner)
+        }
+    }
+
+    private func presentLeaveNoteSheet() {
+        guard state.note == .empty || state.note == .partnerOnly else { return }
+        let sheet = LeaveNoteSheetViewModel(
+            config: .init(wishId: wish.id, finishNote: wish.finishNote),
+            dependency: .init(noteRepository: dependency.noteRepository, logManager: dependency.logManager)
+        )
+        sheet.onLeave = { [weak self] in self?.onUpdate?() }
+        route = .leaveNoteSheet(LeaveNotePresentation(viewModel: sheet))
+    }
+
+    private func withdrawNote() {
+        guard wish.together?.notes.mine != nil else { return }
+        switch dependency.noteRepository.withdraw(wishId: wish.id) {
+        case .success:
+            dependency.logManager.sendEvent(event: ClickEvent(screen: .wishDetail, objectType: .button, objectId: .withdrawTogetherNote))
+            onUpdate?()
+            route = .toast(Strings.Together.Note.withdrawn)
+        case .failure(let error):
+            route = .toast(error.localizedDescription)
+        }
+    }
+
+    /// 글과 이름은 로그에 넣지 않는다
+    private func logOpenedNoteIfNeeded() {
+        guard case .opened = state.note, let sharedWishId = wish.together?.sharedWishId,
+              !dependency.preference.openedTogetherNoteIds.contains(sharedWishId) else { return }
+        dependency.preference.openedTogetherNoteIds.insert(sharedWishId)
+        dependency.logManager.sendEvent(event: CustomEvent(screen: .wishDetail, name: .togetherNoteOpened))
     }
 
     private func report() {

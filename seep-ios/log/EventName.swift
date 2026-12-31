@@ -28,4 +28,6 @@ enum EventName: String {
     case photoAiAnalyze = "photo_ai_analyze"
     /// 같이 하는 단계를 체크함. 풀 때·혼자 싶은 보내지 않는다 (GH-201)
     case togetherStepChecked = "together_step_checked"
+    /// 같이 이룬 싶에서 상대의 한마디가 처음 열려 보임. 싶마다 기기에서 한 번 (GH-223)
+    case togetherNoteOpened = "together_note_opened"
 }

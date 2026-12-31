@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 상세의 읽기 문서: 제목 블록 → 함께 칩(GH-201) → 시작 상태 → 기한 카드 → 메모 → 섹션들.
+/// 상세의 읽기 문서: 제목 블록 → 함께 칩(GH-201) · 둘의 한마디(GH-223) → 시작 상태 → 기한 카드 → 메모 → 섹션들.
 /// 이벤트·확인창·시트·라우트는 화면 본문(WishDetailContent)이 맡는다 (R7)
 struct WishDetailDocument: View {
     private enum Layout {
@@ -24,11 +24,20 @@ struct WishDetailDocument: View {
                     titleBottom = maxY
                 }
             if let partnerName = viewModel.together?.state.partnerName {
-                DetailTogetherChip(partnerName: partnerName)
+                DetailTogetherChip(partnerName: partnerName, isFinished: viewModel.together?.state.isFinished ?? false)
                     .padding(.top, 14)
                 if viewModel.together?.state.isPartnerFinished == true {
                     DetailPartnerFinishedLine(partnerName: partnerName) { viewModel.send(.tapFinishToo) }
                         .padding(.top, 6)
+                }
+                if let note = viewModel.together?.state.note {
+                    DetailNoteSection(
+                        note: note,
+                        partnerName: partnerName,
+                        onLeave: { viewModel.together?.send(.tapLeaveNote) },
+                        onWithdraw: { viewModel.together?.send(.tapWithdrawNote) }
+                    )
+                    .padding(.top, 24)
                 }
             }
             if let startStatus = viewModel.state.startStatus {

@@ -96,6 +96,24 @@ struct SharedWishStepRecord: Codable, Equatable, FetchableRecord, PersistableRec
     static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
 }
 
+/// `sharedWishNote` 테이블 한 줄. 같이 이룬 싶에 한 사람이 남긴 한마디 (GH-223, 마이그레이션 v25).
+/// id 는 `{sharedWishId}_{authorUid}` — 한 사람이 싶 하나에 하나만 남기고, 규칙이 상대가 남겼는지 바로 확인한다 (R4 예외).
+/// 서버에는 "남겼다는 표시"와 글을 나눠 둔다. 잠긴 글이 상대 기기로 미리 내려가지 않게 하려는 것이다 (설계 §4.2)
+struct SharedWishNoteRecord: Codable, Equatable, FetchableRecord, PersistableRecord, TableRecord {
+    static let databaseTableName = "sharedWishNote"
+
+    var id: String
+    var sharedWishId: String
+    var authorUid: String
+    /// 상대 글은 열리기 전까지 NULL. 거둔 글도 NULL
+    var text: String?
+    var updatedAt: Date
+    var deletedAt: Date?
+
+    static func databaseDateEncodingStrategy(for column: String) -> DatabaseDateEncodingStrategy { .timeIntervalSinceReferenceDate }
+    static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy { .timeIntervalSinceReferenceDate }
+}
+
 /// 공유 사본 하나와 그 단계들. 초대할 때 올리고, 수락하면 받는다
 struct SharedCopy: Equatable {
     var wish: SharedWishRecord

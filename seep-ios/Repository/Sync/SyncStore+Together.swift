@@ -10,8 +10,12 @@ struct TogetherNews: Equatable {
     var hasJoined = false
     var hasFinished = false
     var hasLeft = false
+    /// 한마디를 남겼다 (GH-223)
+    var hasNewNote = false
+    /// 상대의 한마디가 이번에 열렸다
+    var hasOpenedNote = false
 
-    var isEmpty: Bool { checkedCount == 0 && !hasJoined && !hasFinished && !hasLeft }
+    var isEmpty: Bool { checkedCount == 0 && !hasJoined && !hasFinished && !hasLeft && !hasNewNote && !hasOpenedNote }
 
     /// 같은 싶의 소식은 하나로 묶는다
     static func merged(_ news: [TogetherNews]) -> [TogetherNews] {
@@ -25,6 +29,8 @@ struct TogetherNews: Equatable {
             merged.hasJoined = item.hasJoined || result[index].hasJoined
             merged.hasFinished = item.hasFinished || result[index].hasFinished
             merged.hasLeft = item.hasLeft || (result[index].hasLeft && !item.hasJoined)
+            merged.hasNewNote = item.hasNewNote || result[index].hasNewNote
+            merged.hasOpenedNote = item.hasOpenedNote || result[index].hasOpenedNote
             result[index] = merged
         }
     }
@@ -46,6 +52,9 @@ struct TogetherApply {
     private let linksBefore: [String: String]
     private let sharedIds: Set<String>
     private let sharedStepIds: [String]
+    private let notesBefore: [String: SharedWishNoteRecord]
+    /// 이 배치에서 받은 한마디 표시 (GH-223)
+    private let noteIds: Set<String>
 
     init(documents: [SyncDocument], in db: Database) throws {
         let wishIds = documents.filter { $0.collection == .wish }.map(\.id)
@@ -57,6 +66,8 @@ struct TogetherApply {
         )
         sharedIds = Set(documents.compactMap(\.sharedWishId)).union(linksBefore.values)
         sharedStepIds = documents.filter { $0.collection == .sharedWishStep }.map(\.id)
+        noteIds = Set(documents.filter { $0.collection == .sharedWishNote }.map(\.id))
+        notesBefore = try Dictionary(uniqueKeysWithValues: SharedWishNoteRecord.fetchAll(db, keys: noteIds).map { ($0.id, $0) })
         copiesBefore = try Dictionary(uniqueKeysWithValues: SharedWishRecord.fetchAll(db, keys: sharedIds).map { ($0.id, $0) })
         stepsBefore = try Dictionary(uniqueKeysWithValues: SharedWishStepRecord.fetchAll(db, keys: sharedStepIds).map { ($0.id, $0) })
     }
@@ -86,6 +97,7 @@ struct TogetherApply {
         for sharedId in sharedIds.sorted() {
             guard var copy = try SharedWishStore.copy(id: sharedId, in: db) else { continue }
             try rememberLeftName(&copy, me: uid, in: db)
+            try settleNotes(of: copy, me: uid, in: db)
             for wishId in try SharedWishStore.wishIds(sharedWishId: sharedId, in: db) {
                 // 로그아웃한 동안 고친 것을 먼저 옮긴다. 옮기고 나면 복사해 둔 단계는 지운다
                 let relinked = try SharedWishRelink.apply(wishId: wishId, link: .init(copy: copy, uid: uid), now: Date(), in: db)
@@ -94,8 +106,10 @@ struct TogetherApply {
                     copy = try SharedWishStore.copy(id: sharedId, in: db) ?? copy
                 }
                 result.rowsToPush += relinked.stepIds.map { (.sharedWishStep, $0) }
+                if let noteId = relinked.noteId { result.rowsToPush.append((.sharedWishNote, noteId)) }
                 result.rowsToPush += try replaceSoloSteps(wishId: wishId, in: db).map { (.wishStep, $0) }
-                if try SharedWishStore.align(wishId: wishId, with: copy, in: db) || hasChanged(copy) || hasChangedSteps(of: sharedId, in: db) {
+                if try SharedWishStore.align(wishId: wishId, with: copy, in: db) || hasChanged(copy)
+                    || hasChangedSteps(of: sharedId, in: db) || hasChangedNotes(of: sharedId, in: db) {
                     result.changedWishIds.insert(wishId)
                 }
                 if copy.date == nil {
@@ -158,6 +172,24 @@ struct TogetherApply {
         return ids
     }
 
+    /// 상대가 나갔거나 바뀌면 서버가 두 사람의 한마디를 모두 지운다. 받아오기로는 지워진 것을 알 수 없어 여기서 맞춘다 (GH-223).
+    /// 내 한마디가 없으면(다른 기기에서 거뒀으면) 상대 글도 다시 잠근다
+    private func settleNotes(of copy: SharedWishRecord, me: String, in db: Database) throws {
+        let partner = copy.partnerUid(me: me)
+        if partner == nil {
+            try SharedWishNoteStore.deleteAll(sharedWishId: copy.id, in: db)
+        } else if let before = copiesBefore[copy.id], before.partnerUid(me: me) != partner {
+            try SharedWishNoteStore.deleteAll(sharedWishId: copy.id, except: noteIds, in: db)
+        }
+        if try SharedWishNoteStore.aliveNote(sharedWishId: copy.id, uid: me, in: db) == nil {
+            try SharedWishNoteStore.relock(sharedWishId: copy.id, uid: me, in: db)
+        }
+    }
+
+    private func hasChangedNotes(of sharedId: String, in db: Database) throws -> Bool {
+        try SharedWishNoteRecord.fetchAll(db, keys: noteIds).contains { $0.sharedWishId == sharedId && notesBefore[$0.id] != $0 }
+    }
+
     private func hasChanged(_ copy: SharedWishRecord) -> Bool {
         copiesBefore[copy.id] != copy
     }
@@ -182,6 +214,10 @@ struct TogetherApply {
             step.sharedWishId == copy.id && step.deletedAt == nil && step.isDone && step.checkedByUid == partner
                 && stepsBefore[step.id]?.isDone != true
         }.count
+        let noteId = SharedWishNoteStore.id(sharedWishId: copy.id, uid: partner)
+        let isNoteAliveBefore = notesBefore[noteId].map { $0.deletedAt == nil } ?? false
+        news.hasNewNote = try noteIds.contains(noteId) && !isNoteAliveBefore
+            && SharedWishNoteStore.aliveNote(sharedWishId: copy.id, uid: partner, in: db) != nil
         return news.isEmpty ? nil : news
     }
 }
@@ -269,8 +305,67 @@ extension SyncStore {
                     SELECT 'sharedWish', id, ? FROM sharedWish WHERE id = ?
                     UNION ALL
                     SELECT 'sharedWishStep', id, ? FROM sharedWishStep WHERE sharedWishId = ?
+                    UNION ALL
+                    SELECT 'sharedWishNote', id, ? FROM sharedWishNote
+                    WHERE sharedWishId = ? AND authorUid = (SELECT value FROM syncState WHERE key = 'uid')
                     """,
-                arguments: [now.timeIntervalSinceReferenceDate, sharedWishId, now.timeIntervalSinceReferenceDate, sharedWishId]
+                arguments: [
+                    now.timeIntervalSinceReferenceDate, sharedWishId,
+                    now.timeIntervalSinceReferenceDate, sharedWishId,
+                    now.timeIntervalSinceReferenceDate, sharedWishId
+                ]
+            )
+        }
+    }
+
+    // MARK: 한마디 글 (GH-223)
+
+    /// 표시는 있는데 글이 이 기기에 없는 한마디
+    struct ClosedNote {
+        let record: SharedWishNoteRecord
+        let isMine: Bool
+        let myNoteId: String
+        let wishIds: [String]
+        let partnerName: String
+    }
+
+    /// 서버에서 글을 읽어 올 한마디. 상대 것은 내 한마디가 서버에 올라간 뒤에만 읽을 수 있다(규칙이 막는다). 내 것이 먼저다
+    func notesToOpen(uid: String) -> [ClosedNote] {
+        readShared { db in
+            let pending = Set(try String.fetchAll(db, sql: "SELECT rowId FROM syncOutbox WHERE tableName = 'sharedWishNote'"))
+            let records = try SharedWishNoteRecord.fetchAll(
+                db, sql: "SELECT * FROM sharedWishNote WHERE deletedAt IS NULL AND text IS NULL ORDER BY authorUid <> ?, id", arguments: [uid]
+            )
+            return try records.compactMap { record -> ClosedNote? in
+                let myNoteId = SharedWishNoteStore.id(sharedWishId: record.sharedWishId, uid: uid)
+                guard let copy = try SharedWishStore.copy(id: record.sharedWishId, in: db), !pending.contains(myNoteId),
+                      try SharedWishNoteStore.aliveNote(sharedWishId: record.sharedWishId, uid: uid, in: db) != nil else { return nil }
+                return ClosedNote(
+                    record: record,
+                    isMine: record.authorUid == uid,
+                    myNoteId: myNoteId,
+                    wishIds: try SharedWishStore.wishIds(sharedWishId: record.sharedWishId, in: db),
+                    partnerName: copy.names[record.authorUid] ?? ""
+                )
+            }
+        } ?? []
+    }
+
+    /// 읽는 사이 거뒀거나 다시 남겼으면 적지 않는다. 적었으면 true
+    func open(_ note: ClosedNote, text: String) -> Bool {
+        writeShared { db in
+            guard try SharedWishNoteRecord.fetchOne(db, key: note.record.id) == note.record,
+                  let mine = try SharedWishNoteRecord.fetchOne(db, key: note.myNoteId), mine.deletedAt == nil else { return false }
+            try db.execute(sql: "UPDATE sharedWishNote SET text = ? WHERE id = ?", arguments: [text, note.record.id])
+            return true
+        } ?? false
+    }
+
+    func enqueueNote(id: String, now: Date) {
+        writeShared { db in
+            try db.execute(
+                sql: "INSERT INTO syncOutbox (tableName, rowId, enqueuedAt) VALUES ('sharedWishNote', ?, ?)",
+                arguments: [id, now.timeIntervalSinceReferenceDate]
             )
         }
     }

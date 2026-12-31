@@ -19,12 +19,20 @@ enum SharedWishRelink {
             let isPending: Bool
         }
 
+        /// 못 올린 채 로그아웃한 내 한마디 (GH-223)
+        struct PendingNote: Codable {
+            /// nil 이면 거둔 것
+            let text: String?
+            let partnerUid: String
+        }
+
         let title: String
         let emoji: String
         let date: Date?
         let deadlineKind: String
         let isPending: Bool
         let steps: [Step]
+        var pendingNote: PendingNote?
     }
 
     // MARK: - 로그아웃
@@ -51,10 +59,20 @@ enum SharedWishRelink {
             date: wish.date,
             deadlineKind: wish.deadlineKind,
             isPending: try pendingIds(table: SharedWishRecord.databaseTableName, in: db).contains(sharedWishId),
-            steps: steps
+            steps: steps,
+            pendingNote: try pendingNote(sharedWishId: sharedWishId, in: db)
         )
         let data = try JSONEncoder().encode(snapshot)
         try SharedWishStore.setStateValue(String(bytes: data, encoding: .utf8), for: keyPrefix + wishId, in: db)
+    }
+
+    private static func pendingNote(sharedWishId: String, in db: Database) throws -> Snapshot.PendingNote? {
+        guard let link = try SharedWishStore.link(sharedWishId: sharedWishId, in: db),
+              let partnerUid = link.copy.partnerUid(me: link.uid) else { return nil }
+        let id = SharedWishNoteStore.id(sharedWishId: sharedWishId, uid: link.uid)
+        guard try pendingIds(table: SharedWishNoteRecord.databaseTableName, in: db).contains(id),
+              let note = try SharedWishNoteRecord.fetchOne(db, key: id) else { return nil }
+        return Snapshot.PendingNote(text: note.deletedAt == nil ? note.text : nil, partnerUid: partnerUid)
     }
 
     static func forget(wishId: String, in db: Database) throws {
@@ -71,16 +89,39 @@ enum SharedWishRelink {
 
     // MARK: - 다시 로그인
 
-    /// 바뀐 사본이면 `isWishChanged`, 바뀐 단계면 그 id 를 돌려준다. 적어 둔 값이 없으면(다른 기기에서 로그인) 아무것도 하지 않는다
-    static func apply(wishId: String, link: SharedWishStore.Link, now: Date, in db: Database) throws -> (isWishChanged: Bool, stepIds: [String]) {
-        guard let stored = try SharedWishStore.stateValue(keyPrefix + wishId, in: db) else { return (false, []) }
+    struct Changes {
+        var isWishChanged = false
+        var stepIds: [String] = []
+        /// 남기거나 거둔 내 한마디
+        var noteId: String?
+    }
+
+    /// 바뀌어서 다시 올릴 줄을 돌려준다. 적어 둔 값이 없으면(다른 기기에서 로그인) 아무것도 하지 않는다
+    static func apply(wishId: String, link: SharedWishStore.Link, now: Date, in db: Database) throws -> Changes {
+        guard let stored = try SharedWishStore.stateValue(keyPrefix + wishId, in: db) else { return Changes() }
         try forget(wishId: wishId, in: db)
         guard let snapshot = try? JSONDecoder().decode(Snapshot.self, from: Data(stored.utf8)),
-              let wish = try WishRecord.fetchOne(db, key: wishId) else { return (false, []) }
-        return (
-            try applyContent(of: wish, snapshot: snapshot, link: link, now: now, in: db),
-            try applySteps(wishId: wishId, snapshot: snapshot, link: link, now: now, in: db)
+              let wish = try WishRecord.fetchOne(db, key: wishId) else { return Changes() }
+        return Changes(
+            isWishChanged: try applyContent(of: wish, snapshot: snapshot, link: link, now: now, in: db),
+            stepIds: try applySteps(wishId: wishId, snapshot: snapshot, link: link, now: now, in: db),
+            noteId: try applyNote(of: wish, snapshot: snapshot, link: link, now: now, in: db)
         )
+    }
+
+    /// 로그아웃 전에 못 올린 거두기·남기기를 마저 한다. 로그아웃한 동안 완료를 취소했으면 한마디도 거둔다 (GH-223 R-8)
+    private static func applyNote(
+        of wish: WishRecord, snapshot: Snapshot, link: SharedWishStore.Link, now: Date, in db: Database
+    ) throws -> String? {
+        let isChanged: Bool
+        if !wish.isSuccess || (snapshot.pendingNote != nil && snapshot.pendingNote?.text == nil) {
+            isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
+        } else if let pending = snapshot.pendingNote, let text = pending.text, pending.partnerUid == link.copy.partnerUid(me: link.uid) {
+            isChanged = try SharedWishNoteStore.leave(text: text, link: link, now: now, in: db)
+        } else {
+            isChanged = false
+        }
+        return isChanged ? SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid) : nil
     }
 
     private static func applyContent(

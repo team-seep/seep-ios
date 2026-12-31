@@ -87,6 +87,7 @@
 		2562ADD8D75B7A2873881603 /* WishSaving.swift in Sources */ = {isa = PBXBuildFile; fileRef = A882A10B5F53D6BD97E23324 /* WishSaving.swift */; };
 		25A1B5F89EBE42D2D579D6F9 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8718E6B222A66556629E25CF /* Strings.swift */; };
 		266948688231D9D66CE429AB /* WishLinkInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7658BB1377E9DF8151DBE6D /* WishLinkInput.swift */; };
+		269F23171E5F611209AEC940 /* TogetherNoteRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3FFF4CCF8BCBE3BB8676247 /* TogetherNoteRepository.swift */; };
 		26E148DD37CB86928724A7EF /* SeepNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F981AA80218A166D02A985 /* SeepNotification.swift */; };
 		271E595E931D6276E52EC70D /* WidgetCheckRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D158944C664BF8E48976F97C /* WidgetCheckRepository.swift */; };
 		27A8742BD64C1C18E6E59EF3 /* MockNearbyAlertCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D86DDC5742DE018EBF8592 /* MockNearbyAlertCenter.swift */; };
@@ -94,6 +95,7 @@
 		2876AF9143D7BFC361F6787F /* OnThisDayNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6EC98F6B0193AEDACB9A69 /* OnThisDayNotification.swift */; };
 		28ADA2887708F65A6389E809 /* WidgetCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEE7B7165AEDD10205CBF10 /* WidgetCopy.swift */; };
 		28D6A0D26E45C0B11512A218 /* SmallRemainWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F773BB5C9218B02C914FC1 /* SmallRemainWidget.swift */; };
+		28ED9A75CB9692BD754E56B3 /* SharedWishNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */; };
 		28FC9BB67E1715C021AF29AA /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 923C1749139FCF8828519AFC /* FirebaseAnalytics */; };
 		2A720B1C223EE8DCB610E913 /* SavingPlanNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2C4096C1B3EE3E52A97F4E /* SavingPlanNotification.swift */; };
 		2A7CAA98047CEED03A3136DF /* WishJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D791DD9ADB0DE2606530147 /* WishJournal.swift */; };
@@ -166,6 +168,7 @@
 		46F49A2131B0DD69F6822292 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E9051E705ECFB0359F76FDD /* WidgetKit.framework */; };
 		482AED34DB6EF235C3AD610B /* Localization.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3C715901586E040B2599D40C /* Localization.xcstrings */; };
 		486794044A1522534E0D6FDD /* NotificationDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF328D0DB4A4FBEB3FD6D7B /* NotificationDTO.swift */; };
+		48C5EE38DFD50AE35DA85555 /* SharedWishNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */; };
 		48D53CAFBD1771B878BDE23A /* CheckWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A95376FB46640A1E6D46AD /* CheckWidgetProvider.swift */; };
 		48FCEF37385538BAC106E2B8 /* ShareWishViewModelTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D4AE29BBF63CDA6E3E686F /* ShareWishViewModelTypes.swift */; };
 		49004DDE5E7EA6C504075F44 /* WriteCategoryAppEnum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DF76406E88CB28A0D07DE0E /* WriteCategoryAppEnum.swift */; };
@@ -207,6 +210,7 @@
 		58FCCBCBE0097DC78D5E3ED1 /* LockScreenRemainWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D6968F08B0BE8274E9F7E4 /* LockScreenRemainWidget.swift */; };
 		596E90BE25B0015BF556B152 /* WriteCategoryAppEnum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DF76406E88CB28A0D07DE0E /* WriteCategoryAppEnum.swift */; };
 		598BF41276096E9B6338A95E /* WidgetCheckStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84CD696F603FD35A5250F514 /* WidgetCheckStore.swift */; };
+		5AABBEBFEAD7235CE4398AC2 /* SharedWishNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */; };
 		5AE286DB8EAEB6F86EED5681 /* ShareWishViewModelTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D4AE29BBF63CDA6E3E686F /* ShareWishViewModelTypes.swift */; };
 		5B4FB4D2E10199FF14BC56B5 /* DeadlineKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58D450EC81A4A691F7C1FB6D /* DeadlineKind.swift */; };
 		5B7CE0A02189244D3A2F71C6 /* ScreenName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E831C8D166D5C3129804A5D /* ScreenName.swift */; };
@@ -249,6 +253,7 @@
 		672BAD4D5AE3A7E21CFFA450 /* PhotoWishRecognizing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67EB5B4A0214B6690EF94247 /* PhotoWishRecognizing.swift */; };
 		67BD0589EEAD1A019F1C50A5 /* WishCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0983903BD1EC963EC7B913F5 /* WishCompanion.swift */; };
 		67CB8993A78E3900CD46B09D /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 8FA37C007893296687002EB6 /* FirebaseCrashlytics */; };
+		6825EBA07764D72BC50E83F8 /* SharedWishNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */; };
 		683099C731AC2BB6824F0AE0 /* WishDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = C48ED5CAEAEA4EA60C0DB7A8 /* WishDTO.swift */; };
 		68E84FCFB4E9C730AD0AC9C5 /* FoundationModels.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F5FA010155D5FCFB1F74BB74 /* FoundationModels.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		6AC2F8A89B773639346513AF /* RemoteWishStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A3454212C8C153682A550E /* RemoteWishStore.swift */; };
@@ -313,6 +318,7 @@
 		81E036270A99BDF11901ED15 /* WidgetCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEE7B7165AEDD10205CBF10 /* WidgetCopy.swift */; };
 		83056F28198347EEC073531C /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 245D16B76BAF59D6130D7C5D /* RealmSwift */; };
 		833BB84E9F6E17F5D648F8AD /* ShareWishRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DCA93C2510FE1D381427158 /* ShareWishRepository.swift */; };
+		846B1D2F1CA779DEFC2F998B /* SharedWishNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */; };
 		84A6EFA5894F8DD5F67C7862 /* MediumVerticalEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2835391381DB27FA1C4DAB /* MediumVerticalEntryView.swift */; };
 		84E2606B230FE68ADB1FCCB8 /* WishActivityQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83E284DD3C58B210BB8B8A19 /* WishActivityQuery.swift */; };
 		84F3FCA91B2630A061A3F996 /* SharedWishStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45C2D33CF1BF4178E9613B9 /* SharedWishStore.swift */; };
@@ -339,6 +345,7 @@
 		8BE9AF742410C457B530CA1C /* WishRecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225CF347AB0286BABCA34092 /* WishRecordStore.swift */; };
 		8C7F665C8FB32BBEE2C38320 /* FoundationModelsPhotoWishRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E0E1F10A8D08B92A709719 /* FoundationModelsPhotoWishRecognizer.swift */; };
 		8CEAF6C3BAE1CAAD64E348D3 /* SavingDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322914335939F84230DB7 /* SavingDTO.swift */; };
+		8D86E1E89D6D871A5E0AECE7 /* TogetherNoteRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3FFF4CCF8BCBE3BB8676247 /* TogetherNoteRepository.swift */; };
 		8D88739E7DFB6A66D75E0990 /* SmallRemainEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D731A0378CA2467BF0B365 /* SmallRemainEntry.swift */; };
 		8E9DE55C4F66918ED6486701 /* DatabaseMigrationFollowUpTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517FBAD224D304A301C405F7 /* DatabaseMigrationFollowUpTests.swift */; };
 		8EE00A693772E693D179DBE3 /* ShareWishView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E108371E30EB9851D6AB7FFC /* ShareWishView.swift */; };
@@ -413,6 +420,7 @@
 		B1AAABF9FFB79B9FABD3A9B8 /* DeadlineKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58D450EC81A4A691F7C1FB6D /* DeadlineKind.swift */; };
 		B217CB3100A5AD1C38B311F4 /* SharedWishRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD06A013F25E07EEBFAB079 /* SharedWishRecord.swift */; };
 		B21BAA3FBE77F9C497BC46DF /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 9BC578BB294F41313D726ACF /* RealmSwift */; };
+		B29BEEA0BD318F5A16AA1A3D /* SharedWishNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */; };
 		B2C6673F8F37FF19649EE8D0 /* AppleSDGothicNeoEB00.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A6D8C7D8C2D396C89B9DD3C2 /* AppleSDGothicNeoEB00.ttf */; };
 		B35FC205499BB95D09F70DA9 /* PhotoWishAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6AC6C734B19AABD8A3AE019 /* PhotoWishAnalysis.swift */; };
 		B3B49E30426A9D32B2920BF1 /* SmallRemainEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797DE067D02F82DBDC2678F /* SmallRemainEntryView.swift */; };
@@ -760,6 +768,7 @@
 		326714D50BA6BC1AE02108F3 /* WidgetCheckAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCheckAction.swift; sourceTree = "<group>"; };
 		35B81D671E9743BCC849D1DE /* BundleExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleExtensions.swift; sourceTree = "<group>"; };
 		37B07730585B05B8508566A1 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWishNoteStore.swift; sourceTree = "<group>"; };
 		37DF4079CB56CAA3FBBB8370 /* RemoteTogetherStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTogetherStore.swift; sourceTree = "<group>"; };
 		3A85E3432EFDC2B9E3E262AB /* MockLinkPreviewCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockLinkPreviewCache.swift; sourceTree = "<group>"; };
 		3C3786A42D0AAFB707E59C4F /* ArrayExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrayExtension.swift; sourceTree = "<group>"; };
@@ -856,6 +865,7 @@
 		9F7F86C0D15FA1E039C89ADE /* shareExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = shareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1DAC59AF8F4FF0957B8D892 /* GoogleService-Info-Prod.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info-Prod.plist"; sourceTree = "<group>"; };
 		A345D0547D157DD2D6AE04B8 /* ShareWishViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareWishViewModel.swift; sourceTree = "<group>"; };
+		A3FFF4CCF8BCBE3BB8676247 /* TogetherNoteRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TogetherNoteRepository.swift; sourceTree = "<group>"; };
 		A6D8C7D8C2D396C89B9DD3C2 /* AppleSDGothicNeoEB00.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = AppleSDGothicNeoEB00.ttf; sourceTree = "<group>"; };
 		A882A10B5F53D6BD97E23324 /* WishSaving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishSaving.swift; sourceTree = "<group>"; };
 		AB2C4096C1B3EE3E52A97F4E /* SavingPlanNotification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingPlanNotification.swift; sourceTree = "<group>"; };
@@ -1334,9 +1344,11 @@
 				DA9F1B3FE90364CA295E2CF3 /* AppDatabase.swift */,
 				53FD28DD9290682A807BCB10 /* RemoteConfigRepository.swift */,
 				C357F0395D464159E66485D5 /* SharedWishMerge.swift */,
+				37C1CFB10ACF8F09F150BF20 /* SharedWishNoteStore.swift */,
 				6CC35406B4D478B813E2EA5B /* SharedWishRelink.swift */,
 				E45C2D33CF1BF4178E9613B9 /* SharedWishStore.swift */,
 				9DCA93C2510FE1D381427158 /* ShareWishRepository.swift */,
+				A3FFF4CCF8BCBE3BB8676247 /* TogetherNoteRepository.swift */,
 				06286874657FE42DE955D47F /* TogetherRepository.swift */,
 				D158944C664BF8E48976F97C /* WidgetCheckRepository.swift */,
 				D4936DD5791912BB787ED537 /* WidgetWishRepository.swift */,
@@ -2194,6 +2206,7 @@
 				F94339D7C0E0B205186FF960 /* ShareWishRepository.swift in Sources */,
 				3B7E4330C56000FD70C2CDA3 /* SharedAppLock.swift in Sources */,
 				B871D5E9D2797A8E8D862C0D /* SharedWishMerge.swift in Sources */,
+				B29BEEA0BD318F5A16AA1A3D /* SharedWishNoteStore.swift in Sources */,
 				089D3B7293DEDCAA352010FE /* SharedWishRecord.swift in Sources */,
 				B9FFD6C30716E7C9ED9D9F5E /* SharedWishRelink.swift in Sources */,
 				84F3FCA91B2630A061A3F996 /* SharedWishStore.swift in Sources */,
@@ -2205,6 +2218,7 @@
 				BC58DF7CDA7545AC1A70EF10 /* TestHost.swift in Sources */,
 				DCC684E9A00AB403F1E6DA59 /* TogetherLink.swift in Sources */,
 				19D6678F54027DF1B51DB102 /* TogetherManager.swift in Sources */,
+				269F23171E5F611209AEC940 /* TogetherNoteRepository.swift in Sources */,
 				C5266F6EB16146CAEBA4BD3F /* TogetherRepository.swift in Sources */,
 				401C523BB7A4FDDC27C298E6 /* UserDefaultsUtils.swift in Sources */,
 				34C18895FDE7FBDF505A1B21 /* ViewType.swift in Sources */,
@@ -2283,6 +2297,7 @@
 				8CEAF6C3BAE1CAAD64E348D3 /* SavingDTO.swift in Sources */,
 				EC2B39CE1395C7374C87972E /* SeepNotification.swift in Sources */,
 				EAC65D54E1960EBF71A95106 /* SeepWriteControl.swift in Sources */,
+				846B1D2F1CA779DEFC2F998B /* SharedWishNoteStore.swift in Sources */,
 				EB5349D379177FD3080D8E86 /* SharedWishRecord.swift in Sources */,
 				6EEBFDB93B932441FCB26C83 /* SharedWishRelink.swift in Sources */,
 				1C73E16846264239A99F936D /* SharedWishStore.swift in Sources */,
@@ -2393,6 +2408,7 @@
 				893F6E9F58449C95C010BCDF /* ShareWishRepository.swift in Sources */,
 				8ABE8D52AAF4BD2879B98FD2 /* SharedAppLock.swift in Sources */,
 				38DE87C0A7EABC0538869FEE /* SharedWishMerge.swift in Sources */,
+				5AABBEBFEAD7235CE4398AC2 /* SharedWishNoteStore.swift in Sources */,
 				B217CB3100A5AD1C38B311F4 /* SharedWishRecord.swift in Sources */,
 				FA4586F3629FC21050E994A8 /* SharedWishRelink.swift in Sources */,
 				7DFA95F5074564CA577C06BC /* SharedWishStore.swift in Sources */,
@@ -2404,6 +2420,7 @@
 				3D78B664A26A0E76F820293A /* TestHost.swift in Sources */,
 				1DF09F61AB47E07707CAFD65 /* TogetherLink.swift in Sources */,
 				BE53BB2A327A4262D4AA7059 /* TogetherManager.swift in Sources */,
+				8D86E1E89D6D871A5E0AECE7 /* TogetherNoteRepository.swift in Sources */,
 				BC29DFD009F9917AD66774BA /* TogetherRepository.swift in Sources */,
 				3362B1A07BE1FB725289E6B7 /* UserDefaultsUtils.swift in Sources */,
 				553E910CFF2BB4812A09CF4D /* ViewType.swift in Sources */,
@@ -2478,6 +2495,7 @@
 				48FCEF37385538BAC106E2B8 /* ShareWishViewModelTypes.swift in Sources */,
 				2EDB68A6C017761AF7F2835D /* SharedAppLock.swift in Sources */,
 				3509DF71F752D8F457216C3E /* SharedContent.swift in Sources */,
+				48C5EE38DFD50AE35DA85555 /* SharedWishNoteStore.swift in Sources */,
 				85F6055B927043D3DB1DD9BF /* SharedWishRecord.swift in Sources */,
 				90EEC1964136D65DF50A8BB4 /* SharedWishRelink.swift in Sources */,
 				AC3BE37E939D88A2BE102916 /* SharedWishStore.swift in Sources */,
@@ -2583,6 +2601,7 @@
 				5AE286DB8EAEB6F86EED5681 /* ShareWishViewModelTypes.swift in Sources */,
 				651B4A711D7F51A186A5DC4A /* SharedAppLock.swift in Sources */,
 				622DEB122BB76DA032FFC5BF /* SharedContent.swift in Sources */,
+				6825EBA07764D72BC50E83F8 /* SharedWishNoteStore.swift in Sources */,
 				A3F61AC11F10AB06DED939EA /* SharedWishRecord.swift in Sources */,
 				75292AF6F287F73121EC957A /* SharedWishRelink.swift in Sources */,
 				A5B92B700757B798DF4973E4 /* SharedWishStore.swift in Sources */,
@@ -2644,6 +2663,7 @@
 				7D271D971547C669ECFB67F0 /* SavingDTO.swift in Sources */,
 				105964670292919602380330 /* SeepNotification.swift in Sources */,
 				9BDA12786DE96754F159F234 /* SeepWriteControl.swift in Sources */,
+				28ED9A75CB9692BD754E56B3 /* SharedWishNoteStore.swift in Sources */,
 				3CCBEF9431FD315751B4BBA2 /* SharedWishRecord.swift in Sources */,
 				AF35C923AFBFCA81FC438FCF /* SharedWishRelink.swift in Sources */,
 				5FEE9A9680EA99D1A61026E3 /* SharedWishStore.swift in Sources */,

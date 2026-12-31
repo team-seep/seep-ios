@@ -32,6 +32,7 @@ final class TogetherTestDevice {
     let device: SyncTestDevice
     let remote: FakeTogetherStore
     let repository: TogetherRepositoryImpl
+    let notes: TogetherNoteRepositoryImpl
     let manager: TogetherManager
     let nameStore = StubTogetherNameStore()
     let network = StubTogetherNetwork()
@@ -42,6 +43,7 @@ final class TogetherTestDevice {
         remote = FakeTogetherStore(server: server, shared: shared, uid: uid, now: { nowBox?() ?? Date() })
         device = try SyncTestDevice(server: server, clock: clock, together: remote)
         repository = TogetherRepositoryImpl(database: device.database, now: { nowBox?() ?? Date() })
+        notes = TogetherNoteRepositoryImpl(database: device.database, now: { nowBox?() ?? Date() })
         manager = TogetherManager(dependency: .init(
             repository: repository,
             remote: remote,
@@ -68,6 +70,26 @@ final class TogetherTestDevice {
     var allWishes: [Wish] {
         [seep_ios.Category.wantToDo, .wantToGet, .wantToGo]
             .flatMap { device.repository.fetchWishes(category: $0, sort: .latestOrder, isOnlyFinished: false) }
+    }
+}
+
+/// 한마디 저장소 대역 (GH-223). 부른 것만 적는다
+final class MockTogetherNoteRepository: TogetherNoteRepository {
+    var result: Result<Void, RepositoryError> = .success(())
+    private(set) var calls: [String] = []
+    var onLeave: ((String) -> Void)?
+    var onWithdraw: (() -> Void)?
+
+    func leave(wishId: String, text: String) -> Result<Void, RepositoryError> {
+        calls.append("leave:\(wishId):\(text)")
+        if case .success = result { onLeave?(text) }
+        return result
+    }
+
+    func withdraw(wishId: String) -> Result<Void, RepositoryError> {
+        calls.append("withdraw:\(wishId)")
+        if case .success = result { onWithdraw?() }
+        return result
     }
 }
 

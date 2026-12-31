@@ -3,6 +3,7 @@ import Foundation
 /// 상세 ⋯ 메뉴(액션 시트) 구성 (GH-59 R-9). "수정하기"는 없다 — 수정은 상단 바 "수정" 버튼으로만 (사용자 결정).
 /// 홈에서 연 상세: 캘린더에 추가(날짜 있을 때) · 공유하기 · 삭제하기 · 취소하기 — 사진·편지 지우기는 수정 문서에서 (GH-61 R-9)
 /// 완료 목록에서 연 상세: 완료 취소하기 · 이어서 적기(GH-84) · 사진 편집(사진 섹션이 숨었을 때, GH-206) · 사진 지우기(사진 있을 때) · 공유하기 · 취소하기 (GH-61 R-12)
+/// 상대와 같이 이룬 싶이면 어디서 열든 공유하기 뒤에 내 한마디 거두기(둘 다 열렸을 때) · 그만 같이 하기 · 신고하기 (GH-201, GH-223 R-9)
 /// 홈에서 연 미완료 위시는 삭제 앞에 보내주기, 보내준 싶은 어디서 열든 다시 꺼내기 · 완전히 지우기만 (GH-132 R-3, R-7)
 enum DetailMoreMenu {
     enum Item: Equatable {
@@ -25,6 +26,8 @@ enum DetailMoreMenu {
         /// 같이 이루는 싶에서만 (GH-201)
         case leaveTogether
         case reportTogether
+        /// 둘의 한마디가 열린 이룬 싶 (GH-223 R-7)
+        case withdrawNote
 
         var title: String {
             switch self {
@@ -52,6 +55,8 @@ enum DetailMoreMenu {
                 return Strings.Together.Menu.leave
             case .reportTogether:
                 return Strings.Together.Menu.report
+            case .withdrawNote:
+                return Strings.Together.Note.menuWithdraw
             }
         }
 
@@ -73,6 +78,8 @@ enum DetailMoreMenu {
         var isLetGo = false
         /// 상대와 같이 이루는 중인지 (GH-201)
         var isTogether = false
+        /// 둘의 한마디가 열려 있는지 (GH-223)
+        var isNoteOpened = false
     }
 
     /// 취소하기는 액션 시트의 cancel 항목이라 목록에 넣지 않는다
@@ -87,10 +94,7 @@ enum DetailMoreMenu {
                 items.append(.addCalendar(isAdded: context.isCalendarAdded))
             }
             items.append(.share)
-            if context.isTogether {
-                items.append(.leaveTogether)
-                items.append(.reportTogether)
-            }
+            items += togetherItems(context: context)
             if !context.isFinished {
                 items.append(.letGo)
             }
@@ -105,7 +109,13 @@ enum DetailMoreMenu {
                 items.append(.deletePhoto)
             }
             items.append(.share)
+            items += togetherItems(context: context)
         }
         return items
+    }
+
+    private static func togetherItems(context: Context) -> [Item] {
+        guard context.isTogether else { return [] }
+        return (context.isNoteOpened ? [.withdrawNote] : []) + [.leaveTogether, .reportTogether]
     }
 }

@@ -116,6 +116,7 @@ actor SyncEngine: SyncEngineProtocol {
             var report = SyncReport()
             await uploadPhotos(uid: uid, into: &report)
             try await pullAll(uid: uid, into: &report)
+            await openNotes(uid: uid, into: &report)
             await downloadMissingPhotos(uid: uid, into: &report)
             finish(report, trigger: .manual)
             return .merged
@@ -185,6 +186,9 @@ actor SyncEngine: SyncEngineProtocol {
         }
         await sendPendingLeaves(uid: uid)
         if trigger == .localChange {
+            // 상대가 이미 남겼으면 내가 남긴 자리에서 바로 열린다. 화면에 보이는 일이라 소식으로 알리지 않는다 (GH-223)
+            await openNotes(uid: uid, into: &report)
+            report.news = []
             logPush(report, trigger: trigger)
             return report
         }
@@ -200,6 +204,7 @@ actor SyncEngine: SyncEngineProtocol {
             sendErrorLog(stage: "pull")
             return report
         }
+        await openNotes(uid: uid, into: &report)
         // 소식은 앱을 열 때만 알린다. "지금 동기화"처럼 다른 때 받은 소식은 다음에 열 때까지 들고 있는다 (GH-201)
         if trigger == .manual {
             unreadNews += report.news
@@ -423,11 +428,54 @@ extension SyncEngine {
         for (sharedWishId, group) in groups.sorted(by: { $0.key < $1.key }) {
             // 그사이 나갔거나 지운 사본이면 올릴 곳이 없다
             guard let members = store.sharedMemberUids(sharedWishId) else { continue }
-            do {
-                try await dependency.remote.pushShared(group, memberUids: members, metadata: metadata(uid))
-            } catch SharedPushError.rejected {
-                try await retryShared(group, sharedWishId: sharedWishId, uid: uid)
+            let notes = group.filter { $0.collection == .sharedWishNote }
+            let content = group.filter { $0.collection != .sharedWishNote }
+            if !content.isEmpty {
+                do {
+                    try await dependency.remote.pushShared(content, memberUids: members, metadata: metadata(uid))
+                } catch SharedPushError.rejected {
+                    try await retryShared(content, sharedWishId: sharedWishId, uid: uid)
+                }
             }
+            for note in notes {
+                try await pushNote(note, sharedWishId: sharedWishId, memberUids: members, uid: uid)
+            }
+        }
+    }
+
+    /// 한마디는 남길 때 함께하던 그 사람에게만 보인다. 멤버가 달라졌으면 새 멤버로 다시 올리지 않고 버린다 —
+    /// 이 기기의 한마디는 다음에 받을 때 지워진다 (GH-223)
+    private func pushNote(_ note: SyncDocument, sharedWishId: String, memberUids: [String], uid: String) async throws {
+        guard note.fields["authorUid"]?.stringValue == uid, memberUids.count == 2 else { return }
+        do {
+            try await dependency.remote.pushNote(note, memberUids: memberUids, metadata: metadata(uid))
+        } catch SharedPushError.rejected {
+            let remote = try await dependency.remote.fetchSharedWish(id: sharedWishId)
+            if let remote, remote.fields["memberUids"]?.stringValue != SharedWishRecord.json(memberUids) { return }
+            store.addSuspect(sharedWishId)
+            sendErrorLog(stage: "push_note")
+        }
+    }
+
+    /// 둘 다 남긴 싶의 상대 글과, 내 다른 기기에서 남긴 내 글을 읽어 온다. 실패하면 다음 동기화에서 다시 읽는다 (GH-223)
+    private func openNotes(uid: String, into report: inout SyncReport) async {
+        do {
+            for note in store.notesToOpen(uid: uid) {
+                guard let text = try await dependency.remote.fetchNoteText(id: note.record.id) else {
+                    // 상대가 나갔다 다시 들어오면 서버에 내 글이 없다. 다시 올려야 상대 글을 읽을 수 있다
+                    if !note.isMine, try await dependency.remote.fetchNoteText(id: note.myNoteId) == nil {
+                        store.enqueueNote(id: note.myNoteId, now: dependency.now())
+                    }
+                    continue
+                }
+                guard store.open(note, text: text) else { continue }
+                report.changedWishIds.formUnion(note.wishIds)
+                if !note.isMine {
+                    report.news += note.wishIds.map { TogetherNews(wishId: $0, partnerName: note.partnerName, hasOpenedNote: true) }
+                }
+            }
+        } catch {
+            sendErrorLog(stage: "open_note")
         }
     }
 

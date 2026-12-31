@@ -119,6 +119,11 @@ struct FinishNoteSheet: View {
             .background(Color.gray2, in: RoundedRectangle(cornerRadius: 12))
             .padding(.top, 10)
 
+            if let exchange = viewModel.state.exchange {
+                TogetherNoteSwitch(exchange: exchange) { viewModel.send(.toggleExchange($0)) }
+                    .padding(.top, 12)
+            }
+
             chainRow
                 .padding(.top, 20)
 

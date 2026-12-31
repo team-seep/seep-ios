@@ -27,9 +27,14 @@ enum TogetherName {
         name.isEmpty ? Strings.Together.partner : name
     }
 
-    /// "지은과 같이 이루는 중" / "민수와 같이 이루는 중"
-    static func chip(_ name: String) -> String {
+    /// "지은과 같이 이루는 중" / "민수와 같이 이루는 중". 이룬 싶이면 "지은과 같이 이룬 싶" (GH-223 R-5)
+    static func chip(_ name: String, isFinished: Bool = false) -> String {
         let name = display(name)
+        if isFinished {
+            return WishCompanion.hasFinalConsonant(name)
+                ? Strings.Together.Detail.doneChipFormat(name)
+                : Strings.Together.Detail.doneChipVowelFormat(name)
+        }
         return WishCompanion.hasFinalConsonant(name)
             ? Strings.Together.Detail.chipFormat(name)
             : Strings.Together.Detail.chipVowelFormat(name)

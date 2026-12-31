@@ -7,12 +7,13 @@ Firestore·Storage 보안 규칙·인덱스와 Cloud Functions (GH-93, 설계 `d
 |---|---|
 | `firestore.rules` | `wishes`·`wishSteps`·`wishSavings`·`wishNotifications`·`wishJournals`·`wishTags`·`wishCompanions`·`wishBudgetItems`(멤버만, `wishCompanions`는 `linkedUid`가 null 일 때만), `users/{uid}`(본인만), 문서 삭제 금지, 탈퇴 표시(`deletedUsers/{uid}`)가 있으면 쓰기 금지 |
 | `firestore.rules` (같이 이루기, GH-201) | `sharedWishes`·`sharedWishSteps`(멤버만, 멤버 변경은 함수만), `togetherInvites`(토큰을 알면 한 건 읽기), `togetherBlocks`(본인만). 설계 §4.2 |
+| `firestore.rules` (둘의 한마디, GH-223) | `sharedWishNotes`(남겼다는 표시, 멤버만), `sharedWishNoteTexts`(글, 상대는 자기 글을 남긴 뒤 한 건씩만). 설계 §4.2 |
 | `firestore.indexes.json` | 컬렉션마다 `memberUids`(array-contains) + `serverUpdatedAt` |
 | `storage.rules` | `wishPhotos/{uid}/…` 본인만, 이미지·5MB 이하 |
 | `.firebaserc` | `dev` = `seep-dev`, `prod` = `seep-ios` |
 | `tests/` | 규칙 테스트 (`@firebase/rules-unit-testing`, `node --test`) |
 | `functions/` | `eraseDeletedUser`: Auth 사용자가 지워지면(앱의 계정 삭제) 그 사용자의 문서·`users/{uid}`·사진을 지우고 탈퇴 표시를 남긴다. 1세대 Auth 트리거, `us-central1` |
-| `functions/together.js` | `joinTogether`·`leaveTogether`: 같이 이루기 멤버 변경 (GH-201) |
+| `functions/together.js` | `joinTogether`·`leaveTogether`: 같이 이루기 멤버 변경 (GH-201). 나가면 두 사람의 한마디도 지운다 (GH-223) |
 | `functions/invitePage.js` | `togetherInvitePage`: 초대 링크를 브라우저로 열었을 때의 페이지 |
 | `hosting/` | 유니버설 링크용 `apple-app-site-association`. `/t/**`는 `togetherInvitePage`로 넘긴다 |
 
@@ -35,6 +36,7 @@ firebase emulators:exec --only auth,firestore,storage,functions --project demo-s
 - `eraseUserData.test.js`: 지우는 로직을 에뮬레이터 Firestore·Storage에 직접 돌린다 (TC-43·44)
 - `trigger.test.js`: Auth 에뮬레이터에서 사용자를 지우면 함수가 돌아 데이터가 지워진다 (TC-45)
 - `together.test.js`: 초대 수락·나가기·만료·차단·초대 페이지 (GH-201)
+- `togetherNote.test.js`: 나가기·탈퇴 때 한마디 지우기 (GH-223)
 - `wishPhotoCleanup.test.js`: 위시를 지우거나 사진을 바꾸면 예전 사진이 지워지고, 늦게 올라온 옛 값이면 지우지 않는다 (TC-49)
 
 ### 삭제 표시 TTL
