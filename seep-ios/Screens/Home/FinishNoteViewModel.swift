@@ -25,6 +25,8 @@ extension FinishNoteViewModel {
         case pickFailed
         /// 시트가 닫혔다(버튼·끌어내림 모두). 저장하지 않은 사진 파일을 지운다 (GH-153 R-4)
         case onDisappear
+        /// "민준님과 바꿔 보기" 스위치 (GH-223 R-1)
+        case toggleExchange(Bool)
         case routeHandled
     }
 
@@ -37,7 +39,21 @@ extension FinishNoteViewModel {
         let body: String
     }
 
+    /// 소감을 같이 이룬 상대와 바꿔 보는 스위치 (GH-223 R-1~R-4)
+    struct Exchange: Equatable {
+        let partnerName: String
+        /// 상대가 이미 남겼다. 내가 남기면 바로 열린다
+        let hasPartnerLeft: Bool
+        var isOn = false
+        /// 소감이 비어 있으면 켤 수 없다
+        var canTurnOn = false
+        /// 켠 채 저장하려는데 금칙어가 있다
+        var hasForbiddenWord = false
+    }
+
     struct State: Equatable {
+        /// nil 이면 스위치를 그리지 않는다(혼자 싶·초대 중·상대가 나간 싶·비회원)
+        var exchange: Exchange?
         /// 편지가 있으면 시트 위쪽에 연다. 없으면 지금 소감 시트 그대로 (R-5, TC-8)
         var openedLetter: OpenedLetter?
         /// 입력 칸에 보일 문자열 (최대 길이로 자른 값)
@@ -67,6 +83,7 @@ extension FinishNoteViewModel {
         let wishRepository: WishRepository
         let photoStorage: WishPhotoStorage
         let logManager: LogManagerProtocol
+        let noteRepository: TogetherNoteRepository
         let now: () -> Date
         let calendar: Calendar
 
@@ -74,12 +91,14 @@ extension FinishNoteViewModel {
             wishRepository: WishRepository = WishRepositoryImpl(),
             photoStorage: WishPhotoStorage = WishPhotoStorageImpl.shared,
             logManager: LogManagerProtocol = LogManager.shared,
+            noteRepository: TogetherNoteRepository = TogetherNoteRepositoryImpl(),
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
             self.wishRepository = wishRepository
             self.photoStorage = photoStorage
             self.logManager = logManager
+            self.noteRepository = noteRepository
             self.now = now
             self.calendar = calendar
         }
@@ -112,6 +131,9 @@ final class FinishNoteViewModel {
     init(config: Config, dependency: Dependency = Dependency()) {
         self.wish = config.wish
         self.dependency = dependency
+        if let together = config.wish.together, let partnerName = together.partnerName, together.notes.mine == nil {
+            state.exchange = Exchange(partnerName: partnerName, hasPartnerLeft: together.notes.partner != .none)
+        }
         state.openedLetter = Self.openedLetter(wish: config.wish, now: dependency.now(), calendar: dependency.calendar)
     }
 
@@ -137,7 +159,8 @@ final class FinishNoteViewModel {
         case .tapSave:
             save()
         case .submitNote:
-            if !Self.trimmed(state.noteText).isEmpty { save() }
+            // 스위치가 있으면 소감을 다 쓰고 나서 켤 수 있게 키보드만 내린다 (GH-223)
+            if state.exchange == nil, !Self.trimmed(state.noteText).isEmpty { save() }
         case .tapSkip:
             sendClickLog(objectId: .skipFinishNote)
             // 사진도 소감도 남기지 않는다. 고른 파일은 지우고, 앞선 저장에서 이미 붙인 사진도 뗀다 (GH-153 R-4)
@@ -165,6 +188,10 @@ final class FinishNoteViewModel {
             isDismissed = true
             discardUnattachedPhoto()
             pickedPhotoFileName = attachedPhotoFileName
+        case .toggleExchange(let isOn):
+            guard state.exchange?.canTurnOn == true else { return }
+            state.exchange?.isOn = isOn
+            state.exchange?.hasForbiddenWord = false
         case .routeHandled:
             route = nil
         }
@@ -174,6 +201,11 @@ final class FinishNoteViewModel {
         let limited = String(note.prefix(Self.maxLength))
         state.noteText = limited
         state.countText = Strings.Home.FinishNote.countFormat(limited.count, Self.maxLength)
+        let hasNote = !Self.trimmed(limited).isEmpty
+        state.exchange?.canTurnOn = hasNote
+        state.exchange?.hasForbiddenWord = false
+        // 소감을 지우면 꺼진다 (GH-223 R-3)
+        if !hasNote { state.exchange?.isOn = false }
         updateSaveEnabled()
     }
 
@@ -241,6 +273,12 @@ final class FinishNoteViewModel {
 
     /// 고른 사진을 붙이고 소감을 저장한다. 하나라도 실패하면 오류를 띄우고 nil — 시트는 열린 채라 다시 저장할 수 있다
     private func saveMoment() -> Wish? {
+        let isExchanging = state.exchange?.isOn == true
+        // 사진부터 붙이고 멈추지 않게 가장 먼저 본다 (GH-223 R-4)
+        guard !isExchanging || !TogetherText.hasForbiddenWord(state.noteText) else {
+            state.exchange?.hasForbiddenWord = true
+            return nil
+        }
         var savedWish: Wish?
         if pickedPhotoFileName != attachedPhotoFileName {
             let fileName = pickedPhotoFileName ?? ""
@@ -266,6 +304,16 @@ final class FinishNoteViewModel {
             switch dependency.wishRepository.updateFinishNote(wishId: wish.id, note: note, feeling: state.selectedFeeling) {
             case .success(let saved):
                 savedWish = saved
+            case .failure(let error):
+                route = .errorAlert(message: error.localizedDescription)
+                return nil
+            }
+        }
+        if isExchanging {
+            switch dependency.noteRepository.leave(wishId: wish.id, text: note) {
+            case .success:
+                sendClickLog(objectId: .sendTogetherNote)
+                savedWish = dependency.wishRepository.fetchWish(id: wish.id) ?? savedWish
             case .failure(let error):
                 route = .errorAlert(message: error.localizedDescription)
                 return nil

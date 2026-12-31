@@ -111,9 +111,42 @@ private struct SeepFullScreenModifier<Item: Identifiable, Cover: View>: ViewModi
     }
 }
 
+/// 스크롤로 감싼 시트가 안쪽 내용의 높이를 알린다. 스크롤 뷰 자체의 높이는 시트 높이를 따라가서 재도 소용이 없다
+private struct SeepSheetScrollContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// `fitContent` 시트의 내용이 화면보다 길어질 수 있을 때 쓴다. 들어가면 내용 높이의 시트, 넘치면 스크롤한다 (GH-223)
+struct SeepSheetScrollView<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var contentHeight: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            content
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    contentHeight = height
+                }
+                // 스크롤하지 않는 시트는 내용이 가운데에 놓여 인디케이터 영역을 위아래로 나눠 갖는다. 같은 자리에 둔다
+                .padding(.vertical, SeepSheetDetent.indicatorArea / 2)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        .preference(key: SeepSheetScrollContentHeightKey.self, value: contentHeight)
+    }
+}
+
 private struct SeepSheetContentModifier: ViewModifier {
     let detent: SeepSheetDetent
-    @State private var contentHeight: CGFloat = 0
+    @State private var measuredHeight: CGFloat = 0
+    @State private var scrollContentHeight: CGFloat = 0
+    private var contentHeight: CGFloat { scrollContentHeight > 0 ? scrollContentHeight : measuredHeight }
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
 
     func body(content: Content) -> some View {
@@ -121,7 +154,10 @@ private struct SeepSheetContentModifier: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { height in
-                contentHeight = height
+                measuredHeight = height
+            }
+            .onPreferenceChange(SeepSheetScrollContentHeightKey.self) { height in
+                scrollContentHeight = height
             }
             .presentationDetents(presentationDetents)
             // 아이패드(regular)는 detent 를 쓰지 않고 가운데 시트로 뜬다. fitContent 는 내용 높이에 맞춘 작은 시트로 (GH-99 R-9)

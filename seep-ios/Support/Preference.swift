@@ -87,6 +87,16 @@ final class Preference {
         }
     }
 
+    /// 상대의 한마디가 열린 것을 이 기기에서 본 공유 사본 id. 노출 로그를 한 번만 보낸다 (GH-223)
+    var openedTogetherNoteIds: Set<String> {
+        set {
+            instance.set(newValue.sorted(), forKey: "openedTogetherNoteIds")
+        }
+        get {
+            Set(instance.stringArray(forKey: "openedTogetherNoteIds") ?? [])
+        }
+    }
+
     /// 로그인하지 않고 연 초대 링크. 로그인하면 수락 화면을 다시 띄우고 비운다 (GH-201)
     var pendingTogetherToken: String {
         set {

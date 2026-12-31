@@ -3,6 +3,9 @@ import { FieldValue } from 'firebase-admin/firestore';
 // 같이 이루기 (GH-201, 설계 §4.2). 공유 사본의 멤버는 여기서만 바꾼다 — 규칙은 앱이 memberUids를 바꾸는 것을 막는다
 export const SHARED_WISHES = 'sharedWishes';
 export const SHARED_STEPS = 'sharedWishSteps';
+/** 둘의 한마디 (GH-223): 남겼다는 표시와 글. id 는 `{sharedWishId}_{uid}` */
+export const SHARED_NOTES = 'sharedWishNotes';
+export const SHARED_NOTE_TEXTS = 'sharedWishNoteTexts';
 export const INVITES = 'togetherInvites';
 export const BLOCKS = 'togetherBlocks';
 export const MAX_MEMBERS = 2;
@@ -69,6 +72,7 @@ export async function joinTogether({ db, uid, token, name, now = new Date() }) {
 
 /**
  * 멤버에서 뺀다. 남은 사람이 없으면 사본·단계·초대를 지운다(초대 취소도 이 길). 이미 멤버가 아니면 아무것도 하지 않는다.
+ * 두 사람의 한마디(표시·글)도 지운다 — 다음에 초대받은 사람에게 예전 글이 보이면 안 된다. 소감 원본은 각자의 위시에 남는다 (GH-223).
  * `erasesIdentity`(탈퇴)면 체크에 남은 uid도 지운다. `onlyIfAlone`(초대 취소)이면 그사이 상대가 들어왔을 때 full 로 거부한다
  */
 export async function leaveTogether({ db, uid, sharedWishId, erasesIdentity = false, onlyIfAlone = false, now = new Date() }) {
@@ -81,6 +85,9 @@ export async function leaveTogether({ db, uid, sharedWishId, erasesIdentity = fa
     const steps = await tx.get(db.collection(SHARED_STEPS).where('sharedWishId', '==', sharedWishId));
     const invites = await tx.get(db.collection(INVITES).where('sharedWishId', '==', sharedWishId));
 
+    for (const member of shared.get('memberUids')) {
+      for (const name of [SHARED_NOTES, SHARED_NOTE_TEXTS]) tx.delete(db.collection(name).doc(`${sharedWishId}_${member}`));
+    }
     const memberUids = shared.get('memberUids').filter((member) => member !== uid);
     if (memberUids.length === 0) {
       [...steps.docs, ...invites.docs].forEach((doc) => tx.delete(doc.ref));

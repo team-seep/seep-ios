@@ -128,6 +128,60 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---- 둘의 한마디 (GH-223) ----
+    // "남겼다는 표시"(sharedWishNotes)는 멤버 둘이 받고, 글(sharedWishNoteTexts)은 자기 글을 남긴 사람만 한 건씩 읽는다.
+    // id 는 `{sharedWishId}_{글쓴이 uid}`. 그만 같이 하거나 탈퇴하면 leaveTogether 가 두 사람 것을 모두 지운다
+
+    // 없는 문서도 물어볼 수 있게(내 글이 아직 서버에 없을 때) 내용이 아니라 id 로 판단한다
+    function isMyNote(id) {
+      return signedIn() && id == id.split('_')[0] + '_' + request.auth.uid;
+    }
+
+    function notePath(collection, sharedWishId, uid) {
+      return /databases/$(database)/documents/$(collection)/$(sharedWishId + '_' + uid);
+    }
+
+    function isValidNote(id, data) {
+      return data.keys().hasOnly(['sharedWishId', 'authorUid', 'memberUids', 'updatedAt', 'deletedAt', 'serverUpdatedAt', 'schemaVersion', 'purgeAt'])
+        && data.authorUid == request.auth.uid
+        && data.sharedWishId is string
+        && id == data.sharedWishId + '_' + request.auth.uid
+        && data.updatedAt is number
+        && isOptionalNumber(data.deletedAt)
+        && data.serverUpdatedAt == request.time
+        // 혼자인 사본에는 남길 수 없다. 다음에 들어온 사람에게 보이면 안 된다
+        && data.memberUids == sharedWish(data.sharedWishId).memberUids
+        && data.memberUids.size() == 2
+        && request.auth.uid in data.memberUids
+        // 표시와 글은 늘 같이 있다
+        && (data.deletedAt == null) == existsAfter(notePath('sharedWishNoteTexts', data.sharedWishId, request.auth.uid));
+    }
+
+    match /sharedWishNotes/{id} {
+      allow read: if isMember();
+      allow create, update: if signedIn() && notDeleted() && isValidNote(id, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /sharedWishNoteTexts/{id} {
+      allow get: if isMyNote(id)
+        || (signedIn()
+          && request.auth.uid in sharedWish(id.split('_')[0]).memberUids
+          && exists(notePath('sharedWishNoteTexts', id.split('_')[0], request.auth.uid)));
+      allow list: if false;
+      allow create: if isMyNote(id) && notDeleted()
+        && request.resource.data.keys().hasOnly(['sharedWishId', 'authorUid', 'text'])
+        && request.resource.data.authorUid == request.auth.uid
+        && id == request.resource.data.sharedWishId + '_' + request.auth.uid
+        && isText(request.resource.data.text, 1, 400)
+        && request.auth.uid in sharedWish(request.resource.data.sharedWishId).memberUids
+        && sharedWish(request.resource.data.sharedWishId).memberUids.size() == 2
+        && getAfter(notePath('sharedWishNotes', request.resource.data.sharedWishId, request.auth.uid)).data.deletedAt == null;
+      // 남긴 글은 고칠 수 없다. 거두고(지우고) 다시 남긴다
+      allow update: if false;
+      allow delete: if isMyNote(id);
+    }
+
     // 초대 링크. 22자 무작위 id 를 아는 사람만 읽고, 목록은 아무도 못 본다. usedAt 은 Function 만 쓴다
     match /togetherInvites/{token} {
       allow get: if true;

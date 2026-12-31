@@ -38,6 +38,8 @@ enum SyncCollection: String, CaseIterable {
     /// 같이 이루는 싶의 공유 사본. 내 문서와 달리 멤버 둘이 쓴다 (GH-201)
     case sharedWish
     case sharedWishStep
+    /// 둘의 한마디 중 "남겼다는 표시" (GH-223). 글은 `sharedWishNoteTexts`에서 한 건씩 읽는다
+    case sharedWishNote
 
     var tableName: String { rawValue }
 
@@ -53,14 +55,15 @@ enum SyncCollection: String, CaseIterable {
         case .wishBudgetItem: return "wishBudgetItems"
         case .sharedWish: return "sharedWishes"
         case .sharedWishStep: return "sharedWishSteps"
+        case .sharedWishNote: return "sharedWishNotes"
         }
     }
 
     /// `wishId`로 위시에 딸린 줄인지
     var isChild: Bool { self != .wish && !isShared }
 
-    /// 멤버 둘이 같이 쓰는 문서인지. 올리는 길이 따로다(`RemoteWishStore.pushShared`)
-    var isShared: Bool { self == .sharedWish || self == .sharedWishStep }
+    /// 멤버 둘이 같이 보는 문서인지. 올리는 길이 따로다(`RemoteWishStore.pushShared`·`pushNote`)
+    var isShared: Bool { self == .sharedWish || self == .sharedWishStep || self == .sharedWishNote }
 
     init?(tableName: String) {
         self.init(rawValue: tableName)

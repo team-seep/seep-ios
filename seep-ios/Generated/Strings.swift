@@ -39,8 +39,17 @@ internal enum Strings {
   internal static var detailCancelFinishDescription: String { Strings.tr("Localization", "detail_cancel_finish_description", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!") }
   /// 취소시 다시 메인 홈에서
   /// 확인할 수 있습니다!
+  /// 내 한마디도 거둬져요.
+  internal static var detailCancelFinishDescriptionWithNote: String { Strings.tr("Localization", "detail_cancel_finish_description_with_note", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n내 한마디도 거둬져요.") }
+  /// 취소시 다시 메인 홈에서
+  /// 확인할 수 있습니다!
   /// 이룬 날 사진도 지워져요.
   internal static var detailCancelFinishDescriptionWithPhoto: String { Strings.tr("Localization", "detail_cancel_finish_description_with_photo", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n이룬 날 사진도 지워져요.") }
+  /// 취소시 다시 메인 홈에서
+  /// 확인할 수 있습니다!
+  /// 이룬 날 사진도 지워져요.
+  /// 내 한마디도 거둬져요.
+  internal static var detailCancelFinishDescriptionWithPhotoAndNote: String { Strings.tr("Localization", "detail_cancel_finish_description_with_photo_and_note", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n이룬 날 사진도 지워져요.\n내 한마디도 거둬져요.") }
   /// 아니요
   internal static var detailCancelFinishNo: String { Strings.tr("Localization", "detail_cancel_finish_no", fallback: "아니요") }
   /// 취소할래요
@@ -2422,6 +2431,14 @@ internal enum Strings {
       internal static func chipVowelFormat(_ p1: Any) -> String {
         return Strings.tr("Localization", "together.detail.chip_vowel_format", String(describing: p1), fallback: "%@와 같이 이루는 중")
       }
+      /// %@과 같이 이룬 싶
+      internal static func doneChipFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.detail.done_chip_format", String(describing: p1), fallback: "%@과 같이 이룬 싶")
+      }
+      /// %@와 같이 이룬 싶
+      internal static func doneChipVowelFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.detail.done_chip_vowel_format", String(describing: p1), fallback: "%@와 같이 이룬 싶")
+      }
       /// 메모 · 나만 봐요
       internal static var memoLabel: String { Strings.tr("Localization", "together.detail.memo_label", fallback: "메모 · 나만 봐요") }
       /// 추가
@@ -2490,8 +2507,69 @@ internal enum Strings {
       internal static func manyFormat(_ p1: Int) -> String {
         return Strings.tr("Localization", "together.news.many_format", p1, fallback: "같이 하는 싶 %d개에 새 소식이 있어요")
       }
+      /// %@님이 한마디를 남겼어요
+      internal static func noteLeftFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.news.note_left_format", String(describing: p1), fallback: "%@님이 한마디를 남겼어요")
+      }
+      /// %@님의 한마디가 열렸어요
+      internal static func noteOpenedFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.news.note_opened_format", String(describing: p1), fallback: "%@님의 한마디가 열렸어요")
+      }
       /// 보기
       internal static var view: String { Strings.tr("Localization", "together.news.view", fallback: "보기") }
+    }
+    internal enum Note {
+      /// 이룬 소감을 서로 바꿔 봐요
+      internal static var empty: String { Strings.tr("Localization", "together.note.empty", fallback: "이룬 소감을 서로 바꿔 봐요") }
+      /// 남기기
+      internal static var leave: String { Strings.tr("Localization", "together.note.leave", fallback: "남기기") }
+      /// 내 한마디를 남기면 열려요
+      internal static var leaveToOpen: String { Strings.tr("Localization", "together.note.leave_to_open", fallback: "내 한마디를 남기면 열려요") }
+      /// %@님은 이미 남겼어요
+      internal static func lockedLeftFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.note.locked_left_format", String(describing: p1), fallback: "%@님은 이미 남겼어요")
+      }
+      /// 연결되면 %@님의 한마디가 열려요
+      internal static func lockedOfflineFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.note.locked_offline_format", String(describing: p1), fallback: "연결되면 %@님의 한마디가 열려요")
+      }
+      /// %@님이 남기면 같이 열려요
+      internal static func lockedWaitingFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.note.locked_waiting_format", String(describing: p1), fallback: "%@님이 남기면 같이 열려요")
+      }
+      /// 내 한마디 거두기
+      internal static var menuWithdraw: String { Strings.tr("Localization", "together.note.menu_withdraw", fallback: "내 한마디 거두기") }
+      /// 내 한마디는 아직 %@님에게 안 보여요
+      internal static func notVisibleFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.note.not_visible_format", String(describing: p1), fallback: "내 한마디는 아직 %@님에게 안 보여요")
+      }
+      /// 남길게요
+      internal static var sheetConfirm: String { Strings.tr("Localization", "together.note.sheet_confirm", fallback: "남길게요") }
+      /// 둘 다 남기면 서로 열려요. 남긴 글은 고칠 수 없고, 거둔 뒤 다시 남길 수 있어요.
+      internal static var sheetDescription: String { Strings.tr("Localization", "together.note.sheet_description", fallback: "둘 다 남기면 서로 열려요. 남긴 글은 고칠 수 없고, 거둔 뒤 다시 남길 수 있어요.") }
+      /// 같이 볼 수 없는 말이 있어요. 한마디를 고쳐 주세요
+      internal static var sheetForbidden: String { Strings.tr("Localization", "together.note.sheet_forbidden", fallback: "같이 볼 수 없는 말이 있어요. 한마디를 고쳐 주세요") }
+      /// 한마디 남기기
+      internal static var sheetTitle: String { Strings.tr("Localization", "together.note.sheet_title", fallback: "한마디 남기기") }
+      /// 같이 볼 수 없는 말이 있어요. 소감을 고치거나 바꿔 보기를 꺼 주세요
+      internal static var switchForbidden: String { Strings.tr("Localization", "together.note.switch_forbidden", fallback: "같이 볼 수 없는 말이 있어요. 소감을 고치거나 바꿔 보기를 꺼 주세요") }
+      /// 둘 다 남기면 서로 열려요
+      internal static var switchHint: String { Strings.tr("Localization", "together.note.switch_hint", fallback: "둘 다 남기면 서로 열려요") }
+      /// %@님은 이미 남겼어요 🔒
+      /// 내 소감을 보내면 서로 열려요
+      internal static func switchLeftFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.note.switch_left_format", String(describing: p1), fallback: "%@님은 이미 남겼어요 🔒\n내 소감을 보내면 서로 열려요")
+      }
+      /// %@님과 바꿔 보기
+      internal static func switchTitleFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "together.note.switch_title_format", String(describing: p1), fallback: "%@님과 바꿔 보기")
+      }
+      /// 둘의 한마디
+      internal static var title: String { Strings.tr("Localization", "together.note.title", fallback: "둘의 한마디") }
+      /// 거두기
+      internal static var withdraw: String { Strings.tr("Localization", "together.note.withdraw", fallback: "거두기") }
+      /// 내 한마디를 거뒀어요
+      internal static var withdrawn: String { Strings.tr("Localization", "together.note.withdrawn", fallback: "내 한마디를 거뒀어요") }
     }
     internal enum Report {
       /// 같이 이루기 신고: %@

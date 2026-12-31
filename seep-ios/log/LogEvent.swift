@@ -392,4 +392,8 @@ enum LogObjectId: String {
     case acceptTogether = "accept_together"
     /// '그만 같이 하기' 확인 (GH-201)
     case leaveTogether = "leave_together"
+    /// 같이 이룬 싶의 한마디를 남김. 화면은 소감 시트 또는 상세 (GH-223)
+    case sendTogetherNote = "send_together_note"
+    /// 한마디를 거둠 (GH-223)
+    case withdrawTogetherNote = "withdraw_together_note"
 }

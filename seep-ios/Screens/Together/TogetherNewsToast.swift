@@ -23,6 +23,8 @@ struct TogetherNewsToast: Equatable {
         let name = TogetherName.display(news.partnerName)
         if news.hasLeft { return Strings.Together.Row.leftFormat(name) }
         if news.hasFinished { return Strings.Together.Finished.lineFormat(name) }
+        if news.hasOpenedNote { return Strings.Together.News.noteOpenedFormat(name) }
+        if news.hasNewNote { return Strings.Together.News.noteLeftFormat(name) }
         if news.checkedCount == 1 { return Strings.Together.News.checkedOneFormat(name) }
         if news.checkedCount > 1 { return Strings.Together.News.checkedFormat(name, news.checkedCount) }
         return Strings.Together.News.joinedFormat(name)

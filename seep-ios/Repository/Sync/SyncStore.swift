@@ -102,7 +102,8 @@ final class SyncStore {
     /// - Parameter keepingShared: 공유 사본 줄은 남긴다. 전체 올리기는 내 문서만 올려서, 지우면 못 올린 체크가 사라진다 (GH-201)
     func clearOutbox(keepingShared: Bool = false) {
         _ = try? database?.writer.write { db in
-            let condition = keepingShared ? " WHERE tableName NOT IN ('sharedWish', 'sharedWishStep')" : ""
+            let shared = SyncCollection.allCases.filter(\.isShared).map { "'\($0.tableName)'" }.joined(separator: ", ")
+            let condition = keepingShared ? " WHERE tableName NOT IN (\(shared))" : ""
             try db.execute(sql: "DELETE FROM syncOutbox" + condition)
         }
     }
@@ -304,12 +305,21 @@ final class SyncStore {
 
     private static func decide(_ remote: SyncDocument, in db: Database) throws -> Decision {
         guard let local = try document(collection: remote.collection, id: remote.id, in: db) else { return .write }
+        if remote.collection == .sharedWishNote { return try decideNote(remote, local: local, in: db) }
         // 삭제가 이긴다: 지운 위시가 되살아나는 것이 더 나쁘다
         if remote.isDeleted && !local.isDeleted { return .write }
         if local.isDeleted && !remote.isDeleted { return .resendLocal }
         if remote.updatedAt > local.updatedAt { return .write }
         // 다른 기기가 오프라인에서 고친 옛 값을 나중에 올리면 서버가 더 새 값을 덮는다. 더 새 쪽이 다시 올려 맞춘다
         return remote.updatedAt < local.updatedAt ? .resendLocal : .skip
+    }
+
+    /// 한마디는 거둔 뒤 같은 id 로 다시 남길 수 있어 "삭제가 이긴다"를 쓰지 않고 나중에 한 일이 이긴다 (GH-223).
+    /// 상대 것은 상대만 바꾸므로 늘 서버 값이 맞다. 로컬 값을 올리지 않는다
+    private static func decideNote(_ remote: SyncDocument, local: SyncDocument, in db: Database) throws -> Decision {
+        guard remote.updatedAt != local.updatedAt else { return .skip }
+        guard remote.fields["authorUid"]?.stringValue == (try SharedWishStore.currentUid(in: db)) else { return .write }
+        return remote.updatedAt > local.updatedAt ? .write : .resendLocal
     }
 
     /// v13 전 앱은 `finishFeeling`을 몰라, 완료를 취소해도 merge 쓰기가 서버의 옛 답을 남긴다.
@@ -352,7 +362,10 @@ final class SyncStore {
     }
 
     /// 로컬 테이블에 있는 컬럼만 쓴다. 더 새 앱이 만든 모르는 필드는 버린다 (설계 §6.4)
-    private static func write(_ document: SyncDocument, in db: Database) throws {
+    private static func write(_ received: SyncDocument, in db: Database) throws {
+        var document = received
+        // 표시가 새로 왔으면 갖고 있던 글은 옛 글이다. 비워 두면 엔진이 글을 다시 읽는다 (GH-223)
+        if document.collection == .sharedWishNote { document.fields["text"] = .null }
         let columns = try db.columns(in: document.collection.tableName).map(\.name)
         let known = columns.filter { document.fields[$0] != nil || $0 == "id" }
         func value(_ column: String) -> DatabaseValueConvertible? {

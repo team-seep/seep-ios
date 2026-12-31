@@ -57,7 +57,8 @@ extension WishDetailViewModel {
         case moreMenu([DetailMoreMenu.Item])
         case confirmDelete
         /// 이룬 날 사진이 있으면 확인 문구에 "이룬 날 사진도 지워져요"를 넣는다 (GH-153 R-9)
-        case confirmCancelFinish(deletesFinishPhoto: Bool)
+        /// 상대에게 남긴 한마디가 있으면 그것도 거둔다고 적는다 (GH-223 R-8)
+        case confirmCancelFinish(deletesFinishPhoto: Bool, withdrawsNote: Bool = false)
         case sharePhoto(Wish)
         /// 이룬 위시에 이어서 작성 화면을 연다 (GH-84 R-3)
         case chainedWrite(Wish)
@@ -127,6 +128,7 @@ extension WishDetailViewModel {
         let calendarManager: CalendarManagerProtocol
         let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
         let togetherManager: TogetherManagerProtocol
+        let noteRepository: TogetherNoteRepository
         let now: () -> Date
         let calendar: Calendar
 
@@ -141,6 +143,7 @@ extension WishDetailViewModel {
             calendarManager: CalendarManagerProtocol = CalendarManager.shared,
             nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
             togetherManager: TogetherManagerProtocol = TogetherManager.shared,
+            noteRepository: TogetherNoteRepository = TogetherNoteRepositoryImpl(),
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
@@ -154,6 +157,7 @@ extension WishDetailViewModel {
             self.calendarManager = calendarManager
             self.nearbyAlertScheduler = nearbyAlertScheduler
             self.togetherManager = togetherManager
+            self.noteRepository = noteRepository
             self.now = now
             self.calendar = calendar
         }

@@ -78,7 +78,9 @@ enum SharedWishStore {
             guard let sharedId = sharedIds[wish.id], let link = try link(sharedWishId: sharedId, in: db) else { return wish }
             var wish = wish
             wish.steps = try aliveSteps(sharedWishId: sharedId, in: db).map { step(from: $0, link: link) }
-            wish.together = together(link)
+            var together = together(link)
+            together.notes = try SharedWishNoteStore.notes(link: link, finishNote: wish.finishNote, in: db)
+            wish.together = together
             return wish
         }
     }
@@ -208,8 +210,11 @@ enum SharedWishStore {
         try link.copy.update(db)
     }
 
+    /// 내 이룬 표시를 지우고, 그 완료에 남긴 한마디도 거둔다 (GH-223 R-8). 앱·위젯의 완료 취소가 모두 여기를 지난다
     static func unmarkFinished(wishId: String, now: Date, in db: Database) throws {
-        guard var link = try link(wishId: wishId, in: db), link.copy.finishedByUid == link.uid else { return }
+        guard var link = try link(wishId: wishId, in: db) else { return }
+        try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
+        guard link.copy.finishedByUid == link.uid else { return }
         link.copy.finishedByUid = nil
         link.copy.finishedAt = nil
         link.copy.updatedAt = now
@@ -266,6 +271,7 @@ enum SharedWishStore {
 
     /// 사본을 이 기기에서만 지운다. 물리 삭제라 아웃박스 트리거가 불리지 않는다
     static func deleteCopy(id: String, in db: Database) throws {
+        try SharedWishNoteStore.deleteAll(sharedWishId: id, in: db)
         try db.execute(sql: "DELETE FROM sharedWishStep WHERE sharedWishId = ?", arguments: [id])
         try db.execute(sql: "DELETE FROM sharedWish WHERE id = ?", arguments: [id])
         try setStateValue(nil, for: StateKey.invitePrefix + id, in: db)
@@ -308,6 +314,7 @@ enum SharedWishStore {
 
     /// "이 기기 싶 지우기": 사본도 지운다. 같이 하기에서 나가지는 않는다(로그인하면 다시 받는다)
     static func eraseAll(in db: Database) throws {
+        try SharedWishNoteRecord.deleteAll(db)
         try SharedWishStepRecord.deleteAll(db)
         try SharedWishRecord.deleteAll(db)
         try SharedWishRelink.forgetAll(in: db)

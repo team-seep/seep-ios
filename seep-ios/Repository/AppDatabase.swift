@@ -500,6 +500,32 @@ final class AppDatabase {
             }
         }
 
+        // GH-223: 둘의 한마디. 새 테이블만 만든다 — 기존 싶·소감·같이 이루기 연결은 그대로다.
+        // 받은 글을 채우거나 다시 잠그는 것(`text`만 바꾸기)은 이 기기의 일이라 아웃박스에 쌓지 않는다
+        migrator.registerMigration("v25") { db in
+            try db.create(table: SharedWishNoteRecord.databaseTableName) { table in
+                table.primaryKey("id", .text)
+                table.column("sharedWishId", .text).notNull()
+                table.column("authorUid", .text).notNull()
+                table.column("text", .text)
+                table.column("updatedAt", .double).notNull()
+                table.column("deletedAt", .double)
+            }
+            try db.create(
+                index: "sharedWishNote_on_sharedWishId",
+                on: SharedWishNoteRecord.databaseTableName,
+                columns: ["sharedWishId"]
+            )
+            for event in ["INSERT", "UPDATE OF updatedAt"] {
+                try db.execute(sql: """
+                    CREATE TRIGGER sharedWishNote_after_\(event == "INSERT" ? "insert" : "update")_outbox AFTER \(event) ON sharedWishNote
+                    BEGIN
+                      INSERT INTO syncOutbox (tableName, rowId, enqueuedAt) VALUES ('sharedWishNote', NEW.id, NEW.updatedAt);
+                    END
+                    """)
+            }
+        }
+
         return migrator
     }
 
@@ -514,7 +540,8 @@ final class AppDatabase {
         WishCompanionRecord.databaseTableName,
         WishBudgetItemRecord.databaseTableName,
         SharedWishRecord.databaseTableName,
-        SharedWishStepRecord.databaseTableName
+        SharedWishStepRecord.databaseTableName,
+        SharedWishNoteRecord.databaseTableName
     ]
 
     // MARK: - appMetadata
@@ -637,6 +664,7 @@ extension AppDatabase {
         let budgetItems: [WishBudgetItemRecord]
         let sharedWishes: [SharedWishRecord]
         let sharedSteps: [SharedWishStepRecord]
+        let sharedNotes: [SharedWishNoteRecord]
         let metadata: [String: String]
     }
 
@@ -653,6 +681,7 @@ extension AppDatabase {
                 budgetItems: try WishBudgetItemRecord.fetchAll(db),
                 sharedWishes: try SharedWishRecord.fetchAll(db),
                 sharedSteps: try SharedWishStepRecord.fetchAll(db),
+                sharedNotes: try SharedWishNoteRecord.fetchAll(db),
                 metadata: Dictionary(
                     uniqueKeysWithValues: try Row.fetchAll(db, sql: "SELECT key, value FROM appMetadata")
                         .map { (row: Row) -> (String, String) in (row["key"], row["value"]) }

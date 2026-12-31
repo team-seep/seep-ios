@@ -19,12 +19,27 @@ enum SharedWishRelink {
             let isPending: Bool
         }
 
+        /// 못 올린 채 로그아웃한 내 한마디 (GH-223)
+        struct PendingNote: Codable {
+            /// nil 이면 거둔 것
+            let text: String?
+            let partnerUid: String
+            /// 로그아웃한 사이 다른 기기에서 더 늦게 남기거나 거둔 것이 이기게 한다
+            let updatedAt: Date
+        }
+
         let title: String
         let emoji: String
         let date: Date?
         let deadlineKind: String
         let isPending: Bool
         let steps: [Step]
+        var pendingNote: PendingNote?
+        /// 로그아웃할 때 이룬 싶이었는지. 로그아웃한 동안 취소한 것과, 이 기기가 이룬 것을 아직 모르는 것을 가린다 (GH-223).
+        /// 이 값이 없던 버전에서 적었으면 nil
+        var isFinished: Bool?
+        /// 사본을 마지막으로 고친 때. 못 올린 완료 취소와, 그 뒤 다른 기기에서 이룬 것의 앞뒤를 가린다
+        var copyUpdatedAt: Date?
     }
 
     // MARK: - 로그아웃
@@ -51,10 +66,22 @@ enum SharedWishRelink {
             date: wish.date,
             deadlineKind: wish.deadlineKind,
             isPending: try pendingIds(table: SharedWishRecord.databaseTableName, in: db).contains(sharedWishId),
-            steps: steps
+            steps: steps,
+            pendingNote: try pendingNote(sharedWishId: sharedWishId, in: db),
+            isFinished: wish.isSuccess,
+            copyUpdatedAt: try SharedWishStore.copy(id: sharedWishId, in: db)?.updatedAt
         )
         let data = try JSONEncoder().encode(snapshot)
         try SharedWishStore.setStateValue(String(bytes: data, encoding: .utf8), for: keyPrefix + wishId, in: db)
+    }
+
+    private static func pendingNote(sharedWishId: String, in db: Database) throws -> Snapshot.PendingNote? {
+        guard let link = try SharedWishStore.link(sharedWishId: sharedWishId, in: db),
+              let partnerUid = link.copy.partnerUid(me: link.uid) else { return nil }
+        let id = SharedWishNoteStore.id(sharedWishId: sharedWishId, uid: link.uid)
+        guard try pendingIds(table: SharedWishNoteRecord.databaseTableName, in: db).contains(id),
+              let note = try SharedWishNoteRecord.fetchOne(db, key: id) else { return nil }
+        return Snapshot.PendingNote(text: note.deletedAt == nil ? note.text : nil, partnerUid: partnerUid, updatedAt: note.updatedAt)
     }
 
     static func forget(wishId: String, in db: Database) throws {
@@ -71,16 +98,44 @@ enum SharedWishRelink {
 
     // MARK: - 다시 로그인
 
-    /// 바뀐 사본이면 `isWishChanged`, 바뀐 단계면 그 id 를 돌려준다. 적어 둔 값이 없으면(다른 기기에서 로그인) 아무것도 하지 않는다
-    static func apply(wishId: String, link: SharedWishStore.Link, now: Date, in db: Database) throws -> (isWishChanged: Bool, stepIds: [String]) {
-        guard let stored = try SharedWishStore.stateValue(keyPrefix + wishId, in: db) else { return (false, []) }
+    struct Changes {
+        var isWishChanged = false
+        var stepIds: [String] = []
+        /// 남기거나 거둔 내 한마디
+        var noteId: String?
+    }
+
+    /// 바뀌어서 다시 올릴 줄을 돌려준다. 적어 둔 값이 없으면(다른 기기에서 로그인) 아무것도 하지 않는다
+    static func apply(wishId: String, link: SharedWishStore.Link, now: Date, in db: Database) throws -> Changes {
+        guard let stored = try SharedWishStore.stateValue(keyPrefix + wishId, in: db) else { return Changes() }
         try forget(wishId: wishId, in: db)
         guard let snapshot = try? JSONDecoder().decode(Snapshot.self, from: Data(stored.utf8)),
-              let wish = try WishRecord.fetchOne(db, key: wishId) else { return (false, []) }
-        return (
-            try applyContent(of: wish, snapshot: snapshot, link: link, now: now, in: db),
-            try applySteps(wishId: wishId, snapshot: snapshot, link: link, now: now, in: db)
+              let wish = try WishRecord.fetchOne(db, key: wishId) else { return Changes() }
+        return Changes(
+            isWishChanged: try applyContent(of: wish, snapshot: snapshot, link: link, now: now, in: db),
+            stepIds: try applySteps(wishId: wishId, snapshot: snapshot, link: link, now: now, in: db),
+            noteId: try applyNote(of: wish, snapshot: snapshot, link: link, now: now, in: db)
         )
+    }
+
+    /// 로그아웃 전에 못 올린 거두기·남기기를 마저 한다. 로그아웃한 동안 완료를 취소했으면 한마디도 거둔다 (GH-223 R-8)
+    private static func applyNote(
+        of wish: WishRecord, snapshot: Snapshot, link: SharedWishStore.Link, now: Date, in db: Database
+    ) throws -> String? {
+        let noteId = SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid)
+        let received = try SharedWishNoteRecord.fetchOne(db, key: noteId)
+        var isChanged = false
+        if let pending = snapshot.pendingNote, received.map({ $0.updatedAt < pending.updatedAt }) ?? true {
+            // 거두고 다시 남긴 것이면 서버의 옛 글이 살아서 내려와 있다. 거둔 다음 남겨야 새 글로 바뀐다
+            isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
+            if wish.isSuccess, let text = pending.text, pending.partnerUid == link.copy.partnerUid(me: link.uid) {
+                isChanged = try SharedWishNoteStore.leave(text: text, link: link, now: now, in: db) || isChanged
+            }
+        } else if !wish.isSuccess, snapshot.isFinished == true {
+            // 이 기기가 이룬 것을 모른 채 로그아웃했다면, 다른 기기에서 이루고 남긴 한마디를 거두면 안 된다
+            isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
+        }
+        return isChanged ? noteId : nil
     }
 
     private static func applyContent(
@@ -96,8 +151,7 @@ enum SharedWishRelink {
             copy.date = wish.date
             copy.deadlineKind = wish.deadlineKind
         }
-        // 로그아웃한 동안 완료를 취소했다
-        if copy.finishedByUid == link.uid, !wish.isSuccess {
+        if copy.finishedByUid == link.uid, !wish.isSuccess, isCancelled(copy, snapshot: snapshot) {
             copy.finishedByUid = nil
             copy.finishedAt = nil
         }
@@ -105,6 +159,14 @@ enum SharedWishRelink {
         copy.updatedAt = now
         try copy.update(db)
         return true
+    }
+
+    /// 내가 완료를 취소한 것인지: 로그아웃한 동안 취소했거나, 취소를 못 올린 채 로그아웃했다.
+    /// 이 기기가 이룬 것을 모른 채 로그아웃한 사이 다른 기기에서 이뤘으면 아니다 (GH-223)
+    private static func isCancelled(_ copy: SharedWishRecord, snapshot: Snapshot) -> Bool {
+        guard snapshot.isFinished == false else { return true }
+        guard snapshot.isPending, let updatedAt = snapshot.copyUpdatedAt, let finishedAt = copy.finishedAt else { return false }
+        return finishedAt <= updatedAt
     }
 
     private static func applySteps(

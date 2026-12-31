@@ -100,7 +100,12 @@ extension WishDetailViewModel.Dependency {
     func makeTogether(wish: Wish, isEditable: Bool) -> DetailTogetherViewModel {
         DetailTogetherViewModel(
             config: .init(wish: wish, isEditable: isEditable),
-            dependency: .init(togetherManager: togetherManager, logManager: logManager)
+            dependency: .init(
+                togetherManager: togetherManager,
+                logManager: logManager,
+                noteRepository: noteRepository,
+                preference: preference
+            )
         )
     }
 }

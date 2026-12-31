@@ -18,6 +18,8 @@ final class FakeSyncServer: RemoteWishStore, @unchecked Sendable {
     private(set) var documents: [SyncCollection: [String: Stored]] = [:]
     private(set) var pushCallCount = 0
     var failPush = false
+    /// `sharedWishNoteTexts` (GH-223): id → 글
+    var noteTexts: [String: String] = [:]
     private var tick: Int64 = 0
 
     func nextTimestamp() -> RemoteTimestamp {
@@ -105,6 +107,38 @@ extension FakeSyncServer {
         }
     }
 
+    /// 규칙과 같다: 두 명인 사본의 멤버가 자기 것만 쓰고, 이미 있는 글은 고칠 수 없다(앱이 지우고 다시 만든다) (GH-223)
+    func pushNote(_ document: SyncDocument, memberUids: [String], metadata: SyncMetadata) async throws {
+        if failPush { throw Failure() }
+        let me = metadata.ownerUid
+        guard let sharedId = document.sharedWishId, let members = documents[.sharedWish]?[sharedId]?.memberUids,
+              members == memberUids, members.count == 2, members.contains(me), document.id == "\(sharedId)_\(me)" else {
+            throw SharedPushError.rejected
+        }
+        pushCallCount += 1
+        var fields = document.fields
+        fields["text"] = nil
+        store(.sharedWishNote, id: document.id, .init(
+            fields: fields, serverUpdatedAt: nextTimestamp(), purgeAt: document.isDeleted ? metadata.purgeAt : nil, memberUids: members
+        ))
+        noteTexts[document.id] = document.isDeleted ? nil : document.fields["text"]?.stringValue
+    }
+
+    func fetchNoteText(id: String) async throws -> String? { noteTexts[id] }
+
+    /// 규칙과 같다: 내 글은 늘, 상대 글은 내 글이 있을 때만
+    func readableNoteText(id: String, uid: String) -> String? {
+        guard !id.hasSuffix("_\(uid)") else { return noteTexts[id] }
+        let sharedId = String(id.split(separator: "_")[0])
+        guard documents[.sharedWish]?[sharedId]?.memberUids?.contains(uid) == true, noteTexts["\(sharedId)_\(uid)"] != nil else { return nil }
+        return noteTexts[id]
+    }
+
+    func purgeNotes(sharedWishId: String) {
+        for id in (documents[.sharedWishNote] ?? [:]).keys where id.hasPrefix(sharedWishId) { purge(.sharedWishNote, id: id) }
+        noteTexts = noteTexts.filter { !$0.key.hasPrefix(sharedWishId) }
+    }
+
     func setMembers(_ members: [String], names: [String: String], leftAt: Date?, sharedWishId: String) {
         let timestamp = nextTimestamp()
         guard var wish = documents[.sharedWish]?[sharedWishId] else { return }
@@ -124,6 +158,55 @@ extension FakeSyncServer {
             step.serverUpdatedAt = timestamp
             store(.sharedWishStep, id: id, step)
         }
+    }
+}
+
+/// 기기 하나가 보는 서버 (GH-223). 글 읽기 규칙은 로그인한 사람에 따라 달라 기기마다 하나씩 둔다
+final class FakeDeviceRemote: RemoteWishStore, @unchecked Sendable {
+    let server: FakeSyncServer
+    let uid: () -> String?
+    var isOffline = false
+    /// 표시는 받는데 글 읽기만 실패
+    var failTextFetch = false
+
+    init(server: FakeSyncServer, uid: @escaping () -> String?) {
+        self.server = server
+        self.uid = uid
+    }
+
+    private func checkOnline() throws {
+        if isOffline { throw FakeSyncServer.Failure() }
+    }
+
+    func push(_ documents: [SyncDocument], metadata: SyncMetadata) async throws {
+        try checkOnline()
+        try await server.push(documents, metadata: metadata)
+    }
+
+    func pull(_ collection: SyncCollection, uid: String, after cursor: RemoteTimestamp?) async throws -> [SyncDocument] {
+        try checkOnline()
+        return try await server.pull(collection, uid: uid, after: cursor)
+    }
+
+    func pushShared(_ documents: [SyncDocument], memberUids: [String], metadata: SyncMetadata) async throws {
+        try checkOnline()
+        try await server.pushShared(documents, memberUids: memberUids, metadata: metadata)
+    }
+
+    func fetchSharedWish(id: String) async throws -> SyncDocument? {
+        try checkOnline()
+        return try await server.fetchSharedWish(id: id)
+    }
+
+    func pushNote(_ document: SyncDocument, memberUids: [String], metadata: SyncMetadata) async throws {
+        try checkOnline()
+        try await server.pushNote(document, memberUids: memberUids, metadata: metadata)
+    }
+
+    func fetchNoteText(id: String) async throws -> String? {
+        try checkOnline()
+        if failTextFetch { throw FakeSyncServer.Failure() }
+        return uid().flatMap { server.readableNoteText(id: id, uid: $0) }
     }
 }
 
@@ -196,6 +279,7 @@ final class FakeTogetherStore: RemoteTogetherStore, @unchecked Sendable {
         guard let members = members(of: sharedWishId), members.contains(uid) else { return }
         if onlyIfAlone, members.count > 1 { throw TogetherError.full }
         shared.invites = shared.invites.filter { $0.value.sharedWishId != sharedWishId }
+        server.purgeNotes(sharedWishId: sharedWishId)
         let rest = members.filter { $0 != uid }
         if rest.isEmpty {
             for (id, step) in server.documents[.sharedWishStep] ?? [:] where step.fields["sharedWishId"]?.stringValue == sharedWishId {
@@ -308,6 +392,7 @@ final class SyncTestDevice {
     let repository: WishRepositoryImpl
     let store: SyncStore
     let engine: SyncEngine
+    let remote: FakeDeviceRemote
     let notifications = MockNotificationManager()
     let logManager = MockLogManager()
     let photoStorage = MockWishPhotoStorage()
@@ -327,13 +412,14 @@ final class SyncTestDevice {
         self.clock = clock
         database = try AppDatabase.makeInMemory()
         store = SyncStore(database: database)
+        remote = FakeDeviceRemote(server: server) { [store] in store.currentUid() }
         var nowBox: (() -> Date)?
         repository = WishRepositoryImpl(database: database, now: { nowBox?() ?? Date() })
         var reload: (() -> Void)?
         var photosDownloaded: (() -> Void)?
         engine = SyncEngine(dependency: .init(
             store: store,
-            remote: server,
+            remote: remote,
             photos: photoServer,
             photoStorage: photoStorage,
             photosDidDownload: { photosDownloaded?() },

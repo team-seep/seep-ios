@@ -15,6 +15,8 @@ struct WishTogether: Hashable {
     let status: Status
     /// 상대가 먼저 이뤘다고 했다
     var isFinishedByPartner = false
+    /// 이룬 뒤 둘이 남긴 한마디 (GH-223)
+    var notes = TogetherNotes()
 
     /// 상대가 들어와 있다. 초대 중이거나 상대가 나갔으면 아니다
     var isWithPartner: Bool { partnerName != nil }
@@ -31,6 +33,20 @@ struct WishTogether: Hashable {
     }
 }
 
+/// 둘의 한마디 (GH-223). 둘 다 남겨야 상대 글이 열린다
+struct TogetherNotes: Hashable {
+    enum Partner: Hashable {
+        case none
+        /// 남겼지만 글은 아직 이 기기에 없다
+        case locked
+        case opened(String)
+    }
+
+    /// 내가 남긴 글. nil 이면 안 남김
+    var mine: String?
+    var partner: Partner = .none
+}
+
 /// 같이 하는 단계를 체크한 사람
 enum WishStepChecker: Hashable {
     case me
@@ -43,6 +59,8 @@ enum TogetherText {
     static let nameMaxLength = 10
     static let titleMaxLength = 40
     static let emojiMaxLength = 16
+    /// 한마디 입력은 40자(글자 수)까지다. 이모지는 한 글자가 여러 UTF-16 이라 넉넉히 둔다. 규칙의 제한과 같다 (GH-223)
+    static let noteMaxLength = 400
 
     static func clipped(_ text: String, to limit: Int) -> String {
         guard text.utf16.count > limit else { return text }
@@ -63,6 +81,12 @@ enum TogetherText {
     /// 이모지는 잘라 쓰면 다른 그림이 되므로 넘치면 비운다
     static func emoji(_ text: String) -> String {
         text.utf16.count > emojiMaxLength ? "" : text
+    }
+
+    /// 앞뒤 공백을 지운 한마디. 비었으면 nil
+    static func cleanedNote(_ text: String) -> String? {
+        let note = clipped(text.trimmingCharacters(in: .whitespacesAndNewlines), to: noteMaxLength)
+        return note.isEmpty ? nil : note
     }
 
     /// 앞뒤 공백을 지운 이름. 비었으면 nil
