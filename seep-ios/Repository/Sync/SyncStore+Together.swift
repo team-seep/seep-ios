@@ -55,6 +55,8 @@ struct TogetherApply {
     private let notesBefore: [String: SharedWishNoteRecord]
     /// 이 배치에서 받은 한마디 표시 (GH-223)
     private let noteIds: Set<String>
+    /// 이 배치에서 받은 위시 중 받기 전에 이룬 것
+    private let finishedBefore: Set<String>
 
     init(documents: [SyncDocument], in db: Database) throws {
         let wishIds = documents.filter { $0.collection == .wish }.map(\.id)
@@ -64,6 +66,7 @@ struct TogetherApply {
                 .map { (row: Row) -> (String, String) in (row["id"], row["sharedWishId"]) }
                 .filter { wishIds.contains($0.0) }
         )
+        finishedBefore = try Set(String.fetchAll(db, sql: "SELECT id FROM wish WHERE isSuccess")).intersection(wishIds)
         sharedIds = Set(documents.compactMap(\.sharedWishId)).union(linksBefore.values)
         sharedStepIds = documents.filter { $0.collection == .sharedWishStep }.map(\.id)
         noteIds = Set(documents.filter { $0.collection == .sharedWishNote }.map(\.id))
@@ -107,6 +110,9 @@ struct TogetherApply {
                 }
                 result.rowsToPush += relinked.stepIds.map { (.sharedWishStep, $0) }
                 if let noteId = relinked.noteId { result.rowsToPush.append((.sharedWishNote, noteId)) }
+                if let noteId = try withdrawNoteIfUnfinished(wishId: wishId, link: .init(copy: copy, uid: uid), in: db) {
+                    result.rowsToPush.append((.sharedWishNote, noteId))
+                }
                 result.rowsToPush += try replaceSoloSteps(wishId: wishId, in: db).map { (.wishStep, $0) }
                 if try SharedWishStore.align(wishId: wishId, with: copy, in: db) || hasChanged(copy)
                     || hasChangedSteps(of: sharedId, in: db) || hasChangedNotes(of: sharedId, in: db) {
@@ -124,6 +130,14 @@ struct TogetherApply {
             }
         }
         return result
+    }
+
+    /// 내 다른 기기에서 완료를 취소했다. 그 기기가 한마디를 아직 모르거나 예전 버전이면 거두지 못하므로 여기서 거둔다 (GH-223 R-8).
+    /// 이룬 상태에서 바뀐 것만 본다 — 원래 안 이룬 것으로 알던 기기는 다른 기기가 이루고 남긴 것을 아직 못 받았을 수 있다
+    private func withdrawNoteIfUnfinished(wishId: String, link: SharedWishStore.Link, in db: Database) throws -> String? {
+        guard finishedBefore.contains(wishId), try !isFinishedByMe(wishId: wishId, in: db),
+              try SharedWishNoteStore.withdraw(link: link, now: Date(), in: db) else { return nil }
+        return SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid)
     }
 
     private func isFinishedByMe(wishId: String, in db: Database) throws -> Bool {

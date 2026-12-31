@@ -4,7 +4,7 @@ import Observation
 extension LeaveNoteSheetViewModel {
     enum Action: Equatable {
         case inputNote(String)
-        /// "남길게요"·키보드 Return
+        /// "남길게요". 키보드 완료 키는 키보드만 내린다
         case tapLeave
         case routeHandled
     }

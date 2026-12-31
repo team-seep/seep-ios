@@ -339,7 +339,94 @@ final class TogetherNoteSyncTests: TogetherSyncTestCase {
         XCTAssertEqual(notes(jieun), TogetherNotes(mine: "또 가고 싶어", partner: .none))
     }
 
+    func test_GH223_TC12_거두고다시남긴것을못올리고로그아웃해도_다시로그인하면새글로바뀐다() async throws {
+        // Given: 서버에는 첫 글이 있다
+        try await startFinished()
+        try leaveMinjun()
+        await syncBoth()
+        minjun.device.remote.isOffline = true
+        try minjun.notes.withdraw(wishId: "w1").get()
+        try leaveMinjun("다시 적어 봤어")
+        await minjun.device.engine.endSession(unbindDevice: false, flushPending: true)
+
+        // When
+        minjun.device.remote.isOffline = false
+        tick()
+        await minjun.signIn()
+        await minjun.sync()
+
+        // Then
+        XCTAssertEqual(server.noteTexts, ["\(sharedId)_minjun": "다시 적어 봤어"])
+        XCTAssertEqual(notes(minjun)?.mine, "다시 적어 봤어")
+    }
+
+    func test_GH223_TC12_이룬것을모르고로그아웃한기기가_다시로그인해도_한마디를거두지않는다() async throws {
+        // Given: 다른 기기는 이루기 전에 로그아웃했다
+        jieunWishId = try await startTogether()
+        sharedId = try sharedId(minjun, "w1")
+        let other = try makeDevice("minjun")
+        other.device.clock = minjun.device.clock
+        await other.signIn()
+        await other.device.engine.endSession(unbindDevice: false, flushPending: true)
+        tick()
+        try finish(minjun, "w1")
+        try leaveMinjun()
+        await syncBoth()
+
+        // When
+        other.device.clock = minjun.device.clock
+        await other.signIn()
+        await other.sync()
+        await syncBoth()
+
+        // Then
+        XCTAssertEqual(server.noteTexts, ["\(sharedId)_minjun": "바다가 좋았어"])
+        XCTAssertEqual(notes(minjun)?.mine, "바다가 좋았어")
+    }
+
+    func test_GH223_TC12_한마디를모르는다른기기에서취소해도_남긴기기가거둔다() async throws {
+        // Given
+        try await startFinished()
+        let other = try makeDevice("minjun")
+        other.device.clock = minjun.device.clock
+        await other.signIn()
+        try leaveMinjun()
+        await syncBoth()
+
+        // When: 다른 기기는 아직 받지 않았다
+        other.device.clock = minjun.device.clock
+        _ = try other.device.repository.cancelFinish(wishId: "w1").get()
+        await other.sync()
+        XCTAssertFalse(server.noteTexts.isEmpty)
+        await syncBoth()
+
+        // Then
+        XCTAssertEqual(minjun.wish("w1")?.isSuccess, false)
+        XCTAssertTrue(server.noteTexts.isEmpty)
+        XCTAssertEqual(notes(minjun), TogetherNotes())
+    }
+
     // MARK: TC-13
+
+    func test_GH223_TC13_상대가나간줄모르고남기면_다시올리기를되풀이하지않는다() async throws {
+        // Given: 상대의 잠긴 표시를 받은 뒤 상대가 나갔다
+        try await startFinished()
+        try leaveJieun()
+        await syncBoth()
+        try await jieun.manager.leave(sharedWishId: sharedId, blocksPartner: false)
+        server.purgeNotes(sharedWishId: sharedId)
+
+        // When: 앱을 켠 채로 남긴다
+        try leaveMinjun()
+        await minjun.sync(.localChange)
+
+        // Then
+        let status = await minjun.device.engine.status()
+        XCTAssertEqual(status.pendingCount, 0)
+        XCTAssertTrue(server.noteTexts.isEmpty)
+        await minjun.sync()
+        XCTAssertEqual(notes(minjun) ?? TogetherNotes(), TogetherNotes())
+    }
 
     func test_GH223_TC13_그만같이하면_두기기에서지워지고_소감은남고_새상대에게안보인다() async throws {
         // Given

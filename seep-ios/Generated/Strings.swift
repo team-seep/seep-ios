@@ -39,8 +39,17 @@ internal enum Strings {
   internal static var detailCancelFinishDescription: String { Strings.tr("Localization", "detail_cancel_finish_description", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!") }
   /// 취소시 다시 메인 홈에서
   /// 확인할 수 있습니다!
+  /// 내 한마디도 거둬져요.
+  internal static var detailCancelFinishDescriptionWithNote: String { Strings.tr("Localization", "detail_cancel_finish_description_with_note", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n내 한마디도 거둬져요.") }
+  /// 취소시 다시 메인 홈에서
+  /// 확인할 수 있습니다!
   /// 이룬 날 사진도 지워져요.
   internal static var detailCancelFinishDescriptionWithPhoto: String { Strings.tr("Localization", "detail_cancel_finish_description_with_photo", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n이룬 날 사진도 지워져요.") }
+  /// 취소시 다시 메인 홈에서
+  /// 확인할 수 있습니다!
+  /// 이룬 날 사진도 지워져요.
+  /// 내 한마디도 거둬져요.
+  internal static var detailCancelFinishDescriptionWithPhotoAndNote: String { Strings.tr("Localization", "detail_cancel_finish_description_with_photo_and_note", fallback: "취소시 다시 메인 홈에서\n확인할 수 있습니다!\n이룬 날 사진도 지워져요.\n내 한마디도 거둬져요.") }
   /// 아니요
   internal static var detailCancelFinishNo: String { Strings.tr("Localization", "detail_cancel_finish_no", fallback: "아니요") }
   /// 취소할래요
@@ -2510,8 +2519,6 @@ internal enum Strings {
       internal static var view: String { Strings.tr("Localization", "together.news.view", fallback: "보기") }
     }
     internal enum Note {
-      /// 내 한마디도 거둬져요.
-      internal static var cancelFinish: String { Strings.tr("Localization", "together.note.cancel_finish", fallback: "내 한마디도 거둬져요.") }
       /// 이룬 소감을 서로 바꿔 봐요
       internal static var empty: String { Strings.tr("Localization", "together.note.empty", fallback: "이룬 소감을 서로 바꿔 봐요") }
       /// 남기기

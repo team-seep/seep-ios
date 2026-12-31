@@ -278,8 +278,12 @@ private struct WishDetailContent: View {
         case .confirmDelete:
             isDeleteAlertPresented = true
         case .confirmCancelFinish(let deletesFinishPhoto, let withdrawsNote):
-            cancelFinishMessage = (deletesFinishPhoto ? Strings.detailCancelFinishDescriptionWithPhoto : Strings.detailCancelFinishDescription)
-                + (withdrawsNote ? "\n" + Strings.Together.Note.cancelFinish : "")
+            cancelFinishMessage = switch (deletesFinishPhoto, withdrawsNote) {
+            case (true, true): Strings.detailCancelFinishDescriptionWithPhotoAndNote
+            case (true, false): Strings.detailCancelFinishDescriptionWithPhoto
+            case (false, true): Strings.detailCancelFinishDescriptionWithNote
+            case (false, false): Strings.detailCancelFinishDescription
+            }
             isCancelFinishAlertPresented = true
         case .sharePhoto(let wish):
             sharingWish = SharingWish(wish: wish)

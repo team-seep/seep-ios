@@ -187,7 +187,7 @@ actor SyncEngine: SyncEngineProtocol {
         await sendPendingLeaves(uid: uid)
         if trigger == .localChange {
             // 상대가 이미 남겼으면 내가 남긴 자리에서 바로 열린다. 화면에 보이는 일이라 소식으로 알리지 않는다 (GH-223)
-            await openNotes(uid: uid, into: &report)
+            await openNotes(uid: uid, into: &report, resendsMine: false)
             report.news = []
             logPush(report, trigger: trigger)
             return report
@@ -458,12 +458,13 @@ extension SyncEngine {
     }
 
     /// 둘 다 남긴 싶의 상대 글과, 내 다른 기기에서 남긴 내 글을 읽어 온다. 실패하면 다음 동기화에서 다시 읽는다 (GH-223)
-    private func openNotes(uid: String, into report: inout SyncReport) async {
+    /// `resendsMine`은 받아온 뒤에만 켠다. 멤버가 바뀐 줄 모르는 채로 다시 올리면 거부되고, 그 쓰기가 다시 동기화를 불러 되풀이된다
+    private func openNotes(uid: String, into report: inout SyncReport, resendsMine: Bool = true) async {
         do {
             for note in store.notesToOpen(uid: uid) {
                 guard let text = try await dependency.remote.fetchNoteText(id: note.record.id) else {
                     // 상대가 나갔다 다시 들어오면 서버에 내 글이 없다. 다시 올려야 상대 글을 읽을 수 있다
-                    if !note.isMine, try await dependency.remote.fetchNoteText(id: note.myNoteId) == nil {
+                    if resendsMine, !note.isMine, try await dependency.remote.fetchNoteText(id: note.myNoteId) == nil {
                         store.enqueueNote(id: note.myNoteId, now: dependency.now())
                     }
                     continue

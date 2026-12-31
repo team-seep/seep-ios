@@ -24,6 +24,8 @@ enum SharedWishRelink {
             /// nil 이면 거둔 것
             let text: String?
             let partnerUid: String
+            /// 로그아웃한 사이 다른 기기에서 더 늦게 남기거나 거둔 것이 이기게 한다
+            let updatedAt: Date
         }
 
         let title: String
@@ -33,6 +35,9 @@ enum SharedWishRelink {
         let isPending: Bool
         let steps: [Step]
         var pendingNote: PendingNote?
+        /// 로그아웃할 때 이룬 싶이었는지. 로그아웃한 동안 취소한 것과, 이 기기가 이룬 것을 아직 모르는 것을 가린다 (GH-223).
+        /// 이 값이 없던 버전에서 적었으면 nil
+        var isFinished: Bool?
     }
 
     // MARK: - 로그아웃
@@ -60,7 +65,8 @@ enum SharedWishRelink {
             deadlineKind: wish.deadlineKind,
             isPending: try pendingIds(table: SharedWishRecord.databaseTableName, in: db).contains(sharedWishId),
             steps: steps,
-            pendingNote: try pendingNote(sharedWishId: sharedWishId, in: db)
+            pendingNote: try pendingNote(sharedWishId: sharedWishId, in: db),
+            isFinished: wish.isSuccess
         )
         let data = try JSONEncoder().encode(snapshot)
         try SharedWishStore.setStateValue(String(bytes: data, encoding: .utf8), for: keyPrefix + wishId, in: db)
@@ -72,7 +78,7 @@ enum SharedWishRelink {
         let id = SharedWishNoteStore.id(sharedWishId: sharedWishId, uid: link.uid)
         guard try pendingIds(table: SharedWishNoteRecord.databaseTableName, in: db).contains(id),
               let note = try SharedWishNoteRecord.fetchOne(db, key: id) else { return nil }
-        return Snapshot.PendingNote(text: note.deletedAt == nil ? note.text : nil, partnerUid: partnerUid)
+        return Snapshot.PendingNote(text: note.deletedAt == nil ? note.text : nil, partnerUid: partnerUid, updatedAt: note.updatedAt)
     }
 
     static func forget(wishId: String, in db: Database) throws {
@@ -113,13 +119,19 @@ enum SharedWishRelink {
     private static func applyNote(
         of wish: WishRecord, snapshot: Snapshot, link: SharedWishStore.Link, now: Date, in db: Database
     ) throws -> String? {
-        let isChanged: Bool
-        if !wish.isSuccess || (snapshot.pendingNote != nil && snapshot.pendingNote?.text == nil) {
+        var isChanged = false
+        if !wish.isSuccess {
+            // 이 기기가 이룬 것을 모른 채 로그아웃했다면, 다른 기기에서 이루고 남긴 한마디를 거두면 안 된다
+            guard snapshot.isFinished == true else { return nil }
             isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
-        } else if let pending = snapshot.pendingNote, let text = pending.text, pending.partnerUid == link.copy.partnerUid(me: link.uid) {
-            isChanged = try SharedWishNoteStore.leave(text: text, link: link, now: now, in: db)
-        } else {
-            isChanged = false
+        } else if let pending = snapshot.pendingNote {
+            let noteId = SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid)
+            if let received = try SharedWishNoteRecord.fetchOne(db, key: noteId), received.updatedAt >= pending.updatedAt { return nil }
+            // 거두고 다시 남긴 것이면 서버의 옛 글이 살아서 내려와 있다. 거둔 다음 남겨야 새 글로 바뀐다
+            isChanged = try SharedWishNoteStore.withdraw(link: link, now: now, in: db)
+            if let text = pending.text, pending.partnerUid == link.copy.partnerUid(me: link.uid) {
+                isChanged = try SharedWishNoteStore.leave(text: text, link: link, now: now, in: db) || isChanged
+            }
         }
         return isChanged ? SharedWishNoteStore.id(sharedWishId: link.copy.id, uid: link.uid) : nil
     }
@@ -138,7 +150,7 @@ enum SharedWishRelink {
             copy.deadlineKind = wish.deadlineKind
         }
         // 로그아웃한 동안 완료를 취소했다
-        if copy.finishedByUid == link.uid, !wish.isSuccess {
+        if copy.finishedByUid == link.uid, !wish.isSuccess, snapshot.isFinished != false {
             copy.finishedByUid = nil
             copy.finishedAt = nil
         }
