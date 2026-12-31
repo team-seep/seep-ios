@@ -135,7 +135,6 @@ extension HomeViewModel {
         var badges: [Badge] = []
         var sheet: HomeSheet?
         var yearReviewPresentation: YearReviewPresentation?
-        /// 엔딩 크레딧 풀스크린 (GH-212)
         /// 보내주기 시트 "그냥 지울게요" 뒤 삭제 확인 알럿 대상 (GH-30 R-7, GH-132 R-4)
         var releaseAlertWish: Wish?
         /// 같이 이루는 싶을 지울 때 확인 알럿 대상 (GH-201)

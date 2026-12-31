@@ -198,6 +198,8 @@ final class EndingCreditsFeatureTests: ViewModelTestCase {
         // Given
         let viewModel = makeViewModel()
         let video = try openVideoSheet(of: viewModel)
+        // 강제 종료로 남은 지난 영상은 시트를 열 때 지운다
+        XCTAssertEqual(videoMaker.removeLeftoversCount, 1)
 
         // When
         video.send(.tapSend)
