@@ -59,6 +59,8 @@ extension WishDetailViewModel {
         /// 이룬 날 사진이 있으면 확인 문구에 "이룬 날 사진도 지워져요"를 넣는다 (GH-153 R-9)
         case confirmCancelFinish(deletesFinishPhoto: Bool)
         case sharePhoto(Wish)
+        /// 위젯 추가하는 법 (GH-216 R-16)
+        case widgetGuide
         /// 이룬 위시에 이어서 작성 화면을 연다 (GH-84 R-3)
         case chainedWrite(Wish)
         /// 체인의 다른 위시 상세로 간다 (GH-84 R-5)

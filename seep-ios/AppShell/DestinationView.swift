@@ -25,6 +25,8 @@ struct DestinationView: View {
         switch destination {
         case .wishDetail(let id, let isFinished):
             WishDetailScreen(wishId: id, isFinished: isFinished)
+                // 위젯·알림이 스택을 비우고 다른 싶을 열면 같은 자리라 앞 싶의 화면 상태가 남는다 (GH-216)
+                .id(id)
         case .companionWishes(let personId, let name):
             CompanionWishesScreen(person: WishCompanion(personId: personId, name: name))
         case .search(let finishedOnly):

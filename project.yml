@@ -132,6 +132,8 @@ targetTemplates:
       # 단축어·제어 센터가 앱 안에서도 쓰는 위젯 파일
       - widget/control-widget/OpenWriteIntent.swift
       - widget/control-widget/WriteCategoryAppEnum.swift
+      # 둔 위젯에서 고른 싶을 앱이 읽는다 (GH-216 R-12)
+      - widget/photo-widget/PhotoWidgetIntent.swift
       - widget/widget.intentdefinition
     preBuildScripts:
       # 어느 plist 를 넣을지는 빌드 설정 FIREBASE_ENV(Dev·Prod)가 정한다
@@ -210,15 +212,23 @@ targetTemplates:
       - seep-ios/Repository/SharedWishRelink.swift
       - seep-ios/Repository/SharedWishStore.swift
       - seep-ios/Repository/WishRecordStore.swift
+      - seep-ios/Screens/Detail/SoftDeadline.swift
+      - seep-ios/Screens/Home/DdayBadgeStyle+Wish.swift
+      - seep-ios/Screens/Home/WaitingSince.swift
+      - seep-ios/Services/PhotoWidget/WidgetPhotoStore.swift
       - seep-ios/Support/AppLanguage.swift
       - seep-ios/Support/DisplayDate.swift
+      - seep-ios/Support/Extensions/BundleExtensions.swift
       - seep-ios/Support/Extensions/DateExtensions.swift
+      - seep-ios/Support/PhotoDownsampler.swift
+      - seep-ios/Support/SharedAppLock.swift
       - seep-ios/Support/WidgetCheckStore.swift
       - seep-ios/model/Category.swift
       - seep-ios/model/dto/SharedWishRecord.swift
       - seep-ios/model/dto/WishRecord.swift
       - seep-ios/model/presentation/DeadlineKind.swift
       - seep-ios/model/presentation/LockScreenDday.swift
+      - seep-ios/model/presentation/PhotoWidgetContent.swift
       - seep-ios/model/presentation/SeepNotification.swift
       - seep-ios/model/presentation/WidgetCheckAction.swift
       - seep-ios/model/presentation/WidgetCopy.swift

@@ -221,10 +221,10 @@ final class AppRouter {
     }
 
     /// 적금 계획 알림을 눌렀을 때 (GH-121 R-6). 위젯 링크와 달리 탭에 쌓인 화면(다른 위시 상세 등)이 있어도 비우고 그 위시 상세를 연다.
-    /// 시트·작성 화면이 떠 있으면 입력 중일 수 있어 위젯 링크처럼 버린다. 메인이 뜨기 전이면 맡아 둔다
+    /// 시트·작성 화면이 떠 있거나 상세를 고치는 중이면 입력을 잃을 수 있어 위젯 링크처럼 버린다. 메인이 뜨기 전이면 맡아 둔다
     @discardableResult
     func openFromNotification(url: URL) -> WidgetDeepLink? {
-        if isMainReady, presentedModalCount == 0, writeCategory == nil,
+        if isMainReady, presentedModalCount == 0, writeCategory == nil, !isEditingDetail,
            case .wish(let id, _) = WidgetDeepLink(string: url.absoluteString),
            dependency.wishRepository.fetchWish(id: id) != nil {
             wishPath = []
@@ -331,7 +331,7 @@ final class AppRouter {
             return true
         }
         // 다른 화면이 떠 있으면 링크를 버린다. 남기면 다음 실행 때 엉뚱한 화면이 열린다 (GH-50)
-        guard !isShowingAboveRoot else { return false }
+        guard !isShowingAboveRoot || closeWidgetGuide(for: deepLink) else { return false }
 
         switch deepLink {
         case .add(let category, _):
@@ -460,6 +460,21 @@ extension AppRouter {
         padShowsNewYearChallenge = false
     }
 
+    /// 보던 섹션의 목록 열에 쌓는다(상세 ⋯ "홈 화면에 두는 법" 등, GH-216 R-16). 맨 위에 이미 있으면 그대로 두고, 설정에는 쌓을 목록이 없다
+    private func pushOntoPadList(_ destination: AppDestination) -> Bool {
+        if [wishPath, finishedPath, padSectionPath].contains(where: { $0.last == destination }) { return true }
+        switch padSection {
+        case .category:
+            wishPath.append(destination)
+        case .finished:
+            finishedPath.append(destination)
+        case .badges, .placeMap:
+            padSectionPath.append(destination)
+        case .settings: return false
+        }
+        return true
+    }
+
     /// 아이패드에서 다르게 여는 화면이면 열고 true. false 면 지금 탭에 쌓는다
     private func routePadPush(_ destination: AppDestination) -> Bool {
         switch destination {
@@ -490,22 +505,12 @@ extension AppRouter {
             padPlaceMapRequestId += 1
             return true
         case .widgetGuide, .controlGuide, .license:
-            guard padSection == .settings else { return false }
+            guard padSection == .settings else { return pushOntoPadList(destination) }
             padSettingsDetail = destination
             return true
         case .companionWishes:
             // 상세 열에서 눌러도 목록 열에 쌓는다. 모아보기에서 고른 위시는 다시 상세 열에 열린다
-            switch padSection {
-            case .category:
-                wishPath.append(destination)
-            case .finished:
-                finishedPath.append(destination)
-            case .badges, .placeMap:
-                padSectionPath.append(destination)
-            case .settings:
-                return false
-            }
-            return true
+            return pushOntoPadList(destination)
         case .search, .yearReviewList, .visitedStamps, .wishCalendar:
             switch padSection {
             case .badges, .placeMap:

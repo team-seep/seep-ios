@@ -59,6 +59,9 @@ struct RootView: View {
                 Task { await NearbyAlertScheduler.shared.rescheduleMissing() }
                 // 지난 기념일을 흘려보내고 다음 기념일 날짜 3개로 다시 채운다. 동기화·위젯으로 바뀐 완료도 여기서 맞춘다 (GH-131 R-7)
                 OnThisDayNotificationScheduler.shared.requestRefresh()
+                // 사진 위젯용 사본을 맞추고(업데이트 뒤 첫 실행이면 모두 만든다) 위젯 수 로그를 하루 한 번 보낸다 (GH-216)
+                WidgetPhotoSync.shared.appDidBecomeActive()
+                Task { await PhotoWidgetUsageLog().sendIfNeeded() }
                 hasBecomeActive = true
             case .inactive:
                 appLock.send(.phaseChanged(.inactive))

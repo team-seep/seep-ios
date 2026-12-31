@@ -18,7 +18,7 @@ enum WishPhotoStorageError: LocalizedError {
 }
 
 /// 위시 사진 파일 저장소 (GH-36). 앱 컨테이너 `Application Support/WishPhotos/`에 JPEG로 두고 DB에는 파일 이름만 저장한다.
-/// 위젯에는 사진을 보여주지 않아 App Group이 아니라 앱 컨테이너에 둔다.
+/// 원본은 앱 컨테이너에만 둔다. 위젯은 여기를 읽지 못해, 사진 위젯이 쓸 작은 사본을 `WidgetPhotoSync`가 App Group에 따로 만든다 (GH-216 R-11).
 protocol WishPhotoStorage {
     /// 긴 변 1080px 이하 JPEG(품질 0.8)로 줄여 `{위시id}-{uuid}.jpg`로 저장하고 파일 이름을 돌려준다.
     /// 디코딩·인코딩은 메인 스레드 밖에서 하고, 결과는 메인 스레드로 돌려준다 (R-3).
@@ -124,7 +124,7 @@ final class WishPhotoStorageImpl: WishPhotoStorage {
         workQueue.async { [weak self] in
             guard let self else { return }
             let image = CGImageSourceCreateWithURL(url as CFURL, nil)
-                .flatMap { Self.downsample(source: $0, maxPixelSize: maxPixelSize) }
+                .flatMap { PhotoDownsampler.downsample(source: $0, maxPixelSize: maxPixelSize) }
             if let image {
                 self.thumbnailCache.setObject(image, forKey: key)
             }
@@ -136,7 +136,7 @@ final class WishPhotoStorageImpl: WishPhotoStorage {
 
     private func writePhoto(imageData: Data, wishId: String) -> Result<String, WishPhotoStorageError> {
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
-              let image = Self.downsample(source: source, maxPixelSize: Config.maxPixelSize) else {
+              let image = PhotoDownsampler.downsample(source: source, maxPixelSize: Config.maxPixelSize) else {
             return .failure(.invalidImage)
         }
 
@@ -159,17 +159,6 @@ final class WishPhotoStorageImpl: WishPhotoStorage {
             return .failure(.writeFailed)
         }
         return .success(fileName)
-    }
-
-    /// 원본 전체를 디코딩하지 않고 긴 변 `maxPixelSize` 이하로 줄인다. EXIF 방향도 반영한다.
-    private static func downsample(source: CGImageSource, maxPixelSize: Int) -> CGImage? {
-        let options = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
-        ] as CFDictionary
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }
 
     /// 파일 이름에 경로 구분자가 있으면 저장 폴더 밖을 가리킬 수 있어 거른다.

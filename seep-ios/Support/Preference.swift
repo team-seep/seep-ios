@@ -179,6 +179,16 @@ final class Preference {
         }
     }
 
+    /// `photo_widget_installed` 로그를 마지막으로 보낸 날("yyyy-MM-dd"). 하루 1번만 보낸다 (GH-216)
+    var photoWidgetInstalledLogDay: String {
+        set {
+            instance.set(newValue, forKey: "photoWidgetInstalledLogDay")
+        }
+        get {
+            instance.string(forKey: "photoWidgetInstalledLogDay") ?? ""
+        }
+    }
+
     /// 앱 잠금(Face ID·기기 암호)을 켰는지 (GH-46 R-9)
     var isAppLockEnabled: Bool {
         set {

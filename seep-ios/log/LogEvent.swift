@@ -392,4 +392,8 @@ enum LogObjectId: String {
     case acceptTogether = "accept_together"
     /// '그만 같이 하기' 확인 (GH-201)
     case leaveTogether = "leave_together"
+    /// 사진 위젯을 눌러 앱이 열림 (GH-216)
+    case photoWidget = "photo_widget"
+    /// 상세 ⋯ "홈 화면에 두는 법" (GH-216)
+    case photoWidgetGuide = "photo_widget_guide"
 }

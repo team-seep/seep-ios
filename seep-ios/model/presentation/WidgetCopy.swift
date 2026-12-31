@@ -1,11 +1,13 @@
 import Foundation
 
-/// 예전 홈 화면 위젯 4종의 kind. 바꾸면 이미 홈 화면에 둔 위젯이 사라지므로 타입 이름 그대로 둔다 (GH-87 R-1, TC-2)
+/// 홈 화면 위젯의 kind. 바꾸면 이미 홈 화면에 둔 위젯이 사라지므로 타입 이름 그대로 둔다 (GH-87 R-1, TC-2)
 enum WidgetKind {
     static let smallWrite = "SmallWriteWidget"
     static let smallRemain = "SmallRemainWidget"
     static let mediumHorizontal = "MediumHorizontalWidget"
     static let mediumVertical = "MediumVerticalWidget"
+    /// 사진 위젯 (GH-216)
+    static let photo = "PhotoWidget"
 }
 
 /// 작게 쓰기 위젯 문구·링크 (GH-87 R-1). 탭하면 그 카테고리 작성 화면 (TC-6)

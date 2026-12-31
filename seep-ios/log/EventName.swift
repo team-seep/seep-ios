@@ -28,4 +28,6 @@ enum EventName: String {
     case photoAiAnalyze = "photo_ai_analyze"
     /// 같이 하는 단계를 체크함. 풀 때·혼자 싶은 보내지 않는다 (GH-201)
     case togetherStepChecked = "together_step_checked"
+    /// 사진 위젯을 둔 기기에서 앱을 켬. 하루 1번 (+count: 위젯 수) (GH-216)
+    case photoWidgetInstalled = "photo_widget_installed"
 }

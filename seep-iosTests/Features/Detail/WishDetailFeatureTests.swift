@@ -153,8 +153,8 @@ final class WishDetailFeatureTests: ViewModelTestCase {
 
         // Then
         let items = menuItems(viewModel.route)
-        XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .letGo, .delete]) // GH-132: 보내주기
-        XCTAssertEqual(items?.map(\.title), ["캘린더에 추가", "공유하기", "보내주기", "삭제하기"])
+        XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .photoWidgetGuide, .letGo, .delete]) // GH-132: 보내주기, GH-216: 사진 위젯
+        XCTAssertEqual(items?.map(\.title), ["캘린더에 추가", "공유하기", "홈 화면에 두는 법", "보내주기", "삭제하기"])
         XCTAssertFalse(items?.map(\.title).contains("수정하기") ?? true)
         XCTAssertEqual(items?.filter(\.isDestructive), [.delete])
         let events = clickEvents(objectId: .detailMore)
@@ -173,6 +173,46 @@ final class WishDetailFeatureTests: ViewModelTestCase {
 
         // Then
         XCTAssertEqual(items, [.addCalendar(isAdded: false), .share, .letGo, .delete]) // GH-132: 보내주기
+    }
+
+    // MARK: GH-216 TC17·TC18
+
+    func test_GH216_TC18_사진있는이루지않은싶메뉴에서_홈화면에두는법을누르면_위젯안내가열리고_로그1건() {
+        // Given
+        mockStorage.existingFileNames = ["wish-1-photo.jpg"]
+        let viewModel = makeViewModel(wish: makeWish(photoFileName: "wish-1-photo.jpg"), mode: .fromHome)
+        viewModel.send(.tapMore)
+        XCTAssertEqual(menuItems(viewModel.route)?.contains(.photoWidgetGuide), true)
+        viewModel.send(.routeHandled)
+
+        // When
+        viewModel.send(.selectMoreItem(.photoWidgetGuide))
+
+        // Then
+        XCTAssertEqual(viewModel.route, .widgetGuide)
+        let events = clickEvents(objectId: .photoWidgetGuide)
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?.screen, .wishDetail)
+        XCTAssertEqual(events.first?.extraParameters?[.objectType] as? LogObjectType, .button)
+        XCTAssertEqual(LogObjectId.photoWidgetGuide.rawValue, "photo_widget_guide")
+    }
+
+    func test_GH216_TC18_사진이없거나_이룬싶이면_홈화면에두는법이없다() {
+        // Given: (위시, 연 곳)
+        mockStorage.existingFileNames = ["wish-1-photo.jpg"]
+        let cases: [(wish: Wish, mode: DetailMode)] = [
+            (makeWish(), .fromHome),
+            (makeWish(photoFileName: "missing.jpg"), .fromHome),
+            (makeWish(isSuccess: true, photoFileName: "wish-1-photo.jpg"), .fromHome),
+            (makeWish(isSuccess: true, photoFileName: "wish-1-photo.jpg"), .fromFinish)
+        ]
+        for testCase in cases {
+            let viewModel = makeViewModel(wish: testCase.wish, mode: testCase.mode)
+            // When
+            viewModel.send(.tapMore)
+            // Then
+            XCTAssertEqual(menuItems(viewModel.route)?.contains(.photoWidgetGuide), false)
+        }
     }
 
     // MARK: GH-59 TC9
