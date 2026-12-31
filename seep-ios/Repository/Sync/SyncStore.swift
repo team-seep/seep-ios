@@ -398,6 +398,8 @@ final class SyncStore {
     private static func document(collection: SyncCollection, row: Row) -> SyncDocument {
         var fields: [String: SyncValue] = [:]
         for (column, value) in row where column != "id" {
+            // 이 기기가 모르는 응원 링크를 서버에서 지우지 않게 NULL 이면 아예 올리지 않는다 (GH-196, `CheerLinkMark`)
+            if column == WishRecord.Columns.cheerLinkId.name, value.isNull { continue }
             fields[column] = syncValue(value)
         }
         return SyncDocument(collection: collection, id: row["id"], fields: fields)

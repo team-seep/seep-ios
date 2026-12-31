@@ -44,7 +44,9 @@ final class CheerLinkRepositoryImpl: CheerLinkRepository {
                 throw WishRecordStore.StoreError.targetNotFound
             }
             if let existing = wish.cheerLinkId { return existing }
-            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = linkId }
+            try WishRecordStore.updateWish(id: wishId, now: now, in: db) {
+                $0.cheerLinkId = CheerLinkMark.turningOn(linkId, after: $0.cheerLinkId)
+            }
             return linkId
         }
     }
@@ -53,14 +55,14 @@ final class CheerLinkRepositoryImpl: CheerLinkRepository {
         write { db, now in
             guard let linkId = try CheerLinkStore.linkId(wishId: wishId, in: db) else { return }
             try CheerLinkStore.scheduleRevoke(linkId: linkId, in: db)
-            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = CheerLinkMark.off(linkId) }
+            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = CheerLinkMark.off($0.cheerLinkId) }
         }
     }
 
     func detach(linkId: String) {
         _ = write { db, now in
             for (wishId, id) in try CheerLinkStore.links(in: db) where id == linkId {
-                try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = CheerLinkMark.off(linkId) }
+                try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = CheerLinkMark.off($0.cheerLinkId) }
             }
         }
     }

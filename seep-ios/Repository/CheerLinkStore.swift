@@ -2,31 +2,47 @@ import Foundation
 
 import GRDB
 
-/// `wish.cheerLinkId`에 적는 값 (GH-196). 켜 둔 링크는 id 그대로, 끈 링크는 `off:{id}`, NULL 은 "링크를 모른다"다.
-/// 끈 것과 모르는 것을 NULL 하나로 적으면, 링크를 아직 못 받은 기기가 다른 값을 고쳐 올릴 때 친구에게 보낸 링크가 꺼진다
+/// `wish.cheerLinkId`에 적는 값 (GH-196). 처음 켠 링크는 `{id}`, 껐다가 n번째로 켠 링크는 `{n}:{id}`,
+/// 끈 링크는 앞에 `off:`가 붙고, NULL 은 "링크를 모른다"다.
+/// 끈 것과 모르는 것을 구분하지 않거나 순번이 없으면, 링크를 아직 못 받은 기기가 다른 값을 고쳐 올릴 때 친구에게 보낸 링크가 꺼진다
 enum CheerLinkMark {
     private static let offPrefix = "off:"
 
+    /// 켜 둔 링크의 id. 껐거나 모르면 nil
     static func liveId(_ value: String?) -> String? {
         guard let value, !value.hasPrefix(offPrefix) else { return nil }
-        return value
+        return value.split(separator: ":").last.map(String.init)
     }
 
     static func off(_ value: String?) -> String? {
-        liveId(value).map { offPrefix + $0 } ?? value
+        guard let value, !value.hasPrefix(offPrefix) else { return value }
+        return offPrefix + value
     }
 
-    /// 두 기기의 값을 합친다. 아는 쪽이 모르는 쪽을, 끈 표시가 같은 링크의 켜짐을, 켜 둔 새 링크가 옛 링크의 끈 표시를 이긴다.
-    /// 서로 다른 링크를 켰으면 `newer`(시각이 같으면 양쪽이 같은 답을 내도록 큰 쪽)를 고른다
+    /// 새로 켠 링크. 앞서 끈 링크가 있으면 순번을 올려, 옛 링크를 아직 든 기기의 값이 이기지 못하게 한다
+    static func turningOn(_ linkId: String, after value: String?) -> String {
+        guard let value else { return linkId }
+        return "\(generation(value) + 1):\(linkId)"
+    }
+
+    /// 두 기기의 값을 합친다. 아는 쪽이 모르는 쪽을, 나중 순번이 앞 순번을, 끈 표시가 같은 링크의 켜짐을 이긴다.
+    /// 두 기기가 따로 켜서 순번이 같으면 `newer`(시각이 같으면 양쪽이 같은 답을 내도록 큰 쪽)를 고른다
     static func merged(local: String?, remote: String?, newer: String?) -> String? {
         guard let local else { return remote }
         guard let remote, remote != local else { return local }
+        let (localGeneration, remoteGeneration) = (generation(local), generation(remote))
+        if localGeneration != remoteGeneration { return localGeneration > remoteGeneration ? local : remote }
         if off(local) == off(remote) { return off(local) }
         switch (liveId(local), liveId(remote)) {
         case (nil, .some): return remote
         case (.some, nil): return local
         default: return newer ?? max(local, remote)
         }
+    }
+
+    private static func generation(_ value: String) -> Int {
+        let parts = value.split(separator: ":").filter { $0 != "off" }
+        return parts.count == 2 ? Int(parts[0]) ?? 1 : 1
     }
 }
 

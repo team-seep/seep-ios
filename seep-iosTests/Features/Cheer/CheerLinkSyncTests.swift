@@ -369,6 +369,51 @@ final class CheerLinkSyncTests: XCTestCase {
         XCTAssertEqual(cheer.links[link1]?.isRevoked, true)
     }
 
+    func test_GH196_TC9_껐다가다시켠뒤_옛링크를든기기가고쳐도_새링크는끊기지않는다() async throws {
+        // Given: 두 기기 모두 첫 링크를 안다. 폰에서 끄고 새 링크를 켰다
+        try await startCheering()
+        await pad.signIn()
+        await pad.sync()
+        _ = try phone.manager.stop(wishId: "w1").get()
+        _ = try await phone.manager.createLink(wishId: "w1")
+        await phone.sync()
+
+        // When: 그 사실을 모르는 패드가 더 나중에 고친다
+        pad.device.clock = phone.device.clock.addingTimeInterval(60)
+        _ = try pad.device.repository.toggleStep(wishId: "w1", stepId: "s2").get()
+        await pad.sync(.localChange)
+        phone.device.clock = pad.device.clock
+        await phone.sync()
+        await phone.sync()
+        await pad.sync()
+
+        // Then
+        XCTAssertEqual(phone.wish("w1")?.cheerLinkId, link2)
+        XCTAssertEqual(pad.wish("w1")?.cheerLinkId, link2)
+        XCTAssertEqual(cheer.links[link1]?.isRevoked, true)
+        XCTAssertEqual(cheer.links[link2]?.isRevoked, false)
+        XCTAssertEqual(cheer.links[link2]?.copy.stepsDone, 2)
+    }
+
+    func test_GH196_TC9_링크를모르는기기가고치면_다시받을때바로채워진다() async throws {
+        // Given: 패드는 링크를 켜기 전의 싶만 받았다
+        await phone.signIn()
+        _ = try phone.device.repository.addWish(hallasan()).get()
+        await phone.sync()
+        await pad.signIn()
+        await pad.sync()
+        _ = try await phone.manager.createLink(wishId: "w1")
+        await phone.sync()
+
+        // When: 폰은 다시 열지 않는다
+        pad.device.clock = phone.device.clock.addingTimeInterval(60)
+        _ = try pad.device.repository.toggleStep(wishId: "w1", stepId: "s2").get()
+        await pad.sync()
+
+        // Then
+        XCTAssertEqual(pad.wish("w1")?.cheerLinkId, link1)
+    }
+
     func test_GH196_TC9_업데이트전에받은싶도_다시받아링크가채워진다() async throws {
         // Given: 패드는 링크를 모르는 앱이라 링크 없이 받았다
         try await startCheering()
@@ -398,6 +443,13 @@ final class CheerLinkSyncTests: XCTestCase {
         XCTAssertEqual(merged("B", "off:A"), "B")
         XCTAssertEqual(merged("off:A", "B"), "B")
         XCTAssertEqual(merged("A", "B"), merged("B", "A"))
+        XCTAssertEqual(merged("2:B", "A"), "2:B")
+        XCTAssertEqual(merged("A", "2:B"), "2:B")
+        XCTAssertEqual(merged("A", "off:2:B"), "off:2:B")
+        XCTAssertEqual(CheerLinkMark.merged(local: "2:B", remote: "A", newer: "A"), "2:B")
+        XCTAssertEqual(CheerLinkMark.turningOn("C", after: "off:2:B"), "3:C")
+        XCTAssertEqual(CheerLinkMark.liveId("3:C"), "C")
+        XCTAssertNil(CheerLinkMark.liveId("off:3:C"))
         XCTAssertEqual(CheerLinkMark.merged(local: "A", remote: "B", newer: "A"), "A")
     }
 

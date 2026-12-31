@@ -166,7 +166,8 @@ final class DetailCheerViewModel {
                 let section = makeSection(summary)
                 if section != state.section { state.section = section }
             } catch {
-                return
+                // 읽지 못했으면 다음에 보일 때 바로 다시 읽는다
+                self?.lastRead = nil
             }
         }
     }
