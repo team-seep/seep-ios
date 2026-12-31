@@ -16,13 +16,27 @@ enum PhotoDownsampler {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }
 
-    static func jpegData(contentsOf url: URL, maxPixelSize: Int, compressionQuality: CGFloat) -> Data? {
+    /// - Parameter cropsToSquare: 가운데를 정사각으로 자른다
+    static func jpegData(
+        contentsOf url: URL,
+        maxPixelSize: Int,
+        compressionQuality: CGFloat,
+        cropsToSquare: Bool = false
+    ) -> Data? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = downsample(source: source, maxPixelSize: maxPixelSize) else { return nil }
+              let downsampled = downsample(source: source, maxPixelSize: maxPixelSize),
+              let image = cropsToSquare ? downsampled.croppedToSquare : downsampled else { return nil }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
         let properties = [kCGImageDestinationLossyCompressionQuality: compressionQuality] as CFDictionary
         CGImageDestinationAddImage(destination, image, properties)
         return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+}
+
+private extension CGImage {
+    var croppedToSquare: CGImage? {
+        let side = min(width, height)
+        return cropping(to: CGRect(x: (width - side) / 2, y: (height - side) / 2, width: side, height: side))
     }
 }

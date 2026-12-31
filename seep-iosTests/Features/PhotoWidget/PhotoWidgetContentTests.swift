@@ -192,6 +192,44 @@ final class PhotoWidgetContentTests: XCTestCase {
         XCTAssertEqual(router.finishedPath, [.wishDetail(id: "jeju", isFinished: true)])
     }
 
+    // MARK: GH-216 TC18
+    func test_GH216_TC18_위젯안내를보던중_사진위젯을누르면_안내를닫고_상세를연다() throws {
+        // Given
+        try add("jeju")
+        let url = try XCTUnwrap(content(.wish(id: "jeju")).url)
+        let router = AppRouter(dependency: .init(wishRepository: wishes, deepLinkStore: Preference(name: "test-gh216-router")))
+        router.mainDidAppear()
+        router.push(.wishDetail(id: "jeju", isFinished: false))
+        router.push(.widgetGuide)
+
+        // When
+        let handled = router.open(url: url)
+
+        // Then
+        XCTAssertEqual(handled, .wish(id: "jeju", source: .photoWidget))
+        XCTAssertEqual(router.wishPath, [.wishDetail(id: "jeju", isFinished: false)])
+    }
+
+    func test_GH216_TC18_안내가아닌화면이나_작성중이면_사진위젯링크도_지금처럼버린다() throws {
+        // Given
+        try add("jeju")
+        let url = try XCTUnwrap(content(.wish(id: "jeju")).url)
+        let router = AppRouter(dependency: .init(wishRepository: wishes, deepLinkStore: Preference(name: "test-gh216-router")))
+        router.mainDidAppear()
+
+        // When / Then: 검색 화면
+        router.push(.search(finishedOnly: false))
+        XCTAssertNil(router.open(url: url))
+        XCTAssertEqual(router.wishPath, [.search(finishedOnly: false)])
+
+        // When / Then: 안내 위에 작성 화면
+        router.wishPath = [.widgetGuide]
+        router.writeCategory = .wantToDo
+        XCTAssertNil(router.open(url: url))
+        XCTAssertEqual(router.wishPath, [.widgetGuide])
+        XCTAssertEqual(router.writeCategory, .wantToDo)
+    }
+
     // MARK: GH-216 TC6
 
     func test_GH216_TC6_고른싶을지우거나보내주면_다른싶을골라주세요이고_다른싶으로바꾸지않는다() throws {

@@ -70,6 +70,8 @@ final class WidgetPhotoSync: WidgetPhotoSyncing, @unchecked Sendable {
         observation = dependency.observeChanges { [weak self] in
             self?.requestSync(alwaysReloads: true)
         }
+        // DB 를 못 열면 observation 이 nil 로 남아 켤 때마다 여기로 온다. 알림은 한 번만 듣는다
+        guard photoDownloadObserver == nil else { return }
         // 받은 사진은 DB 를 바꾸지 않아 관찰에 안 잡힌다 (R-12)
         photoDownloadObserver = NotificationCenter.default.addObserver(
             forName: .wishPhotosDidDownload, object: nil, queue: nil

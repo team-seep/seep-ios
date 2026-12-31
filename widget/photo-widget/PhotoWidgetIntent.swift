@@ -77,18 +77,23 @@ struct PhotoWishCatalog {
 
     /// 이루지 않은 싶 모두, 사진 있는 싶 먼저
     func options() -> [PhotoWishEntity] {
+        makeOptions(repository.fetchUnfinishedWishes())
+    }
+
+    /// 썸네일은 찾은 싶에만 만든다. 위젯 확장은 쓸 수 있는 메모리가 작다
+    func search(_ text: String) -> [PhotoWishEntity] {
+        let keyword = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else { return options() }
+        return makeOptions(repository.fetchUnfinishedWishes().filter { $0.title.localizedStandardContains(keyword) })
+    }
+
+    private func makeOptions(_ wishes: [Wish]) -> [PhotoWishEntity] {
         PhotoWidgetOrder.sorted(
-            repository.fetchUnfinishedWishes(),
+            wishes,
             hasPhoto: { store.contains($0.photoFileName) },
             now: now,
             calendar: calendar
         ).map(makeEntity)
-    }
-
-    func search(_ text: String) -> [PhotoWishEntity] {
-        let keyword = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !keyword.isEmpty else { return options() }
-        return options().filter { $0.title.localizedStandardContains(keyword) }
     }
 
     /// 고른 싶을 이뤘거나 지웠어도 반드시 돌려준다. 못 찾았다고 빼면 iOS 가 고른 값을 지워 위젯이 자동으로 바뀐다 (R-9)

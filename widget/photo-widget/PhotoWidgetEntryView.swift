@@ -23,7 +23,12 @@ struct PhotoWidgetEntryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .widgetURL(entry.content.url)
-        .widgetBackground(.gray1)
+        .widgetBackground(background)
+    }
+
+    /// 중형 빈 상태의 버튼 바탕이 gray1 이라, 빈 상태만 다른 홈 위젯과 같은 gray2 를 쓴다
+    private var background: Color {
+        entry.content == .empty ? .gray2 : .gray1
     }
 
     /// 고른 싶을 지우거나 보내줬을 때 (R-9)
@@ -84,7 +89,7 @@ private struct PhotoWidgetWishView: View {
                     .font(.system(size: 56))
             }
             VStack(alignment: .leading, spacing: 2) {
-                PhotoWidgetBadge(badge: item.badge)
+                PhotoWidgetBadge(badge: item.badge, isOnPhoto: photo != nil)
                 Spacer(minLength: 0)
                 Text(verbatim: photo == nil ? item.title : "\(item.emoji) \(item.title)")
                     .font(.appleBold(size: 15))
@@ -106,6 +111,7 @@ private struct PhotoWidgetWishView: View {
 
 private struct PhotoWidgetBadge: View {
     let badge: PhotoWidgetItem.Badge
+    let isOnPhoto: Bool
     @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
@@ -115,11 +121,18 @@ private struct PhotoWidgetBadge: View {
                 case .dday(let style):
                     DdayBadge(style: style, farFutureText: Strings.homeInFarFurture, noDateText: Strings.homeNoDeanline)
                 case .finished:
-                    label(Strings.Widget.Photo.finished, background: .tennisGreen)
+                    label(Strings.Widget.Photo.finished) { Color.tennisGreen }
                 }
             } else {
-                // 색을 버리는 모드에서 불투명한 뱃지 배경은 글자를 덮는다. 옅은 바탕만 남긴다
-                label(text, background: .onAccent.opacity(0.25))
+                // 색을 버리는 모드에서 불투명한 뱃지 배경은 글자를 덮는다.
+                // 사진 위에서는 어두운 바탕을 이미지로 깔아 밝은 사진에서도 흰 글자가 읽히게 한다 (R-6)
+                label(text) {
+                    if isOnPhoto {
+                        PhotoScrim(style: .solid)
+                    } else {
+                        Color.onAccent.opacity(0.25)
+                    }
+                }
             }
         }
         .minimumScaleFactor(0.8)
@@ -133,11 +146,11 @@ private struct PhotoWidgetBadge: View {
     }
 
     /// `DdayBadge`와 같은 크기
-    private func label(_ text: String, background: Color) -> some View {
+    private func label(_ text: String, @ViewBuilder background: () -> some View) -> some View {
         Text(verbatim: text)
             .font(.appleBold(size: 11))
             .foregroundStyle(Color.onAccent)
             .padding(EdgeInsets(top: 3, leading: 6, bottom: 1, trailing: 6))
-            .background(background, in: RoundedRectangle(cornerRadius: 4))
+            .background { background().clipShape(RoundedRectangle(cornerRadius: 4)) }
     }
 }

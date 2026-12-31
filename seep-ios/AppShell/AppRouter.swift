@@ -331,7 +331,7 @@ final class AppRouter {
             return true
         }
         // 다른 화면이 떠 있으면 링크를 버린다. 남기면 다음 실행 때 엉뚱한 화면이 열린다 (GH-50)
-        guard !isShowingAboveRoot else { return false }
+        guard !isShowingAboveRoot || closeWidgetGuide(for: deepLink) else { return false }
 
         switch deepLink {
         case .add(let category, _):
@@ -460,8 +460,9 @@ extension AppRouter {
         padShowsNewYearChallenge = false
     }
 
-    /// 보던 섹션의 목록 열에 쌓는다(상세 ⋯ "홈 화면에 두는 법" 등, GH-216 R-16). 설정에는 쌓을 목록이 없다
+    /// 보던 섹션의 목록 열에 쌓는다(상세 ⋯ "홈 화면에 두는 법" 등, GH-216 R-16). 맨 위에 이미 있으면 그대로 두고, 설정에는 쌓을 목록이 없다
     private func pushOntoPadList(_ destination: AppDestination) -> Bool {
+        if [wishPath, finishedPath, padSectionPath].contains(where: { $0.last == destination }) { return true }
         switch padSection {
         case .category:
             wishPath.append(destination)
@@ -469,8 +470,7 @@ extension AppRouter {
             finishedPath.append(destination)
         case .badges, .placeMap:
             padSectionPath.append(destination)
-        case .settings:
-            return false
+        case .settings: return false
         }
         return true
     }

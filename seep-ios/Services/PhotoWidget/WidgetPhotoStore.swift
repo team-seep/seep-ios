@@ -44,7 +44,12 @@ final class WidgetPhotoStore {
     /// 위젯 편집 목록의 작은 그림
     func thumbnailData(_ fileName: String, maxPixelSize: Int) -> Data? {
         fileURL(fileName).flatMap {
-            PhotoDownsampler.jpegData(contentsOf: $0, maxPixelSize: maxPixelSize, compressionQuality: Self.compressionQuality)
+            PhotoDownsampler.jpegData(
+                contentsOf: $0,
+                maxPixelSize: maxPixelSize,
+                compressionQuality: Self.compressionQuality,
+                cropsToSquare: true
+            )
         }
     }
 
