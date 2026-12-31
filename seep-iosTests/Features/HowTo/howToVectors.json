@@ -212,6 +212,22 @@
     "place": null,
     "word": "바람이 세요. 장갑이랑 핫팩은 꼭 챙겨 가세요!"
    }
+  },
+  {
+   "name": "작성 화면 한도보다 긴 제목 40자",
+   "code": "v1.q1YqUbJSCk8sSc5QKMlIVUjLLCouUSguzSvKLE5VyE8DC1amJhYpaJgYaCrpKCUDlafkAxnFSlbRSqbZuQqvZ294M22LwuvNW17t2KAUWwsA",
+   "plan": {
+    "emoji": "",
+    "steps": [
+     "5km 뛰어 보기"
+    ],
+    "duration": null,
+    "budget": null,
+    "place": null,
+    "word": null,
+    "title": "Watch the first sunrise of the year (40)",
+    "category": "do"
+   }
   }
  ],
  "invalid": [
@@ -272,8 +288,8 @@
    "code": "v1.q1YqUbJSUlBQ0lFKVrJSSslXqgUA"
   },
   {
-   "name": "제목 19자",
-   "code": "v1.q1YqUbJSerWhgTykpKOUrGSllJKvVAsA"
+   "name": "제목 41자",
+   "code": "v1.q1YqUbJSerWhYaCQko5SMtAF6flARrGSVbTS6-4Vrza3KMXWAgA"
   },
   {
    "name": "제목에 줄바꿈",

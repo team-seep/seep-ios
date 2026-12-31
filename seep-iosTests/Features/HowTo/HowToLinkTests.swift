@@ -89,7 +89,7 @@ final class HowToLinkTests: XCTestCase {
         // Given
         let plan = HowToPlan(
             emoji: "",
-            title: String(repeating: "가", count: 30),
+            title: String(repeating: "가", count: 50),
             category: .wantToGo,
             steps: ["  두 줄\n단계  "],
             place: WishPlace(name: String(repeating: "나", count: 100), address: "", latitude: 1, longitude: 2)
@@ -99,7 +99,7 @@ final class HowToLinkTests: XCTestCase {
         let decoded = try XCTUnwrap(HowToLink.encode(plan).flatMap(HowToLink.decode))
 
         // Then
-        XCTAssertEqual(decoded.title.count, 18)
+        XCTAssertEqual(decoded.title.count, 40)
         XCTAssertEqual(decoded.steps, ["두 줄 단계"])
         XCTAssertEqual(decoded.place?.name.count, 60)
     }

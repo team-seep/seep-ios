@@ -32,6 +32,8 @@ struct HowToPlan: Equatable {
     var place: WishPlace?
     var word: String?
 
+    /// 작성 화면의 한도(18자)보다 넉넉하다. 새해 챌린지처럼 더 긴 제목으로 담긴 싶도 잘리지 않아야 한다
+    static let titleMaxLength = TogetherText.titleMaxLength
     static let wordMaxLength = 80
 }
 

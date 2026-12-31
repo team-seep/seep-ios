@@ -55,7 +55,7 @@ test('TC-9: 태그는 글자 그대로 들어가고, HTML 로 넣는 코드가 �
     const code = read(`../hosting/how-to/${file}`).replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/, file);
   }
-  const csp = JSON.parse(read('../firebase.json')).hosting.headers.find((item) => item.source === '/r').headers[0].value;
+  const csp = JSON.parse(read('../firebase.json')).hosting.headers.find((item) => item.source === '/r?(.html)').headers[0].value;
   assert.match(csp, /default-src 'none'; script-src 'self'/);
 });
 

@@ -57,7 +57,7 @@
         ]
       },
       {
-        "source": "/r",
+        "source": "/r?(.html)",
         "headers": [
           {
             "key": "Content-Security-Policy",

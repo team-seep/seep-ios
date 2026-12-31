@@ -206,6 +206,20 @@ final class ReceivedHowToFeatureTests: WishFormFeatureTestCase {
         XCTAssertNil(router.waitingHowTo)
     }
 
+    func test_GH221_TC15_채워진작성중에위젯적기를누르면_다른카테고리에친구의방법이남지않는다() throws {
+        // Given
+        let router = makeRouter()
+        router.open(url: try link(plan))
+        XCTAssertEqual(router.writeHowTo, plan)
+
+        // When
+        router.handle(.add(.wantToGet, source: nil))
+
+        // Then
+        XCTAssertEqual(router.writeCategory, .wantToGet)
+        XCTAssertNil(router.writeHowTo)
+    }
+
     func test_GH221_TC15_상세에서고치는중이면_끝난뒤에열린다() throws {
         // Given
         let router = makeRouter()

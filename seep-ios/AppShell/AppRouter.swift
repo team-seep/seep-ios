@@ -316,6 +316,8 @@ final class AppRouter {
     func handle(_ deepLink: WidgetDeepLink) -> Bool {
         // 작성 화면이 떠 있을 때 다시 적기 링크가 오면 카테고리만 바꾼다 (GH-49 R-5)
         if case .add(let category, _) = deepLink, writeCategory != nil {
+            // 다시 만드는 문서에 친구의 방법을 또 채우지 않는다 (GH-221)
+            writeHowTo = nil
             writeCategory = category
             return true
         }

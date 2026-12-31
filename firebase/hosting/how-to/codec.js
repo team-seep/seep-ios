@@ -10,7 +10,7 @@ export const LIMITS = {
   code: 16_000,
   json: 10_240,
   emoji: 16,
-  title: 18,
+  title: 40,
   steps: 10,
   stepTitle: 30,
   budgetItems: 10,

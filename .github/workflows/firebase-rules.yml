@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - "firebase/**"
+      # 앱과 웹이 같이 쓰는 링크 형식 (GH-221). 한쪽만 바뀌면 웹 테스트가 잡는다
+      - "seep-ios/Screens/HowTo/HowToLink.swift"
+      - "seep-iosTests/Features/HowTo/howToVectors.json"
       - ".github/workflows/firebase-rules.yml"
   push:
     branches: [develop]

@@ -134,7 +134,7 @@ private struct Payload: Codable {
 extension Payload {
     init(plan: HowToPlan) {
         e = Self.nonEmpty(TogetherText.emoji(plan.emoji))
-        t = Self.clean(plan.title, limit: WishFormViewModel.titleMaxLength)
+        t = Self.clean(plan.title, limit: HowToPlan.titleMaxLength)
         c = Self.code(of: plan.category)
         let steps = plan.steps.map { Self.clean($0, limit: WishStep.maxTitleLength) }.filter { !$0.isEmpty }
         s = steps.isEmpty ? nil : steps
@@ -182,7 +182,7 @@ extension Payload {
 extension Payload {
     var plan: HowToPlan? {
         guard let category = Self.category(of: c),
-              Self.isText(t, limit: WishFormViewModel.titleMaxLength),
+              Self.isText(t, limit: HowToPlan.titleMaxLength),
               (e ?? "").utf16.count <= TogetherText.emojiMaxLength, !Self.hasControl(e ?? ""),
               (s ?? []).count <= WishStep.maxCount,
               (s ?? []).allSatisfy({ Self.isText($0, limit: WishStep.maxTitleLength) }),
