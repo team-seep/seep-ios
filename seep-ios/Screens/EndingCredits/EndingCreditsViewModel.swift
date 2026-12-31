@@ -10,6 +10,8 @@ extension EndingCreditsViewModel {
         /// 화면을 누르고 있는 동안 멈춘다 (R-7)
         case pressChanged(isPressing: Bool)
         case sceneActiveChanged(isActive: Bool)
+        /// 직접 스크롤하는 모드로 바뀌었거나 돌아왔다. 재생 중에 켜도 시간이 흐르지 않게 멈춘다 (R-8)
+        case readingModeChanged(isReading: Bool)
         /// 마지막 장면에 닿을 때가 됐다
         case scrollFinished
         /// 직접 스크롤하는 글에서 맨 아래까지 봤다 (R-8)
@@ -78,6 +80,7 @@ final class EndingCreditsViewModel {
     private let dependency: Dependency
     private var isPressing = false
     private var isSceneActive = true
+    private var isReading = false
     /// 끝까지 본 로그는 열 때마다 한 번. 다시 보기는 세지 않는다
     private var hasSentEndImpression = false
     private var videoViewModel: EndingCreditsVideoViewModel?
@@ -100,6 +103,9 @@ final class EndingCreditsViewModel {
             updatePlayback()
         case .sceneActiveChanged(let isActive):
             isSceneActive = isActive
+            updatePlayback()
+        case .readingModeChanged(let isReading):
+            self.isReading = isReading
             updatePlayback()
         case .scrollFinished:
             finishScroll()
@@ -149,7 +155,7 @@ final class EndingCreditsViewModel {
 
     private func updatePlayback() {
         guard state.timeline != nil, !state.isAtEnd else { return }
-        if isPressing || !isSceneActive {
+        if isPressing || !isSceneActive || isReading {
             state.playback.pause(at: dependency.now())
         } else {
             state.playback.resume(at: dependency.now())
@@ -177,6 +183,7 @@ final class EndingCreditsViewModel {
     // MARK: 영상
 
     private func presentVideoSheet() {
+        dependency.videoMaker.removeLeftovers()
         let viewModel = EndingCreditsVideoViewModel(
             config: .init(wish: wish, photo: state.photo),
             dependency: .init(

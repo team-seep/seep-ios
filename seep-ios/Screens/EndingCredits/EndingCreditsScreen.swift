@@ -26,15 +26,21 @@ struct EndingCreditsScreen: View {
             .onChange(of: scenePhase) { _, phase in
                 viewModel.send(.sceneActiveChanged(isActive: phase == .active))
             }
+            .onChange(of: isReading, initial: true) { _, isReading in
+                viewModel.send(.readingModeChanged(isReading: isReading))
+            }
             .onChange(of: viewModel.route) { _, route in handle(route) }
             .seepSheet(item: $videoSheet, onDismiss: { viewModel.send(.videoSheetDismissed) }) { videoViewModel in
                 EndingCreditsVideoSheet(viewModel: videoViewModel)
             }
     }
 
+    /// 스스로 움직이지 않고 직접 스크롤해 읽는 모드 (R-8)
+    private var isReading: Bool { reduceMotion || isVoiceOverOn }
+
     @ViewBuilder
     private var credits: some View {
-        if reduceMotion || isVoiceOverOn {
+        if isReading {
             EndingCreditsReadingView(viewModel: viewModel)
         } else {
             EndingCreditsPlayingView(viewModel: viewModel)
@@ -194,4 +200,14 @@ private struct EndingCreditsButtons: View {
 struct EndingCreditsPresentation: Identifiable, Equatable {
     let wish: Wish
     var id: String { wish.id }
+}
+
+/// 어느 탭에 있든 크레딧을 띄운다. 아이폰·아이패드 루트가 같이 쓴다
+struct EndingCreditsPresenter: ViewModifier {
+    @Environment(AppRouter.self) private var router
+
+    func body(content: Content) -> some View {
+        @Bindable var router = router
+        content.seepFullScreenCover(item: $router.endingCredits) { EndingCreditsScreen(wish: $0.wish) }
+    }
 }

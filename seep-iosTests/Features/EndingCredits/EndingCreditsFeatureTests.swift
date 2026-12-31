@@ -136,6 +136,19 @@ final class EndingCreditsFeatureTests: ViewModelTestCase {
         XCTAssertEqual(endImpressionCount(), 1)
     }
 
+    func test_GH212_TC11_재생중에켜면_멈췄다가_끄면그자리에서이어진다() {
+        // Given
+        let viewModel = makeViewModel()
+        viewModel.send(.layoutMeasured(distance: 900))
+        XCTAssertTrue(viewModel.state.playback.isPlaying)
+
+        // When / Then
+        viewModel.send(.readingModeChanged(isReading: true))
+        XCTAssertFalse(viewModel.state.playback.isPlaying)
+        viewModel.send(.readingModeChanged(isReading: false))
+        XCTAssertTrue(viewModel.state.playback.isPlaying)
+    }
+
     // MARK: GH-212 TC12
 
     func test_GH212_TC12_모든기록이있으면_모은돈만꺼져있고_이름과금액이보인다() throws {

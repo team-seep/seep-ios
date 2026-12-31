@@ -85,7 +85,6 @@ extension HomeViewModel {
         // 엔딩 크레딧 (GH-212)
         /// 소감을 저장한 뒤 토스트 "보기" (R-2)
         case openEndingCredits(wishId: String)
-        case endingCreditsDismissed
 
         // 다 합치면 카드 (GH-148)
         /// 카드를 눌러 펼치기·접기 (R-6)
@@ -137,7 +136,6 @@ extension HomeViewModel {
         var sheet: HomeSheet?
         var yearReviewPresentation: YearReviewPresentation?
         /// 엔딩 크레딧 풀스크린 (GH-212)
-        var endingCredits: EndingCreditsPresentation?
         /// 보내주기 시트 "그냥 지울게요" 뒤 삭제 확인 알럿 대상 (GH-30 R-7, GH-132 R-4)
         var releaseAlertWish: Wish?
         /// 같이 이루는 싶을 지울 때 확인 알럿 대상 (GH-201)
@@ -321,8 +319,6 @@ final class HomeViewModel {
     private var pendingChainWish: Wish?
     /// 소감을 "저장할게요"로 저장한 위시. 완료 흐름이 끝나면 엔딩 크레딧 토스트를 띄운다 (GH-212 R-2)
     private var endingCreditsReadyWishId: String?
-    /// 다른 시트가 떠 있을 때 "보기"를 눌렀으면 그 시트가 닫힌 뒤 연다 (GH-212)
-    private var pendingEndingCredits: EndingCreditsPresentation?
     private var toastId = 0
     private var didSendYearReviewImpression = false
     /// 이번 화면 진입에서 새해 챌린지 카드 노출을 보냈는지. 화면이 나타날 때마다 다시 보낸다 (GH-166 TC-21)
@@ -548,18 +544,10 @@ final class HomeViewModel {
             dependency.router?.push(.newYearChallenge)
 
         case .modalsCleared:
-            if let pending = pendingEndingCredits {
-                pendingEndingCredits = nil
-                state.endingCredits = pending
-            } else {
-                presentNewYearChallengeCompletionIfNeeded()
-            }
+            presentNewYearChallengeCompletionIfNeeded()
 
         case .openEndingCredits(let wishId):
             openEndingCredits(wishId: wishId)
-
-        case .endingCreditsDismissed:
-            state.endingCredits = nil
 
         case .toggleWishTotal:
             toggleWishTotal()
@@ -1139,6 +1127,7 @@ extension HomeViewModel {
               newYearChallengeSeenIncompleteIds.contains(card.challenge.id),
               card.challenge.needsCompletion(progress: progress, store: dependency.preference),
               isHomeOnTop,
+              dependency.router?.endingCredits == nil,
               dependency.router?.padShowsNewYearChallenge != true else { return }
         state.newYearChallengeComplete = NewYearChallengeCompletePresentation(challenge: card.challenge)
     }
@@ -1197,12 +1186,7 @@ extension HomeViewModel {
         // 토스트가 떠 있는 사이 완료를 취소했거나 지웠을 수 있어 다시 읽는다
         guard let wish = dependency.wishRepository.fetchWish(id: wishId), wish.isSuccess else { return }
         sendClickLog(objectId: .openEndingCredits)
-        let presentation = EndingCreditsPresentation(wish: wish)
-        if let router = dependency.router, router.presentedModalCount > 0 || router.writeCategory != nil {
-            pendingEndingCredits = presentation
-        } else {
-            state.endingCredits = presentation
-        }
+        dependency.router?.openEndingCredits(wishId: wishId)
     }
 }
 

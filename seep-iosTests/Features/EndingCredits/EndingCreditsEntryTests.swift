@@ -86,6 +86,7 @@ final class EndingCreditsHomeToastTests: HomeFeatureTestCase {
     private func finishWish(badgesCelebrated: Bool = true) throws -> (HomeViewModel, FinishNoteViewModel) {
         repository.finishWishResult = .success(finished)
         repository.fetchWishResult = [finished]
+        router = AppRouter(dependency: .init(wishRepository: repository, deepLinkStore: preference))
         repository.updateFinishNoteResult = .success(finished)
         repository.fetchAllFinishedWishesResult = [finished]
         preference.isBadgeInitialized = true
@@ -114,13 +115,13 @@ final class EndingCreditsHomeToastTests: HomeFeatureTestCase {
         XCTAssertEqual(sut.state.toast?.message, "엔딩 크레딧이 준비됐어요")
         XCTAssertEqual(sut.state.toast?.endingCreditsWishId, "wish-1")
         XCTAssertEqual(sut.state.toast?.followUp, "👏 이룬 싶에 담았어요")
-        XCTAssertNil(sut.state.endingCredits)
+        XCTAssertNil(router.endingCredits)
 
         // When
         sut.send(.openEndingCredits(wishId: "wish-1"))
 
         // Then
-        XCTAssertEqual(sut.state.endingCredits?.wish.id, "wish-1")
+        XCTAssertEqual(router.endingCredits?.wish.id, "wish-1")
         XCTAssertEqual(events(objectId: "open_ending_credits").count, 1)
         XCTAssertEqual(events(objectId: "open_ending_credits").first?.parameters["screen"] as? String, "home")
     }
@@ -179,10 +180,39 @@ final class EndingCreditsHomeToastTests: HomeFeatureTestCase {
         sut.send(.openEndingCredits(wishId: "wish-1"))
 
         // Then
-        XCTAssertNil(sut.state.endingCredits)
+        XCTAssertNil(router.endingCredits)
         router.modalDidDisappear()
-        sut.send(.modalsCleared)
-        XCTAssertNotNil(sut.state.endingCredits)
+        XCTAssertNotNil(router.endingCredits)
+    }
+
+    func test_GH212_TC9_다른탭이나쌓인화면에서눌러도_루트에서바로열린다() throws {
+        // Given: 토스트가 떠 있는 사이 이룬 싶 탭으로 옮겨 상세를 열었다
+        let (sut, _) = try finishWish()
+        router.select(.finished)
+        router.finishedPath = [.wishDetail(id: "other", isFinished: true)]
+
+        // When
+        sut.send(.openEndingCredits(wishId: "wish-1"))
+
+        // Then
+        XCTAssertEqual(router.endingCredits?.wish.id, "wish-1")
+        XCTAssertEqual(router.selectedTab, .finished)
+        XCTAssertEqual(router.finishedPath.count, 1)
+    }
+
+    func test_GH212_TC9_다른시트가닫히기전에완료를취소했으면_열지않는다() throws {
+        // Given
+        let (sut, _) = try finishWish()
+        router.modalDidAppear()
+        sut.send(.openEndingCredits(wishId: "wish-1"))
+        repository.fetchWishResult = [wish]
+
+        // When
+        router.modalDidDisappear()
+
+        // Then
+        XCTAssertNil(router.endingCredits)
+        XCTAssertNil(router.waitingEndingCreditsWishId)
     }
 
     func test_GH212_TC9_그사이완료를취소했으면_열지않는다() throws {
@@ -194,7 +224,7 @@ final class EndingCreditsHomeToastTests: HomeFeatureTestCase {
         sut.send(.openEndingCredits(wishId: "wish-1"))
 
         // Then
-        XCTAssertNil(sut.state.endingCredits)
+        XCTAssertNil(router.endingCredits)
         XCTAssertTrue(events(objectId: "open_ending_credits").isEmpty)
     }
 }

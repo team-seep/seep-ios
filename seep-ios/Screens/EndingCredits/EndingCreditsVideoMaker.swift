@@ -13,6 +13,9 @@ protocol EndingCreditsVideoMaking {
     ) async throws -> URL
 
     func removeVideo(at url: URL)
+
+    /// 앱이 강제 종료돼 지우지 못한 지난 영상을 지운다. 이름과 사진이 들어 있어 시스템이 비울 때까지 두지 않는다
+    func removeLeftovers()
 }
 
 enum EndingCreditsVideoError: Error {
@@ -28,6 +31,7 @@ struct EndingCreditsVideoMaker: EndingCreditsVideoMaking {
         static let framesPerSecond: Int32 = 30
         static let bitRate = 6_000_000
         static let fileName = "seep.mp4"
+        static let folderPrefix = "EndingCredits-"
     }
 
     private let directory: URL
@@ -44,7 +48,7 @@ struct EndingCreditsVideoMaker: EndingCreditsVideoMaking {
     ) async throws -> URL {
         let film = try await renderFilm(credits: credits, photo: photo)
         // 공유 시트에 파일 이름이 보여 이름은 짧게 두고 폴더로 나눈다
-        let folder = directory.appendingPathComponent("EndingCredits-\(UUID().uuidString)", isDirectory: true)
+        let folder = directory.appendingPathComponent(Config.folderPrefix + UUID().uuidString, isDirectory: true)
         let url = folder.appendingPathComponent(Config.fileName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -58,6 +62,13 @@ struct EndingCreditsVideoMaker: EndingCreditsVideoMaking {
 
     func removeVideo(at url: URL) {
         try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    }
+
+    func removeLeftovers() {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        for name in names where name.hasPrefix(Config.folderPrefix) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
     }
 
     // MARK: 그리기

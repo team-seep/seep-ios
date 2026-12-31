@@ -58,6 +58,20 @@ final class EndingCreditsVideoMakerTests: XCTestCase {
         XCTAssertEqual(leftoverNames, [])
     }
 
+    func test_GH212_TC14_지난번에남은영상만지우고_다른파일은둔다() throws {
+        // Given
+        let leftover = directory.appendingPathComponent("EndingCredits-old", isDirectory: true)
+        try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try Data([1]).write(to: leftover.appendingPathComponent("seep.mp4"))
+        try Data([1]).write(to: directory.appendingPathComponent("other.txt"))
+
+        // When
+        EndingCreditsVideoMaker(directory: directory).removeLeftovers()
+
+        // Then
+        XCTAssertEqual(leftoverNames, ["other.txt"])
+    }
+
     // MARK: GH-212 TC15
 
     func test_GH212_TC15_만드는중취소하면_임시파일이남지않는다() async throws {

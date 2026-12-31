@@ -308,7 +308,6 @@ private struct HomeViewEvents: ViewModifier {
             .seepFullScreenCover(item: yearReviewBinding) { presentation in
                 YearReviewScreen(year: presentation.year)
             }
-            .seepFullScreenCover(item: endingCreditsBinding) { EndingCreditsScreen(wish: $0.wish) }
             .seepFullScreenCover(item: shareWishListBinding) { presentation in
                 ShareWishListScreen(presentation: presentation)
             }
@@ -405,15 +404,6 @@ private struct HomeViewEvents: ViewModifier {
             get: { viewModel.state.yearReviewPresentation },
             set: { newValue in
                 if newValue == nil { viewModel.send(.yearReviewDismissed) }
-            }
-        )
-    }
-
-    private var endingCreditsBinding: Binding<EndingCreditsPresentation?> {
-        Binding(
-            get: { viewModel.state.endingCredits },
-            set: { newValue in
-                if newValue == nil { viewModel.send(.endingCreditsDismissed) }
             }
         )
     }

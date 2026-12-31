@@ -12,10 +12,13 @@ struct EndingCreditsVideoSheet: View {
                 .font(.appleBold(size: 20))
                 .foregroundStyle(Color.gray5)
                 .accessibilityAddTraits(.isHeader)
-            Text(Strings.EndingCredits.Video.caption)
-                .font(.appleMedium(size: 14))
-                .foregroundStyle(Color.gray4)
-                .padding(.top, 6)
+            // 기록이 거의 없는 싶은 고를 것이 없다 (R-5)
+            if !viewModel.state.options.isEmpty {
+                Text(Strings.EndingCredits.Video.caption)
+                    .font(.appleMedium(size: 14))
+                    .foregroundStyle(Color.gray4)
+                    .padding(.top, 6)
+            }
             VStack(spacing: 0) {
                 ForEach(viewModel.state.options) { option in
                     row(option)
