@@ -14,6 +14,9 @@ enum WidgetDeepLink: Equatable {
     case challenge(source: Source?)
     /// 같이 이루기 초대 수락 화면 (GH-201). 유니버설 링크 `https://{host}/t/{token}` 또는 웹페이지 "앱에서 열기"의 `seep://together?token=…`
     case together(token: String)
+    /// 친구가 이룬 방법 링크 (GH-221). 유니버설 링크 `https://{host}/r#{code}` 또는 웹페이지 "나도 해 볼래요"의 `seep://how-to?code=…`.
+    /// 위젯도 이 파일을 쓰므로 내용은 풀지 않고 글자 그대로 넘긴다(`HowToLink.decode`)
+    case howTo(code: String)
 
     /// 어디서 열렸는지. 앱이 클릭 로그로 남긴다
     enum Source: String {
@@ -97,11 +100,15 @@ enum WidgetDeepLink: Equatable {
         }
     }
 
-    /// `https://seep-ios.web.app/t/{token}` (GH-201). 엔타이틀먼트에 적은 도메인만 앱으로 온다
+    /// `https://seep-ios.web.app/t/{token}` (GH-201), `/r#{code}` (GH-221). 엔타이틀먼트에 적은 도메인만 앱으로 온다
     private init?(universalLink components: URLComponents) {
         let path = components.path.split(separator: "/").map(String.init)
-        guard components.host == Self.togetherHost, path.count == 2, path[0] == "t",
-              Self.isTogetherToken(path[1]) else { return nil }
+        guard components.host == Self.togetherHost else { return nil }
+        if path == ["r"] {
+            self = .howTo(code: components.fragment ?? "")
+            return
+        }
+        guard path.count == 2, path[0] == "t", Self.isTogetherToken(path[1]) else { return nil }
         self = .together(token: path[1])
     }
 
@@ -115,6 +122,8 @@ enum WidgetDeepLink: Equatable {
             guard let token = components.queryItems?.first(where: { $0.name == "token" })?.value,
                   Self.isTogetherToken(token) else { return nil }
             self = .together(token: token)
+        case "how-to":
+            self = .howTo(code: components.queryItems?.first(where: { $0.name == "code" })?.value ?? "")
         default:
             return nil
         }
@@ -124,7 +133,7 @@ enum WidgetDeepLink: Equatable {
         switch self {
         case .add(_, let source), .wish(_, let source), .home(let source), .challenge(let source):
             return source
-        case .together:
+        case .together, .howTo:
             return nil
         }
     }
@@ -166,6 +175,11 @@ enum WidgetDeepLink: Equatable {
             components.scheme = Self.appScheme
             components.host = "together"
             queryItems.append(URLQueryItem(name: "token", value: token))
+
+        case .howTo(let code):
+            components.scheme = Self.appScheme
+            components.host = "how-to"
+            queryItems.append(URLQueryItem(name: "code", value: code))
         }
         components.queryItems = queryItems.isEmpty ? nil : queryItems
         return components.url

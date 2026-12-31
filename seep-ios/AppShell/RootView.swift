@@ -45,6 +45,10 @@ struct RootView: View {
         .onOpenURL { url in
             log(router.open(url: url))
         }
+        // 깨진 방법 링크 (GH-221 R-10)
+        .onChange(of: router.brokenHowToToken) { _, _ in
+            toastCenter.show(Strings.HowTo.Received.broken)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .remoteConfigDidActivate)) { _ in
             router.remoteConfigDidActivate()
         }

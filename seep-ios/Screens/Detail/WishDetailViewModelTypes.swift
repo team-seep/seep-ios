@@ -49,6 +49,8 @@ extension WishDetailViewModel {
         case undoLetGo
         /// 상대가 먼저 이뤘을 때 "나도 이뤘어요" (GH-201)
         case tapFinishToo
+        /// 단계 아래 "어떻게 이뤘는지 보내기" (GH-221 R-1)
+        case tapSendHowTo
         case routeHandled
     }
 
@@ -82,6 +84,8 @@ extension WishDetailViewModel {
         case confirmDeleteForever
         /// 상세를 닫고 홈에서 평소 이루기 흐름을 연다 (GH-201)
         case requestFinish(Wish)
+        /// 어떻게 이뤘는지 보내기 시트 (GH-221)
+        case howToSheet(SendHowToPresentation)
     }
 
     /// 자동 시작을 부른 동작 (`auto_start_wish` 의 `trigger`)

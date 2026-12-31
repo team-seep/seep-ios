@@ -392,4 +392,10 @@ enum LogObjectId: String {
     case acceptTogether = "accept_together"
     /// '그만 같이 하기' 확인 (GH-201)
     case leaveTogether = "leave_together"
+    /// 어떻게 이뤘는지 보내기 시트 "링크 보내기" (+count: 단계 수) (GH-221)
+    case sendHowTo = "send_how_to"
+    /// 친구의 방법으로 채워진 작성 화면 노출 (GH-221)
+    case receivedHowTo = "received_how_to"
+    /// 채워진 작성 화면에서 저장 (+count: 저장한 단계 수) (GH-221)
+    case saveReceivedHowTo = "save_received_how_to"
 }

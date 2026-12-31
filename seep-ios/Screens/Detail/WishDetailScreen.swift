@@ -48,6 +48,8 @@ private struct WishDetailContent: View {
     @State private var isDeleteForeverAlertPresented = false
     /// 보내주기 시트 (GH-132 R-3)
     @State private var letGoSheet: LetGoSheetPresentation?
+    /// 어떻게 이뤘는지 보내기 시트 (GH-221)
+    @State private var howToSheet: SendHowToPresentation?
     @State private var cancelFinishDeletesPhoto = false
     /// 수정 중이면 문서가 제자리에서 편집 상태로 바뀐다 (GH-70 R-14)
     @State private var editingViewModel: WishFormViewModel?
@@ -213,6 +215,9 @@ private struct WishDetailContent: View {
             .seepSheet(item: $letGoSheet, onDismiss: { viewModel.send(.letGoSheetDismissed) }) { presentation in
                 LetGoSheet(viewModel: presentation.viewModel)
             }
+            .seepSheet(item: $howToSheet, detent: .large) { presentation in
+                SendHowToSheet(viewModel: presentation.viewModel)
+            }
     }
 
     /// 읽기 상태 문서. 장소·사진·모은 돈은 여기서만 고친다 (GH-70 R-16)
@@ -321,6 +326,8 @@ private struct WishDetailContent: View {
         case .requestFinish(let wish):
             // 상세를 닫고 홈이 평소 이루기 흐름을 연다 (GH-201)
             router?.requestFinish(wish)
+        case .howToSheet(let presentation):
+            howToSheet = presentation
         }
         viewModel.send(.routeHandled)
     }

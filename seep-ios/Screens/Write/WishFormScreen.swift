@@ -41,11 +41,13 @@ struct WishFormScreen: View {
     ///   - previousWishId: "이어서 적기"로 열었으면 앞 위시 id (GH-84 R-2)
     ///   - companions: 미리 넣어 둘 함께할 사람. 사람별 모아보기에서 열었을 때 (GH-122 R-6)
     ///   - deadline: 미리 넣어 둘 날짜 기한. 싶 달력에서 열었을 때 (GH-207 R-8)
+    ///   - howTo: 친구가 보낸 방법 링크로 열었을 때 채울 내용 (GH-221 R-12)
     init(
         mode: WishFormMode,
         previousWishId: String? = nil,
         companions: [WishCompanion] = [],
         deadline: Date? = nil,
+        howTo: HowToPlan? = nil,
         onFinish: @escaping (Wish?) -> Void
     ) {
         self.mode = mode
@@ -54,7 +56,8 @@ struct WishFormScreen: View {
             mode: mode,
             previousWishId: previousWishId,
             companions: companions,
-            deadline: deadline
+            deadline: deadline,
+            howTo: howTo
         )))
     }
 

@@ -36,9 +36,16 @@ final class AppRouter {
                 writeCompanion = nil
                 writeDeadline = nil
                 writeKeepsCurrentScreen = false
+                writeHowTo = nil
             }
         }
     }
+    /// 친구가 보낸 방법으로 채워 여는 작성 화면의 내용. 작성 화면이 닫히면 비운다 (GH-221)
+    var writeHowTo: HowToPlan?
+    /// 시트·작성 화면이 떠 있어 미뤄 둔 방법 링크. 다 닫히면 연다 (GH-221 R-15)
+    var waitingHowTo: HowToPlan?
+    /// 열 수 없는 방법 링크를 받을 때마다 오른다. 루트가 토스트로 알린다 (GH-221 R-10)
+    var brokenHowToToken = 0
     /// 새해 챌린지 "직접 적기"로 연 작성 화면인지. 저장해도 홈으로 돌아가지 않고 챌린지 화면에 남는다 (GH-166 R-9)
     private(set) var writeKeepsCurrentScreen = false
     /// "이어서 적기"로 연 작성 화면의 앞 위시 id. 작성 화면이 닫히면 비운다 (GH-84 R-2)
@@ -78,7 +85,7 @@ final class AppRouter {
     var waitingTogetherToken: String?
     /// 상세에서 바로 수정하는 중이다. 초대·소식이 화면을 바꿔 적던 글을 버리지 않게 한다 (GH-201)
     var isEditingDetail = false {
-        didSet { if oldValue, !isEditingDetail { presentWaitingTogetherInvite() } }
+        didSet { if oldValue, !isEditingDetail { presentWaitingLinks() } }
     }
     /// "나도 이뤘어요"로 홈에 맡긴 이루기. 홈이 보이면 평소 완료 흐름을 연다 (GH-201)
     var pendingFinishWishId: String?
@@ -149,7 +156,7 @@ final class AppRouter {
     func modalDidDisappear() {
         presentedModalCount = max(0, presentedModalCount - 1)
         presentPendingIntentIfPossible()
-        presentWaitingTogetherInvite()
+        presentWaitingLinks()
     }
 
     func select(_ tab: MainTab) {
@@ -203,7 +210,8 @@ final class AppRouter {
             dependency.deepLinkStore.reservedDeepLink = url.absoluteString
             return nil
         }
-        // 단축어로 연 작성에는 모아보기에서 미뤄 둔 사람·달력에서 미뤄 둔 날을 싣지 않는다
+        // 단축어로 연 작성에는 모아보기에서 미뤄 둔 사람·달력에서 미뤄 둔 날·친구의 방법을 싣지 않는다
+        writeHowTo = nil
         writeCompanion = nil
         writeDeadline = nil
         writeKeepsCurrentScreen = false
@@ -218,21 +226,6 @@ final class AppRouter {
         }
         writeCategory = category
         return deepLink
-    }
-
-    /// 적금 계획 알림을 눌렀을 때 (GH-121 R-6). 위젯 링크와 달리 탭에 쌓인 화면(다른 위시 상세 등)이 있어도 비우고 그 위시 상세를 연다.
-    /// 시트·작성 화면이 떠 있으면 입력 중일 수 있어 위젯 링크처럼 버린다. 메인이 뜨기 전이면 맡아 둔다
-    @discardableResult
-    func openFromNotification(url: URL) -> WidgetDeepLink? {
-        if isMainReady, presentedModalCount == 0, writeCategory == nil,
-           case .wish(let id, _) = WidgetDeepLink(string: url.absoluteString),
-           dependency.wishRepository.fetchWish(id: id) != nil {
-            wishPath = []
-            finishedPath = []
-            settingsPath = []
-            padSectionPath = []
-        }
-        return open(url: url)
     }
 
     /// 새해 챌린지 "직접 적기". 저장하면 챌린지 화면으로 돌아온다 (GH-166 R-9)
@@ -323,6 +316,8 @@ final class AppRouter {
     func handle(_ deepLink: WidgetDeepLink) -> Bool {
         // 작성 화면이 떠 있을 때 다시 적기 링크가 오면 카테고리만 바꾼다 (GH-49 R-5)
         if case .add(let category, _) = deepLink, writeCategory != nil {
+            // 다시 만드는 문서에 친구의 방법을 또 채우지 않는다 (GH-221)
+            writeHowTo = nil
             writeCategory = category
             return true
         }
@@ -330,6 +325,7 @@ final class AppRouter {
             openTogetherInvite(token: token)
             return true
         }
+        if case .howTo(let code) = deepLink { return openHowTo(code: code) }
         // 다른 화면이 떠 있으면 링크를 버린다. 남기면 다음 실행 때 엉뚱한 화면이 열린다 (GH-50)
         guard !isShowingAboveRoot else { return false }
 
@@ -366,7 +362,7 @@ final class AppRouter {
             }
             return true
 
-        case .together:
+        case .together, .howTo:
             return false // 위에서 처리했다
         }
     }

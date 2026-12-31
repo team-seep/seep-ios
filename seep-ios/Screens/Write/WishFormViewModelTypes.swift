@@ -321,6 +321,8 @@ extension WishFormViewModel {
         var companions: [WishCompanion] = []
         /// 새로 적을 때 미리 넣어 둘 날짜 기한. 싶 달력의 고른 날에서 연다 (GH-207 R-8)
         var deadline: Date?
+        /// 친구가 보낸 방법 링크로 열었으면 그 내용. 새로 적기에서만 쓴다 (GH-221 R-12)
+        var howTo: HowToPlan?
     }
 
     struct Dependency {

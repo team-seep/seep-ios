@@ -110,6 +110,8 @@ final class WishDetailViewModel {
             undoLetGo()
         case .tapFinishToo:
             requestFinish()
+        case .tapSendHowTo:
+            presentHowToSheet()
         case .routeHandled:
             route = nil
         }
@@ -167,6 +169,8 @@ final class WishDetailViewModel {
             route = .confirmDeleteForever
         case .leaveTogether, .reportTogether:
             together?.send(item == .leaveTogether ? .tapLeave : .tapReport)
+        case .sendHowTo:
+            presentHowToSheet()
         }
     }
 
@@ -567,5 +571,20 @@ extension WishDetailViewModel {
         // 초대·취소·나가기는 단계 줄까지 바꾼다. 상세 전체를 다시 읽는다
         together.onUpdate = { [weak self] in self?.reload() }
         return together
+    }
+}
+
+// MARK: 어떻게 이뤘는지 보내기 (GH-221)
+extension WishDetailViewModel {
+    var isHowToVisible: Bool {
+        state.wish.map(SendHowToSheetViewModel.canSend) ?? false
+    }
+
+    fileprivate func presentHowToSheet() {
+        guard isHowToVisible, let wish = state.wish else { return }
+        route = .howToSheet(SendHowToPresentation(viewModel: SendHowToSheetViewModel(
+            config: .init(wish: wish),
+            dependency: .init(logManager: dependency.logManager, calendar: dependency.calendar)
+        )))
     }
 }
