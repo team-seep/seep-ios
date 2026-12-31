@@ -1949,6 +1949,50 @@ internal enum Strings {
       }
     }
   }
+  internal enum HowTo {
+    internal enum Received {
+      /// 열 수 없는 링크예요
+      internal static var broken: String { Strings.tr("Localization", "how_to.received.broken", fallback: "열 수 없는 링크예요") }
+      /// 친구가 이룬 방법을 채워 뒀어요. 나에게 맞게 고치고 저장해 주세요.
+      internal static var notice: String { Strings.tr("Localization", "how_to.received.notice", fallback: "친구가 이룬 방법을 채워 뒀어요. 나에게 맞게 고치고 저장해 주세요.") }
+    }
+    internal enum Send {
+      /// 예산
+      internal static var budget: String { Strings.tr("Localization", "how_to.send.budget", fallback: "예산") }
+      /// 링크 보내기
+      internal static var confirm: String { Strings.tr("Localization", "how_to.send.confirm", fallback: "링크 보내기") }
+      /// 걸린 시간
+      internal static var duration: String { Strings.tr("Localization", "how_to.send.duration", fallback: "걸린 시간") }
+      /// 함께 보낼 것
+      internal static var extras: String { Strings.tr("Localization", "how_to.send.extras", fallback: "함께 보낼 것") }
+      /// 메모·사진·소감·함께한 사람은 보내지 않아요.
+      /// 보낸 링크는 되돌릴 수 없어요.
+      internal static var footnote: String { Strings.tr("Localization", "how_to.send.footnote", fallback: "메모·사진·소감·함께한 사람은 보내지 않아요.\n보낸 링크는 되돌릴 수 없어요.") }
+      /// 나는 이렇게 이뤘어!
+      /// %@
+      internal static func messageFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "how_to.send.message_format", String(describing: p1), fallback: "나는 이렇게 이뤘어!\n%@")
+      }
+      /// 장소
+      internal static var place: String { Strings.tr("Localization", "how_to.send.place", fallback: "장소") }
+      /// 순서
+      internal static var steps: String { Strings.tr("Localization", "how_to.send.steps", fallback: "순서") }
+      /// 어떻게 이뤘는지 보내기
+      internal static var title: String { Strings.tr("Localization", "how_to.send.title", fallback: "어떻게 이뤘는지 보내기") }
+      /// 해 본 사람의 한마디
+      internal static var word: String { Strings.tr("Localization", "how_to.send.word", fallback: "해 본 사람의 한마디") }
+      /// 따라 할 친구에게 한 줄 남겨 주세요
+      internal static var wordPlaceholder: String { Strings.tr("Localization", "how_to.send.word_placeholder", fallback: "따라 할 친구에게 한 줄 남겨 주세요") }
+      internal enum Error {
+        /// 단계나 한마디를 하나 이상 넣어 주세요
+        internal static var empty: String { Strings.tr("Localization", "how_to.send.error.empty", fallback: "단계나 한마디를 하나 이상 넣어 주세요") }
+        /// 링크를 만들지 못했어요. 내용을 줄여 다시 해 주세요
+        internal static var failed: String { Strings.tr("Localization", "how_to.send.error.failed", fallback: "링크를 만들지 못했어요. 내용을 줄여 다시 해 주세요") }
+        /// 여기에 보낼 수 없는 말이 있어요
+        internal static var forbidden: String { Strings.tr("Localization", "how_to.send.error.forbidden", fallback: "여기에 보낼 수 없는 말이 있어요") }
+      }
+    }
+  }
   internal enum LetGo {
     internal enum DeleteAlert {
       /// 지우기

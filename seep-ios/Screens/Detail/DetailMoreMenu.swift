@@ -25,6 +25,8 @@ enum DetailMoreMenu {
         /// 같이 이루는 싶에서만 (GH-201)
         case leaveTogether
         case reportTogether
+        /// 이룬 싶의 단계·예산·한마디를 링크로 (GH-221 R-1)
+        case sendHowTo
 
         var title: String {
             switch self {
@@ -52,6 +54,8 @@ enum DetailMoreMenu {
                 return Strings.Together.Menu.leave
             case .reportTogether:
                 return Strings.Together.Menu.report
+            case .sendHowTo:
+                return Strings.HowTo.Send.title
             }
         }
 
@@ -87,6 +91,9 @@ enum DetailMoreMenu {
                 items.append(.addCalendar(isAdded: context.isCalendarAdded))
             }
             items.append(.share)
+            if context.isFinished {
+                items.append(.sendHowTo)
+            }
             if context.isTogether {
                 items.append(.leaveTogether)
                 items.append(.reportTogether)
@@ -105,6 +112,9 @@ enum DetailMoreMenu {
                 items.append(.deletePhoto)
             }
             items.append(.share)
+            if context.isFinished {
+                items.append(.sendHowTo)
+            }
         }
         return items
     }

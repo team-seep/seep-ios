@@ -64,8 +64,8 @@ struct WishDocumentEditor: View {
         .animation(.easeInOut(duration: 0.3), value: state.isTooltipVisible)
         .onAppear {
             viewModel.send(.onAppear)
-            // 작성은 제목에 바로 커서 (R-11). 전체 화면이 다 올라온 뒤에 준다
-            if !viewModel.isEditing {
+            // 작성은 제목에 바로 커서 (R-11). 전체 화면이 다 올라온 뒤에 준다. 친구의 방법은 키보드에 가리지 않고 먼저 읽게 둔다 (GH-221)
+            if !viewModel.isEditing, !viewModel.isReceivedHowTo {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(450))
                     guard !isFinishing else { return }
@@ -179,6 +179,10 @@ struct WishDocumentEditor: View {
             }
             metaLine
                 .padding(.top, 12)
+            if viewModel.isReceivedHowTo {
+                ReceivedHowToNotice()
+                    .padding(.top, 20)
+            }
             // 제목을 한 글자라도 적으면 사라진다 (GH-183 R-1)
             if viewModel.isCaptureBatchEntryVisible {
                 CaptureBatchEntryRow {

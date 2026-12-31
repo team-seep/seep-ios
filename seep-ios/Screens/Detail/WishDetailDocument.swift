@@ -69,6 +69,9 @@ struct WishDetailDocument: View {
                         VStack(alignment: .leading, spacing: 12) {
                             WishDetailSectionView(section: section, viewModel: viewModel)
                             togetherRow
+                            if viewModel.isHowToVisible {
+                                DetailHowToRow { viewModel.send(.tapSendHowTo) }
+                            }
                         }
                     } else {
                         WishDetailSectionView(section: section, viewModel: viewModel)

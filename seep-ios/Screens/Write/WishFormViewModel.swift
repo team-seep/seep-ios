@@ -20,6 +20,7 @@ final class WishFormViewModel {
     private let config: Config
     private let dependency: Dependency
     private var hasSentLinkPreviewImpression = false
+    private var hasSentReceivedHowToImpression = false
     private var linkPreviewTask: Task<Void, Never>?
     /// 고른 사진을 파일로 쓰는 중. 두 번 눌러 위시가 두 개 생기지 않게 한다
     private var isSaving = false
@@ -57,6 +58,10 @@ final class WishFormViewModel {
                 companions: config.companions,
                 saveButtonState: .initial
             )
+            if let howTo = config.howTo {
+                state.fill(with: howTo)
+                updateButtonState()
+            }
         case .edit(let wish):
             screenName = .wishEdit
             state = State(
@@ -128,10 +133,13 @@ final class WishFormViewModel {
 
     var isEditing: Bool { isEditMode }
 
+    /// 친구가 보낸 방법으로 채워 열었다 (GH-221 R-12)
+    var isReceivedHowTo: Bool { !isEditMode && config.howTo != nil }
+
     /// "캡처 여러 장으로 한 번에 담기" 줄. 새로 적기에서 제목이 비어 있을 때만 — 이어서 적기·사람별 모아보기·싶 달력(고른 날이 사라진다)에서 연 적기는 뺀다 (GH-183 R-1).
     /// 제목 말고도 사진·메모·기한 등을 적었으면 숨긴다 — 담으면 이 문서는 묻지 않고 닫히므로 적은 게 사라진다
     var isCaptureBatchEntryVisible: Bool {
-        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && config.deadline == nil && !hasDocumentContent
+        !isEditMode && state.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && config.previousWishId == nil && config.companions.isEmpty && config.deadline == nil && config.howTo == nil && !hasDocumentContent
     }
 
     // MARK: 문서 블록 (GH-70)
@@ -705,6 +713,10 @@ final class WishFormViewModel {
             state.isTooltipVisible = true
             dependency.userDefaults.setRandomEmojiTooltipIsShow(isShown: true)
         }
+        if isReceivedHowTo, !hasSentReceivedHowToImpression {
+            hasSentReceivedHowToImpression = true
+            dependency.logManager.sendEvent(event: ImpressionEvent(screen: screenName, objectType: .card, objectId: .receivedHowTo))
+        }
         // 수정: 저장된 링크의 미리보기를 캐시에서 먼저 찾는다 (GH-29 R-5)
         if case .edit(let wish) = config.mode, let link = state.link.link {
             loadStoredPreview(wishId: wish.id, link: link)
@@ -1207,6 +1219,14 @@ final class WishFormViewModel {
             ))
             if config.previousWishId != nil {
                 sendClickLog(objectType: .button, objectId: .saveChainedWish)
+            }
+            if isReceivedHowTo {
+                dependency.logManager.sendEvent(event: ClickEvent(
+                    screen: screenName,
+                    objectType: .button,
+                    objectId: .saveReceivedHowTo,
+                    extraParameters: [.count: saved.steps.count]
+                ))
             }
             return saved
         case .failure(let error):

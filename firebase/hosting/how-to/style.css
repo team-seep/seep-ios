@@ -1,0 +1,53 @@
+/* 색은 앱 SeepColors.xcassets 와 같은 값 (GH-221) */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9; --card: #fff; --text: #333; --sub: #828993;
+  --blue: #3ea3fe; --blue-bg: #ecf3fa; --tag: #999; --tag-bg: #ebebeb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141517; --card: #232427; --text: #f1f2f4; --sub: #9aa0a8;
+    --blue: #5cb2ff; --blue-bg: #1b2a3a; --tag: #a3a3a3; --tag-bg: #2d2e32;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 480px; margin: 0 auto; padding: 32px 20px calc(32px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
+h1 { font-size: 26px; line-height: 1.3; margin: 0; }
+.broken { padding-top: 40px; font-size: 22px; }
+p { margin: 0; }
+.lead { color: var(--sub); font-size: 14px; }
+.emoji { font-size: 48px; line-height: 1.2; margin: 16px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 5px; color: var(--tag); background: var(--tag-bg); }
+.chip.blue { color: var(--blue); background: var(--blue-bg); }
+section { margin-top: 28px; }
+h2 { display: flex; gap: 5px; margin: 0 0 10px; font-size: 14px; font-weight: 500; color: var(--sub); }
+h2 strong { color: var(--text); font-weight: 700; }
+.budget h2 { justify-content: space-between; }
+.budget h2 strong { font-size: 16px; }
+.card { background: var(--card); border-radius: 12px; margin: 0; padding: 8px 16px; list-style: none; }
+.card.text { padding: 14px 16px; }
+.empty { display: none; }
+li { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 6px 0; }
+li.between { justify-content: space-between; }
+li.between .sub { flex: none; font-size: 16px; }
+.number {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; text-align: center;
+  font-size: 12px; font-weight: 700; line-height: 22px; color: var(--blue); background: var(--blue-bg);
+}
+.sub { color: var(--sub); font-size: 14px; }
+a { color: #2fa8f9; }
+.cta {
+  display: block; margin-top: 32px; padding: 12px 20px; border-radius: 25px; text-align: center;
+  background: #66df1b; color: #fff; font-size: 17px; font-weight: 800; line-height: 26px; text-decoration: none;
+}
+.link { display: block; padding: 14px; text-align: center; font-weight: 600; text-decoration: none; }
+.hint, .footer { color: var(--sub); font-size: 13px; text-align: center; word-break: keep-all; }
+.broken + .hint { text-align: left; font-size: 15px; margin-top: 12px; }
+.footer { margin-top: 20px; font-size: 12px; }
+.footer a { color: inherit; }

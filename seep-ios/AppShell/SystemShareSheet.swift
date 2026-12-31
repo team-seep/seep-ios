@@ -7,8 +7,18 @@ import UIKit
 @MainActor
 enum SystemShareSheet {
     static func present(url: URL) {
-        guard let presenter = topViewController() else { return }
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        present(items: [url])
+    }
+
+    /// 문구와 링크를 한 글로 보낸다. 따로 넣으면 둘 중 하나만 받는 앱이 있다 (GH-221 R-7)
+    static func present(text: String) {
+        present(items: [text])
+    }
+
+    private static func present(items: [Any]) {
+        // 빠르게 두 번 눌러도 공유 시트는 하나만 띄운다
+        guard let presenter = topViewController(), !(presenter is UIActivityViewController) else { return }
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
         // 아이패드는 팝오버라 붙일 곳이 있어야 한다. 없으면 크래시한다
         if let popover = controller.popoverPresentationController {
             popover.sourceView = presenter.view
