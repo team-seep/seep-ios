@@ -24,6 +24,8 @@ extension AppRouter {
             brokenHowToToken += 1
             return false
         }
+        // 이미 이 방법으로 채워진 작성 화면이 떠 있으면 저장·닫기 뒤에 또 열지 않는다
+        if writeCategory != nil, writeHowTo == plan { return true }
         waitingHowTo = plan
         presentWaitingHowTo()
         return true

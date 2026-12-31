@@ -98,7 +98,7 @@ export const COPY = {
 export function pageLanguage(languages) {
   for (const tag of languages) {
     const lower = tag.toLowerCase();
-    if (/^zh\b/.test(lower)) return /hant|-(tw|hk|mo)\b/.test(lower) ? 'zh-Hant' : 'zh-Hans';
+    if (/^zh\b/.test(lower)) return !/hans/.test(lower) && /hant|-(tw|hk|mo)\b/.test(lower) ? 'zh-Hant' : 'zh-Hans';
     const base = lower.split('-')[0];
     if (base === 'ko' || base === 'ja' || base === 'en') return base;
   }

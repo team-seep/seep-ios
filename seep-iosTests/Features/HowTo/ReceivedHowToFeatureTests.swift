@@ -136,6 +136,25 @@ final class ReceivedHowToFeatureTests: WishFormFeatureTestCase {
         XCTAssertTrue(wish.notifications.isEmpty)
     }
 
+    func test_GH221_TC12_작성한도보다긴제목을고쳐도_뒤가잘리지않는다() {
+        // Given
+        let title = "Watch the first sunrise of the year"
+        let form = makeForm(HowToPlan(emoji: "", title: title, category: .wantToDo, steps: ["단계"]))
+
+        // When
+        form.send(.inputTitle(String(title.dropLast())))
+
+        // Then
+        XCTAssertEqual(form.state.title, String(title.dropLast()))
+        XCTAssertNil(form.state.titleError)
+
+        // When
+        form.send(.inputTitle(title + "!"))
+
+        // Then: 받은 길이보다 길어지지는 않는다
+        XCTAssertEqual(form.state.title, title)
+    }
+
     // MARK: TC-13
 
     func test_GH221_TC13_취소하면_싶이생기지않는다() throws {
@@ -218,6 +237,22 @@ final class ReceivedHowToFeatureTests: WishFormFeatureTestCase {
         // Then
         XCTAssertEqual(router.writeCategory, .wantToGet)
         XCTAssertNil(router.writeHowTo)
+    }
+
+    func test_GH221_TC15_같은링크를또누르면_저장한뒤다시열리지않는다() throws {
+        // Given
+        let router = makeRouter()
+        router.open(url: try link(plan))
+        router.modalDidAppear()
+
+        // When
+        router.open(url: try link(plan))
+        router.writeCategory = nil
+        router.modalDidDisappear()
+
+        // Then
+        XCTAssertNil(router.writeCategory)
+        XCTAssertNil(router.waitingHowTo)
     }
 
     func test_GH221_TC15_상세에서고치는중이면_끝난뒤에열린다() throws {

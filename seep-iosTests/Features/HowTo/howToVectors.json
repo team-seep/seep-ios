@@ -1,4 +1,31 @@
 {
+ "limits": {
+  "code": 16000,
+  "json": 10240,
+  "emoji": 16,
+  "title": 40,
+  "steps": 10,
+  "stepTitle": 30,
+  "budgetItems": 10,
+  "budgetItemTitle": 20,
+  "amount": 999999999,
+  "placeName": 60,
+  "placeAddress": 120,
+  "word": 80
+ },
+ "currencies": [
+  "KRW",
+  "USD",
+  "EUR",
+  "JPY",
+  "CNY",
+  "TWD",
+  "HKD",
+  "GBP",
+  "CAD",
+  "AUD",
+  "SGD"
+ ],
  "valid": [
   {
    "name": "모두 넣은 가고 싶은 곳",

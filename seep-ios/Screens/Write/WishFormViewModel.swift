@@ -725,9 +725,11 @@ final class WishFormViewModel {
 
     private func inputTitle(_ title: String) {
         // 18자를 넘게 들어오면 자르고, 18자에 닿으면 안내한다 (레거시 shouldChangeCharacters)
-        let limited = String(title.prefix(Self.titleMaxLength))
+        // 친구가 보낸 더 긴 제목은 한 글자만 고쳐도 뒤가 잘리지 않게 그 길이까지 둔다 (GH-221)
+        let maxLength = max(Self.titleMaxLength, config.howTo?.title.count ?? 0)
+        let limited = String(title.prefix(maxLength))
         state.title = limited
-        state.titleError = title.count >= Self.titleMaxLength ? Strings.writeErrorMaxLengthTitle : nil
+        state.titleError = title.count >= maxLength ? Strings.writeErrorMaxLengthTitle : nil
         updateButtonState()
     }
 

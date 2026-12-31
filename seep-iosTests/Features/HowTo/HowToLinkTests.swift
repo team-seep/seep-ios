@@ -43,6 +43,8 @@ final class HowToLinkTests: XCTestCase {
             }
         }
 
+        let limits: [String: Int]
+        let currencies: [String]
         let valid: [Valid]
         let invalid: [Invalid]
     }
@@ -105,6 +107,28 @@ final class HowToLinkTests: XCTestCase {
     }
 
     // MARK: TC-10
+
+    func test_GH221_TC10_한도와통화가_웹과같다() throws {
+        // Given
+        let vectors = try loadVectors()
+
+        // Then: 웹(`codec.js`)도 같은 값과 비교한다. 한쪽만 바꾸면 어느 쪽이든 실패한다
+        XCTAssertEqual(vectors.currencies, AmountFormatter.supportedCurrencies)
+        XCTAssertEqual(vectors.limits, [
+            "code": HowToLink.Limit.code,
+            "json": HowToLink.Limit.json,
+            "emoji": TogetherText.emojiMaxLength,
+            "title": HowToPlan.titleMaxLength,
+            "steps": WishStep.maxCount,
+            "stepTitle": WishStep.maxTitleLength,
+            "budgetItems": WishBudgetItem.maxCount,
+            "budgetItemTitle": WishBudgetItem.titleMaxLength,
+            "amount": WishSaving.maxAmount,
+            "placeName": HowToLink.Limit.placeName,
+            "placeAddress": HowToLink.Limit.placeAddress,
+            "word": HowToPlan.wordMaxLength
+        ])
+    }
 
     func test_GH221_TC10_깨졌거나한도를넘은링크는_풀지않는다() throws {
         // Given

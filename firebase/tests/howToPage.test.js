@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { decodeHowTo } from '../hosting/how-to/codec.js';
+import { CURRENCIES, LIMITS, decodeHowTo } from '../hosting/how-to/codec.js';
 import { COPY, durationText, money, pageLanguage } from '../hosting/how-to/copy.js';
 import { appLink, render } from '../hosting/how-to/page.js';
 
@@ -59,6 +59,11 @@ test('TC-9: 태그는 글자 그대로 들어가고, HTML 로 넣는 코드가 �
   assert.match(csp, /default-src 'none'; script-src 'self'/);
 });
 
+test('TC-10: 한도와 통화가 앱과 같다', () => {
+  assert.deepEqual(LIMITS, vectors.limits);
+  assert.deepEqual(CURRENCIES, vectors.currencies);
+});
+
 test('TC-10: 깨졌거나 한도를 넘은 링크는 열지 않고 App Store 만 안내한다', async () => {
   for (const vector of vectors.invalid) {
     assert.equal(await decodeHowTo(vector.code), null, vector.name);
@@ -86,6 +91,7 @@ test('R-11: 언어·금액·걸린 시간', () => {
   assert.equal(pageLanguage(['fr-FR', 'ja-JP']), 'ja');
   assert.equal(pageLanguage(['zh-TW']), 'zh-Hant');
   assert.equal(pageLanguage(['zh-CN']), 'zh-Hans');
+  assert.equal(pageLanguage(['zh-Hans-HK']), 'zh-Hans');
   assert.equal(pageLanguage(['fr-FR']), 'en');
   assert.equal(money(12950, 'USD', 'en'), '$129.50');
   assert.equal(money(12900, 'USD', 'en'), '$129');
