@@ -35,7 +35,7 @@ extension WishRepositoryImpl {
                 // 다시 꺼내도 고정·근처 알림은 돌아오지 않는다(완료와 같은 규칙, GH-33 R-6, GH-126 R-7)
                 record.pinnedAt = nil
                 record.nearbyAlertOn = false
-                record.cheerLinkId = nil
+                record.cheerLinkId = CheerLinkMark.off(record.cheerLinkId)
             }
             return try Self.fetchExisting(id: wishId, in: db)
         }

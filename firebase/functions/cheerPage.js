@@ -39,7 +39,7 @@ const COPY = {
     steps: 'Steps',
     ask: 'Send a cheer?',
     askFinished: 'Say congrats?',
-    kinds: { cheer: 'Keep going', cando: 'You can do it', congrats: 'Congrats' },
+    kinds: { cheer: 'Go for it', cando: 'You can do it', congrats: 'Congrats' },
     sent: "Cheer sent! Your name isn't shown",
     anonymous: "Your name isn't shown",
     invite: 'Want to write down your own?',

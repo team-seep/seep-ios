@@ -151,7 +151,7 @@ enum WishRecordStore {
         }
         let deleted = try updateWish(id: id, now: now, in: db) { record in
             record.deletedAt = now
-            record.cheerLinkId = nil
+            record.cheerLinkId = CheerLinkMark.off(record.cheerLinkId)
             // 지운 위시의 근처 알림이 다른 기기에서 다시 걸리지 않게 끈다 (GH-126 R-7)
             record.nearbyAlertOn = false
         }

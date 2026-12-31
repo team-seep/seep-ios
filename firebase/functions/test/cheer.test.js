@@ -116,7 +116,7 @@ describe('TC-5 페이지가 싶을 따라간다', () => {
     assert.doesNotMatch(html, /<script>/);
     assert.match(html, /og:title" content="친구가 응원을 기다려요"/);
     assert.doesNotMatch(html.split('</head>')[0], /alert/);
-    assert.match(render(copy(), { language: 'en' }), /Keep going/);
+    assert.match(render(copy(), { language: 'en' }), /Go for it/);
   });
 });
 

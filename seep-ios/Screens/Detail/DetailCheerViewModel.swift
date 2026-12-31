@@ -79,6 +79,9 @@ final class DetailCheerViewModel {
     private var pendingShareURL: URL?
     /// 서버에서 꺼진 것을 확인한 링크. 위시에서 떼지 못했어도 다시 읽기를 되풀이하지 않는다
     private var stoppedLinkId: String?
+    /// 넓은 화면은 DB 가 바뀔 때마다 `appear`를 부른다. 그때마다 서버에서 읽지 않게 마지막으로 읽은 때를 둔다
+    private var lastRead: (linkId: String, at: Date)?
+    private static let minimumReadInterval: TimeInterval = 10
 
     init(config: Config, dependency: Dependency = Dependency()) {
         wish = config.wish
@@ -149,6 +152,9 @@ final class DetailCheerViewModel {
     /// 읽지 못하면(오프라인 등) 마지막으로 읽은 수를 그대로 둔다
     private func refresh() {
         guard let linkId = visibleLinkId, linkId != stoppedLinkId else { return }
+        let now = dependency.now()
+        if let lastRead, lastRead.linkId == linkId, abs(now.timeIntervalSince(lastRead.at)) < Self.minimumReadInterval { return }
+        lastRead = (linkId, now)
         Task { @MainActor [weak self, dependency] in
             do {
                 guard let summary = try await dependency.cheerManager.refresh(linkId: linkId) else {

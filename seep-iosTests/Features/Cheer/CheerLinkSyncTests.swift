@@ -332,12 +332,82 @@ final class CheerLinkSyncTests: XCTestCase {
         XCTAssertEqual(cheer.links[link1]?.isRevoked, true)
     }
 
+    func test_GH196_TC9_링크를못받은기기가다른값을고쳐도_보낸링크는끊기지않고_그기기에도채워진다() async throws {
+        // Given: 패드는 링크를 켜기 전의 싶만 받았다
+        await phone.signIn()
+        _ = try phone.device.repository.addWish(hallasan()).get()
+        await phone.sync()
+        await pad.signIn()
+        await pad.sync()
+        _ = try await phone.manager.createLink(wishId: "w1")
+        await phone.sync()
+
+        // When: 패드가 더 나중에 고치고, 올리기를 받기보다 먼저 한다
+        pad.device.clock = phone.device.clock.addingTimeInterval(60)
+        _ = try pad.device.repository.toggleStep(wishId: "w1", stepId: "s2").get()
+        await pad.sync(.localChange)
+        phone.device.clock = pad.device.clock
+        await phone.sync()
+        await phone.sync()
+        await pad.sync()
+
+        // Then
+        XCTAssertEqual(phone.wish("w1")?.cheerLinkId, link1)
+        XCTAssertEqual(pad.wish("w1")?.cheerLinkId, link1)
+        XCTAssertEqual(cheer.links[link1]?.isRevoked, false)
+        XCTAssertEqual(cheer.links[link1]?.copy.stepsDone, 2)
+
+        // When: 끈 뒤에는 되살아나지 않는다
+        _ = try phone.manager.stop(wishId: "w1").get()
+        await phone.sync()
+        await pad.sync()
+        await phone.sync()
+
+        // Then
+        XCTAssertNil(phone.wish("w1")?.cheerLinkId)
+        XCTAssertNil(pad.wish("w1")?.cheerLinkId)
+        XCTAssertEqual(cheer.links[link1]?.isRevoked, true)
+    }
+
+    func test_GH196_TC9_업데이트전에받은싶도_다시받아링크가채워진다() async throws {
+        // Given: 패드는 링크를 모르는 앱이라 링크 없이 받았다
+        try await startCheering()
+        let fields = try XCTUnwrap(server.documents[.wish]?["w1"]?.fields)
+        var known = fields
+        known["cheerLinkId"] = nil
+        server.put(.wish, id: "w1", fields: known)
+        await pad.signIn()
+        XCTAssertNil(pad.wish("w1")?.cheerLinkId)
+
+        // When: 업데이트하면 v26 이 위시 커서를 비워, `updatedAt`이 같은 문서를 다시 받는다
+        server.put(.wish, id: "w1", fields: fields)
+        pad.device.store.setCursor(nil, for: .wish)
+        await pad.sync()
+
+        // Then
+        XCTAssertEqual(pad.wish("w1")?.cheerLinkId, link1)
+        XCTAssertEqual(cheer.links[link1]?.isRevoked, false)
+    }
+
+    func test_GH196_TC9_기기사이링크값을합치는규칙() {
+        func merged(_ local: String?, _ remote: String?) -> String? { CheerLinkMark.merged(local: local, remote: remote, newer: nil) }
+        XCTAssertEqual(merged(nil, "A"), "A")
+        XCTAssertEqual(merged("A", nil), "A")
+        XCTAssertEqual(merged("off:A", "A"), "off:A")
+        XCTAssertEqual(merged("A", "off:A"), "off:A")
+        XCTAssertEqual(merged("B", "off:A"), "B")
+        XCTAssertEqual(merged("off:A", "B"), "B")
+        XCTAssertEqual(merged("A", "B"), merged("B", "A"))
+        XCTAssertEqual(CheerLinkMark.merged(local: "A", remote: "B", newer: "A"), "A")
+    }
+
     // MARK: TC-11
 
     func test_GH196_TC11_v24기기를올리면_기존위시는링크없이그대로다() throws {
         // Given: 지난 출시(v24까지) DB
         let database = try AppDatabase.makeInMemory(migratedUpTo: "v24", seedSQL: [
-            "INSERT INTO wish (id, category, title, memo, createdAt, updatedAt) VALUES ('A', 'category_want_to_get', '에어팟', '메모', 100, 10)"
+            "INSERT INTO wish (id, category, title, memo, createdAt, updatedAt) VALUES ('A', 'category_want_to_get', '에어팟', '메모', 100, 10)",
+            "INSERT INTO syncState (key, value) VALUES ('cursor.wish', '5:0'), ('cursor.wishStep', '6:0')"
         ])
 
         // When
@@ -350,6 +420,9 @@ final class CheerLinkSyncTests: XCTestCase {
         XCTAssertEqual(old.memo, "메모")
         XCTAssertEqual(try database.snapshot().wishes.first?.updatedAt, Date(timeIntervalSinceReferenceDate: 10))
         XCTAssertEqual(SyncStore(database: database).cheerLinks(), [:])
+        // 업데이트 전에 놓친 링크를 받도록 위시만 처음부터 다시 받는다
+        XCTAssertNil(SyncStore(database: database).cursor(.wish))
+        XCTAssertNotNil(SyncStore(database: database).cursor(.wishStep))
     }
 
     // MARK: TC-12

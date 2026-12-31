@@ -506,6 +506,8 @@ final class AppDatabase {
             try db.alter(table: WishRecord.databaseTableName) { table in
                 table.add(column: "cheerLinkId", .text)
             }
+            // 업데이트 전에 받은 위시에는 다른 기기가 켠 링크가 빠져 있다. 위시를 한 번 다시 받아 채운다
+            try db.execute(sql: "DELETE FROM syncState WHERE key = 'cursor.wish'")
         }
 
         return migrator

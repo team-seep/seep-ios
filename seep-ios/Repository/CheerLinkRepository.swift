@@ -53,14 +53,14 @@ final class CheerLinkRepositoryImpl: CheerLinkRepository {
         write { db, now in
             guard let linkId = try CheerLinkStore.linkId(wishId: wishId, in: db) else { return }
             try CheerLinkStore.scheduleRevoke(linkId: linkId, in: db)
-            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = nil }
+            try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = CheerLinkMark.off(linkId) }
         }
     }
 
     func detach(linkId: String) {
         _ = write { db, now in
             for (wishId, id) in try CheerLinkStore.links(in: db) where id == linkId {
-                try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = nil }
+                try WishRecordStore.updateWish(id: wishId, now: now, in: db) { $0.cheerLinkId = CheerLinkMark.off(linkId) }
             }
         }
     }

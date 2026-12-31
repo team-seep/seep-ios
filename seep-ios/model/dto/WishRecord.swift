@@ -78,7 +78,7 @@ struct WishRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Table
     var morePhotoFileNames: String
     /// 같이 이루는 공유 사본(`sharedWish`) id. nil 이면 혼자 싶. 로그아웃해도 남겨 다시 로그인하면 이어진다 (GH-201, 마이그레이션 v24)
     var sharedWishId: String?
-    /// 켜 둔 응원 링크 id. nil 이면 응원을 받지 않는다 (GH-196, 마이그레이션 v26)
+    /// 응원 링크 (`CheerLinkMark`): 켜 둔 링크 id, 끈 링크는 `off:{id}`, 링크를 모르면 nil (GH-196, 마이그레이션 v26)
     var cheerLinkId: String?
     var createdAt: Date
     var updatedAt: Date
@@ -526,7 +526,7 @@ extension Wish {
             letGo: WishLetGo(at: record.letGoAt, storedReason: record.letGoReason, note: record.letGoNote),
             createdAt: record.createdAt
         )
-        cheerLinkId = record.cheerLinkId
+        cheerLinkId = CheerLinkMark.liveId(record.cheerLinkId)
     }
 }
 
