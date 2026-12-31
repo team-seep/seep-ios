@@ -64,6 +64,13 @@
           "functionId": "togetherInvitePage",
           "region": "us-central1"
         }
+      },
+      {
+        "source": "/c/**",
+        "function": {
+          "functionId": "cheerPage",
+          "region": "us-central1"
+        }
       }
     ]
   }

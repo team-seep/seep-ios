@@ -4,6 +4,8 @@ import { getStorage } from 'firebase-admin/storage';
 import * as functions from 'firebase-functions/v1';
 import { logger } from 'firebase-functions';
 
+import { loadCheerLink, makeSenderId, senderId, sendCheer, SENDER_COOKIE } from './cheer.js';
+import { renderCheerPage } from './cheerPage.js';
 import { DELETED_USERS, eraseUserData } from './eraseUserData.js';
 import { loadInvite, pageLanguage, renderInvitePage } from './invitePage.js';
 import { joinTogether as join, leaveTogether as leave, TogetherError } from './together.js';
@@ -104,4 +106,41 @@ export const togetherInvitePage = functions
         language: pageLanguage(request.get('accept-language')),
         scheme: process.env.GCLOUD_PROJECT === 'seep-ios' ? 'seep' : 'seep-dev',
       }));
+  });
+
+// ---- 응원 링크 (GH-196) ----
+
+const ONE_YEAR = 365 * 24 * 60 * 60;
+
+// 친구가 앱·로그인 없이 싶 하나를 보고 응원을 누르는 페이지 (Hosting `/c/**` → 여기). 초대 페이지처럼 App Check 때문에 서버가 그린다.
+// 누르면(POST) 응원을 쓰고 같은 주소로 돌려보낸다. 새로고침해도 다시 보내지지 않는다
+export const cheerPage = functions
+  .region('us-central1')
+  // 누구나 부를 수 있는 쓰기라 폭주해도 비용이 커지지 않게 동시 실행을 묶는다
+  .runWith({ timeoutSeconds: 30, memory: '256MB', maxInstances: 10 })
+  .https.onRequest(async (request, response) => {
+    const linkId = request.path.split('/').filter(Boolean).pop() ?? '';
+    const sender = senderId(request.get('cookie'));
+    response.set({
+      'Cache-Control': 'private, no-store',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (request.method === 'POST') {
+      const newSender = sender ?? makeSenderId();
+      const isSent = await sendCheer({ db: getFirestore(), linkId, sender: newSender, kind: request.body?.kind });
+      if (isSent) {
+        // 에뮬레이터는 http 라 Safari 가 Secure 쿠키를 버린다
+        const secure = process.env.FUNCTIONS_EMULATOR ? '' : '; Secure';
+        response.set('Set-Cookie', `${SENDER_COOKIE}=${newSender}; Path=/c; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax${secure}`);
+      }
+      response.redirect(303, `/c/${encodeURIComponent(linkId)}`);
+      return;
+    }
+    const page = await loadCheerLink({ db: getFirestore(), linkId, sender });
+    response
+      .status(page ? 200 : 404)
+      .type('html')
+      .send(renderCheerPage({ page, linkId, language: pageLanguage(request.get('accept-language')) }));
   });

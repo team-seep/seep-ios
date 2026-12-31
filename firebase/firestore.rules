@@ -164,6 +164,54 @@ service cloud.firestore {
         && id == request.auth.uid + '_' + request.resource.data.blockedUid;
     }
 
+    // ---- 응원 링크 (GH-196, 설계 §4.3) ----
+    // 주인 앱이 쓰는 공개용 사본. 친구가 보는 페이지는 함수(cheerPage)가 읽는다. 응원 수(cheers·lastCheerAt)는 함수만 쓴다.
+    // 받은 응원 하나하나(wishCheers)는 여기에 규칙을 두지 않는다 = 주인도 앱에서 읽거나 쓸 수 없다
+
+    function cheerLinkFields() {
+      return ['ownerUid', 'wishId', 'emoji', 'title', 'category', 'ddayDate', 'softDeadline', 'startedDate', 'finishedDate', 'timeZone',
+        'stepsDone', 'stepsTotal', 'revokedAt', 'updatedAt'];
+    }
+
+    function isOptionalDay(value) {
+      return value == null || (value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function isValidCheerLink(data) {
+      return isText(data.wishId, 1, 64)
+        && isText(data.title, 1, 40)
+        && isText(data.emoji, 0, 16)
+        && data.category in ['category_want_to_do', 'category_want_to_get', 'category_want_to_go']
+        && isOptionalDay(data.ddayDate)
+        && isText(data.softDeadline, 0, 20)
+        && isOptionalDay(data.startedDate)
+        && isOptionalDay(data.finishedDate)
+        && isText(data.timeZone, 1, 64)
+        && data.stepsDone is int && data.stepsTotal is int
+        && data.stepsDone >= 0 && data.stepsDone <= data.stepsTotal
+        && data.updatedAt == request.time;
+    }
+
+    match /cheerLinks/{linkId} {
+      allow get: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow list: if false;
+      allow create: if signedIn() && notDeleted()
+        && linkId.matches('^[A-Za-z0-9]{22}$')
+        && request.resource.data.keys().hasOnly(cheerLinkFields())
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.get('revokedAt', null) == null
+        && isValidCheerLink(request.resource.data);
+      // 끈 링크는 다시 켤 수 없다
+      allow update: if signedIn() && notDeleted()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(cheerLinkFields().removeAll(['ownerUid', 'wishId']))
+        && (resource.data.get('revokedAt', null) == null
+          ? request.resource.data.get('revokedAt', null) in [null, request.time]
+          : request.resource.data.revokedAt != null)
+        && isValidCheerLink(request.resource.data);
+      allow delete: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if signedIn() && request.auth.uid == uid && notDeleted();
