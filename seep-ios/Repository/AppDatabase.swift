@@ -500,6 +500,14 @@ final class AppDatabase {
             }
         }
 
+        // GH-196: 응원 링크 id(`cheerLinks` 문서 id). 기존 위시는 모두 링크 없음(NULL)이고, wish 아웃박스 트리거(v7)가 새 컬럼도 그대로 올린다.
+        // 이름이 v26 인 것: v25 는 GH-223(PR #224)이 쓴다
+        migrator.registerMigration("v26") { db in
+            try db.alter(table: WishRecord.databaseTableName) { table in
+                table.add(column: "cheerLinkId", .text)
+            }
+        }
+
         return migrator
     }
 

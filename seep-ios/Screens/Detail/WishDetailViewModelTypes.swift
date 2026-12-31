@@ -127,6 +127,7 @@ extension WishDetailViewModel {
         let calendarManager: CalendarManagerProtocol
         let nearbyAlertScheduler: NearbyAlertSchedulerProtocol
         let togetherManager: TogetherManagerProtocol
+        let cheerManager: CheerManagerProtocol
         let now: () -> Date
         let calendar: Calendar
 
@@ -141,6 +142,7 @@ extension WishDetailViewModel {
             calendarManager: CalendarManagerProtocol = CalendarManager.shared,
             nearbyAlertScheduler: NearbyAlertSchedulerProtocol = NearbyAlertScheduler.shared,
             togetherManager: TogetherManagerProtocol = TogetherManager.shared,
+            cheerManager: CheerManagerProtocol = CheerManager.shared,
             now: @escaping () -> Date = Date.init,
             calendar: Calendar = .current
         ) {
@@ -154,6 +156,7 @@ extension WishDetailViewModel {
             self.calendarManager = calendarManager
             self.nearbyAlertScheduler = nearbyAlertScheduler
             self.togetherManager = togetherManager
+            self.cheerManager = cheerManager
             self.now = now
             self.calendar = calendar
         }

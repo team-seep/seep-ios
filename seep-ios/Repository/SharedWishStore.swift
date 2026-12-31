@@ -38,6 +38,11 @@ enum SharedWishStore {
         try stateValue(StateKey.uid, in: db)
     }
 
+    /// 서버에 예약해 둘 일의 주인. 로그아웃한 채면 이 기기가 묶인 계정이다
+    static func ownerUid(in db: Database) throws -> String? {
+        try currentUid(in: db) ?? stateValue(StateKey.boundUid, in: db)
+    }
+
     static func copy(id: String, in db: Database) throws -> SharedWishRecord? {
         try SharedWishRecord
             .filter(SharedWishRecord.Columns.id == id && SharedWishRecord.Columns.deletedAt == nil)
@@ -276,7 +281,7 @@ enum SharedWishStore {
     /// 같이 하던 위시를 지웠다. 오프라인일 수 있어 나가기는 적어 두고 다음 동기화 때 보낸다.
     /// 로그아웃한 채 지웠으면 이 기기가 묶인 계정 이름으로 적어 둔다
     static func scheduleLeave(sharedWishId: String, in db: Database) throws {
-        if let uid = try currentUid(in: db) ?? stateValue(StateKey.boundUid, in: db) {
+        if let uid = try ownerUid(in: db) {
             try setStateValue("1", for: leaveKey(uid: uid, sharedWishId: sharedWishId), in: db)
         }
         try deleteCopy(id: sharedWishId, in: db)

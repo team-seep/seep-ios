@@ -65,6 +65,7 @@ final class WishDeadlineOverFeatureTests: ViewModelTestCase {
                 calendarManager: MockCalendarManager(),
                 nearbyAlertScheduler: MockNearbyAlertScheduler(),
                 togetherManager: MockTogetherManager(),
+                cheerManager: MockCheerManager(),
                 now: { now },
                 calendar: calendar
             )

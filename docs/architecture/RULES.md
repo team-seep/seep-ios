@@ -285,7 +285,7 @@ do {
 
 ## R11. Firebase 서버 접근은 `Repository/Sync/`·`Services/Account/`에서만 한다
 
-`import FirebaseFirestore`·`FirebaseFirestoreSwift`·`FirebaseAuth`·`FirebaseStorage`·`FirebaseFunctions`는 `seep-ios/Repository/Sync/`(동기화 엔진·원격 저장소)와 `seep-ios/Services/Account/`(로그인·계정)에서만 쓴다. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`·`TogetherManagerProtocol`(GH-201)만 `Dependency`로 주입받는다(GH-93).
+`import FirebaseFirestore`·`FirebaseFirestoreSwift`·`FirebaseAuth`·`FirebaseStorage`·`FirebaseFunctions`는 `seep-ios/Repository/Sync/`(동기화 엔진·원격 저장소)와 `seep-ios/Services/Account/`(로그인·계정)에서만 쓴다. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`·`TogetherManagerProtocol`(GH-201)·`CheerManagerProtocol`(GH-196)만 `Dependency`로 주입받는다(GH-93).
 
 **이유** — 로컬 GRDB가 기준 데이터이고 서버는 그 뒤를 따라온다(설계 `docs/architecture/server-sync-design.md` §1). 화면이 Firestore를 직접 읽으면 오프라인·비회원에서 동작이 갈리고, 동기화 버그가 화면 곳곳에 퍼진다. 한 곳에 모으면 목(`MockRemoteWishStore`)으로 "기기 두 대"를 유닛 테스트할 수 있다.
 

@@ -223,6 +223,8 @@ extension SyncStore {
             }
             if unlinks {
                 try db.execute(sql: "UPDATE wish SET sharedWishId = NULL WHERE sharedWishId IS NOT NULL")
+                // 응원 링크도 서버에서 계정과 함께 지워진다 (GH-196)
+                try db.execute(sql: "UPDATE wish SET cheerLinkId = NULL WHERE cheerLinkId IS NOT NULL")
                 try SharedWishRelink.forgetAll(in: db)
             }
         }

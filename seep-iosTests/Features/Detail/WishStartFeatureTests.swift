@@ -68,6 +68,7 @@ final class WishStartFeatureTests: ViewModelTestCase {
                 calendarManager: MockCalendarManager(),
                 nearbyAlertScheduler: MockNearbyAlertScheduler(),
                 togetherManager: MockTogetherManager(),
+                cheerManager: MockCheerManager(),
                 now: { now },
                 calendar: calendar
             )

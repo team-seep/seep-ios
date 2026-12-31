@@ -6,9 +6,11 @@ import UIKit
 /// `UIActivityViewController`를 직접 연다 (RULES.md R1 예외)
 @MainActor
 enum SystemShareSheet {
-    static func present(url: URL) {
+    /// - Parameter message: 링크 앞에 같이 보낼 한 줄 (GH-196)
+    static func present(url: URL, message: String? = nil) {
         guard let presenter = topViewController() else { return }
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let items: [Any] = (message.map { [$0] } ?? []) + [url]
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
         // 아이패드는 팝오버라 붙일 곳이 있어야 한다. 없으면 크래시한다
         if let popover = controller.popoverPresentationController {
             popover.sourceView = presenter.view

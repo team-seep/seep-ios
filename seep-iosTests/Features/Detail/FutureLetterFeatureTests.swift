@@ -23,7 +23,8 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
                 nearbyAlertScheduler: MockNearbyAlertScheduler(),
-                togetherManager: MockTogetherManager()
+                togetherManager: MockTogetherManager(),
+                cheerManager: MockCheerManager()
             )
         )
     }
@@ -313,7 +314,7 @@ final class FutureLetterFeatureTests: WishFormFeatureTestCase {
         // Then
         guard case .moreMenu(let items) = detail.route else { return XCTFail("메뉴가 열리지 않았다") }
         XCTAssertFalse(items.contains(.deletePhoto))
-        XCTAssertEqual(items, [.share, .letGo, .delete]) // GH-132: 보내주기
+        XCTAssertEqual(items, [.share, .startCheer, .letGo, .delete]) // GH-132: 보내주기, GH-196: 응원 받기
     }
 
     // MARK: GH-61 TC13

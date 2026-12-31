@@ -239,6 +239,7 @@ final class SyncStore {
             // 위시 문서 자체를 이 배치에서 받은 위시. 항목만 받은 위시는 로컬 위시가 서버보다 오래됐을 수 있어 다시 올리지 않는다
             var writtenWishIds: Set<String> = []
             let together = try TogetherApply(documents: ordered, in: db)
+            let cheerLinksBefore = try CheerLinkStore.links(in: db)
             for document in ordered {
                 if document.collection.isChild {
                     let parentId = document.wishId ?? ""
@@ -274,6 +275,11 @@ final class SyncStore {
             // 다시 올리는 것은 위시 문서를 이 배치에서 받은 위시만 — 항목만 받았을 때 로컬 위시를 올리면 서버의 더 새 위시(제목 등)를 옛 값으로 덮는다
             for wishId in result.changedWishIds.sorted() where (try? WishRecordStore.alignBudgetTarget(wishId: wishId, in: db)) == true {
                 if writtenWishIds.contains(wishId) { resendLocal.append((.wish, wishId)) }
+            }
+            // 다른 기기(응원 링크를 모르는 구버전 포함)에서 지우거나 보내거나 끈 싶의 링크를 이 기기가 끊는다 (GH-196 R-3)
+            let cheerLinks = cheerLinksBefore.isEmpty ? [:] : try CheerLinkStore.links(in: db)
+            for (wishId, linkId) in cheerLinksBefore where cheerLinks[wishId] != linkId {
+                try CheerLinkStore.scheduleRevoke(linkId: linkId, in: db)
             }
             let shared = try together.finish(in: db)
             result.changedWishIds.formUnion(shared.changedWishIds)

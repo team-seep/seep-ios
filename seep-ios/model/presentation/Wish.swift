@@ -66,6 +66,8 @@ struct Wish: Equatable, Hashable {
     var letGo: WishLetGo?
     /// 같이 이루는 중이면 그 상태. nil 이면 혼자 싶 (GH-201)
     var together: WishTogether?
+    /// 켜 둔 응원 링크 id. nil 이면 응원을 받지 않는다 (GH-196)
+    var cheerLinkId: String?
     let createdAt: Date
     
     /// 카테고리마다 고정할 수 있는 최대 개수 (GH-33 R-3)

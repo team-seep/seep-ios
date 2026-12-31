@@ -54,7 +54,8 @@ final class DetailTogetherFeatureTests: ViewModelTestCase {
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
                 nearbyAlertScheduler: MockNearbyAlertScheduler(),
-                togetherManager: manager
+                togetherManager: manager,
+                cheerManager: MockCheerManager()
             )
         )
         viewModel.send(.onAppear)

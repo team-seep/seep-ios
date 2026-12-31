@@ -103,4 +103,11 @@ extension WishDetailViewModel.Dependency {
             dependency: .init(togetherManager: togetherManager, logManager: logManager)
         )
     }
+
+    func makeCheer(wish: Wish) -> DetailCheerViewModel {
+        DetailCheerViewModel(
+            config: .init(wish: wish),
+            dependency: .init(cheerManager: cheerManager, logManager: logManager, now: now)
+        )
+    }
 }

@@ -80,7 +80,7 @@ xcodebuild build \
 - **R8** `print`·`try!`·`as!` 금지
 - **R9** ViewModel 구조 Action/State/Route/Config/Dependency, View는 `send(_:)`로만 입력, `state` 하나를 읽고, `route`를 처리한 뒤 `send(.routeHandled)`
 - **R10** 프로젝트 구성은 `project.yml`로만(`make project`), pbxproj 직접 수정 금지
-- **R11** Firestore·Auth·Storage·Functions import는 `Repository/Sync/`·`Services/Account/`에서만. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`·`TogetherManagerProtocol`만 의존 (GH-93, 설계 `docs/architecture/server-sync-design.md`)
+- **R11** Firestore·Auth·Storage·Functions import는 `Repository/Sync/`·`Services/Account/`에서만. ViewModel은 `SyncEngineProtocol`·`AccountManagerProtocol`·`TogetherManagerProtocol`·`CheerManagerProtocol`만 의존 (GH-93, 설계 `docs/architecture/server-sync-design.md`)
 
 ## 로그 (트래킹 이벤트)
 

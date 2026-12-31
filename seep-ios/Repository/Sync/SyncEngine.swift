@@ -72,6 +72,8 @@ actor SyncEngine: SyncEngineProtocol {
         var onThisDay: OnThisDayNotificationRefreshing = OnThisDayNotificationScheduler.shared
         /// 오프라인에서 지운 같이 하는 싶의 나가기를 보낸다 (GH-201)
         var together: RemoteTogetherStore = FirebaseRemoteTogetherStore()
+        /// 응원 링크의 공개용 사본 (GH-196)
+        var cheer: RemoteCheerStore = FirebaseRemoteCheerStore()
     }
 
     private enum StateKey {
@@ -88,11 +90,15 @@ actor SyncEngine: SyncEngineProtocol {
 
     private let dependency: Dependency
     private var store: SyncStore { dependency.store }
+    private let cheerSync: CheerLinkSync
     /// 받았지만 아직 알리지 못한 상대 소식 (GH-201)
     private var unreadNews: [TogetherNews] = []
 
     init(dependency: Dependency) {
         self.dependency = dependency
+        cheerSync = CheerLinkSync(
+            store: dependency.store, remote: dependency.cheer, wishRepository: dependency.wishRepository, now: dependency.now
+        )
     }
 
     func status() async -> SyncStatus {
@@ -135,6 +141,7 @@ actor SyncEngine: SyncEngineProtocol {
             var report = SyncReport()
             try? await push(uid: uid, into: &report)
             await sendPendingLeaves(uid: uid)
+            await sendPendingCheerRevokes(uid: uid)
         }
         unreadNews = []
         // 같이 하던 싶은 이 기기에 혼자 싶으로 남는다. 멤버 자격은 서버에 그대로라 다시 로그인하면 이어진다 (GH-201)
@@ -165,7 +172,8 @@ actor SyncEngine: SyncEngineProtocol {
         guard dependency.isEnabled() else { return SyncReport(isSkipped: true) }
         // 로컬 쓰기 감지는 엔진 자신의 쓰기(syncState 등)에도 불린다. 올릴 것이 없으면 아무것도 하지 않는다
         if trigger == .localChange, store.pendingCount() == 0, store.pendingPhotoCount() == 0,
-           store.value(StateKey.needsFullUpload) == nil, store.pendingLeaves(uid: uid).isEmpty {
+           store.value(StateKey.needsFullUpload) == nil, store.pendingLeaves(uid: uid).isEmpty,
+           store.pendingCheerRevokes(uid: uid).isEmpty {
             return SyncReport(isSkipped: true)
         }
 
@@ -184,6 +192,7 @@ actor SyncEngine: SyncEngineProtocol {
             return report
         }
         await sendPendingLeaves(uid: uid)
+        await sendPendingCheerRevokes(uid: uid)
         if trigger == .localChange {
             logPush(report, trigger: trigger)
             return report
@@ -194,6 +203,7 @@ actor SyncEngine: SyncEngineProtocol {
         }
         do {
             try await pullAll(uid: uid, into: &report, reconcile: report.isFullPull)
+            await sendPendingCheerRevokes(uid: uid)
         } catch {
             report.failedStage = "pull"
             logPush(report, trigger: trigger)
@@ -248,6 +258,7 @@ actor SyncEngine: SyncEngineProtocol {
             done += chunk.count
             progress(done, documents.count)
         }
+        try await cheerSync.publishAll(uid: uid)
         store.setValue(nil, for: StateKey.needsFullUpload)
     }
 
@@ -260,6 +271,7 @@ actor SyncEngine: SyncEngineProtocol {
                 try await dependency.remote.push(own, metadata: metadata(uid))
             }
             try await pushShared(pending.documents.filter(\.collection.isShared), uid: uid)
+            try await cheerSync.publish(changedBy: pending.documents, uid: uid)
             store.removeOutbox(upTo: pending.lastSeq)
             report.pushed += pending.documents.count
         }
@@ -290,6 +302,7 @@ actor SyncEngine: SyncEngineProtocol {
             let deferred = result.deferred.filter { $0.collection == collection }
             store.setCursor(Self.cursor(after: page, deferred: deferred) ?? store.cursor(collection), for: collection)
         }
+        await cheerSync.publish(received: result.changedWishIds, uid: uid)
     }
 
     /// 서버에서 TTL 로 지워진 위시는 이 기기에서도 지운다. 살아 있던 위시면 알림·사진도 정리한다
@@ -493,6 +506,11 @@ extension SyncEngine {
                 sendErrorLog(stage: "leave_together")
             }
         }
+    }
+
+    /// 끄거나 지운 싶의 응원 링크를 끊는다 (GH-196)
+    private func sendPendingCheerRevokes(uid: String) async {
+        if await !cheerSync.sendPendingRevokes(uid: uid) { sendErrorLog(stage: "revoke_cheer_link") }
     }
 }
 

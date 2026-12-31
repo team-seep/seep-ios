@@ -392,4 +392,10 @@ enum LogObjectId: String {
     case acceptTogether = "accept_together"
     /// '그만 같이 하기' 확인 (GH-201)
     case leaveTogether = "leave_together"
+    /// 응원 시트 '링크 보내기' (GH-196)
+    case cheerLinkCreate = "cheer_link_create"
+    /// 응원 섹션 '링크 보내기' (GH-196)
+    case cheerLinkShare = "cheer_link_share"
+    /// "새 응원 n개가 왔어요" 토스트 노출 (+count) (GH-196)
+    case cheerNewToast = "cheer_new_toast"
 }

@@ -113,6 +113,7 @@ private struct WishDetailContent: View {
             .modifier(DetailPhotoEvents(photo: viewModel.photo, errorMessage: $errorMessage))
             .modifier(DetailFinishPhotoEvents(finishPhoto: viewModel.finishPhoto, errorMessage: $errorMessage))
             .modifier(DetailTogetherEvents(together: viewModel.together))
+            .modifier(DetailCheerEvents(cheer: viewModel.cheer))
     }
 
     private func dialogs<Content: View>(_ content: Content) -> some View {
