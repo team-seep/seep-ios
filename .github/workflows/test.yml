@@ -1,165 +1,89 @@
 name: Test
-
-# 모든 PR에서 실행 (base가 feature 브랜치인 스택 PR 포함)
+# 진단용, 머지 안 함 (PR #229 유닛 테스트 멈춤 조사)
 on:
   pull_request:
-
-# 같은 PR에 새 푸시가 오면 이전 실행은 취소 (macOS 러너 분 절약)
-concurrency:
-  group: test-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
-  pull-requests: write   # 실패·다시 통과 코멘트
-
 jobs:
-  unit-test:
-    name: 유닛 테스트 (seep-iosTests)
-    # 기기 안 AI 사진 알아보기(GH-197)가 iOS 27 SDK(FoundationModels 이미지 첨부)를 쓴다 → Xcode 27 이미지.
-    # Xcode Cloud('Dev앱 배포'·'앱스토어 배포')도 Xcode 27(Latest Release)
+  diag:
+    name: 진단 ${{ matrix.label }}
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: "iOS27.0-a", os: "27.0" }
+          - { label: "iOS27.2-a", os: "27.2" }
+          - { label: "iOS27.2-b", os: "27.2" }
     steps:
       - uses: actions/checkout@v4
-
-      - name: 프로젝트 드리프트 (project.yml ↔ xcodeproj, GH-112)
-        run: scripts/xcodegen.sh --check
-
-      # 러너 이미지(xcode-27)의 기본 Xcode 사용. Realm 20.0.6 지원 범위는 Xcode 26.1-27
-      # (사용 가능한 버전: https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
-      - name: Xcode 버전
-        run: xcodebuild -version
-
-      # Package.resolved 는 .gitignore 대상이라 버전이 고정된 project.pbxproj 로 키를 만든다
-      - name: SPM 캐시
-        uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: build/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('seep-ios.xcodeproj/project.pbxproj') }}
           restore-keys: spm-${{ runner.os }}-
-
-      - name: 시뮬레이터 선택
+      - name: 환경·시뮬레이터 선택
         id: sim
         run: |
-          UDID="$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
+          mkdir -p build/diag
+          { xcodebuild -version; sysctl hw.ncpu hw.memsize; xcrun simctl runtime list -v; mount | grep -i coresim; } | tee build/diag/env.txt
+          UDID="$(xcrun simctl list devices available -j | OS=${{ matrix.os }} python3 -c '
+          import json,os,sys
+          want="iOS-"+os.environ["OS"].replace(".","-")
           for rt, devs in json.load(sys.stdin)["devices"].items():
-              if "iOS" not in rt: continue
+              if not rt.endswith(want): continue
               for d in devs:
                   if d["name"].startswith("iPhone") and "Pro" in d["name"]:
                       print(d["udid"]); sys.exit()
           ')"
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-
-      # 서명은 ad-hoc(-). CODE_SIGNING_ALLOWED=NO 로 끄면 App Group 엔타이틀먼트가 빠져 테스트 호스트가 실행 직후 크래시한다
-      # 시뮬레이터를 켜기 전에 빌드한다. 20261216 xcode-27 이미지는 시뮬레이터가 켜져 있으면 러너가 계속 과부하라
-      # 컴파일이 10배쯤 느려져 45분을 넘긴다 (actions/runner-images#15553)
-      - name: 빌드 (build-for-testing)
+          test -n "$UDID"
+          echo "udid=$UDID" | tee -a "$GITHUB_OUTPUT"
+      - name: 빌드
         run: |
-          mkdir -p build
           set +e
-          xcodebuild build-for-testing \
-            -project seep-ios.xcodeproj \
-            -scheme seep-ios \
+          xcodebuild build-for-testing -project seep-ios.xcodeproj -scheme seep-ios \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/SourcePackages \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            -quiet 2>&1 | tee build/xcodebuild.log | grep -E "error:|BUILD"
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -quiet 2>&1 | grep -E "error:|BUILD"
           exit "${PIPESTATUS[0]}"
-
       - name: 시뮬레이터 켜기
-        run: xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
-
-      # 테스트 시작·끝 줄을 로그에 남긴다(-quiet 없음) — 멈추면 마지막 "started" 줄이 멈춘 테스트다.
-      # 보통 몇 분이면 끝난다. 25분을 넘기면 멈춘 것으로 보고 끊는다.
-      # 병렬(-parallel-testing-enabled)은 쓰지 않는다: 테스트 본체는 1분이 안 되는데, 시뮬레이터 복제본마다 앱을 띄우는 데 42~75초가 든다
-      # -collect-test-diagnostics never: 실패가 있으면 xcodebuild 가 simctl diagnose 로 최대 10분을 더 쓴다. xcresult·로그로 충분하다
-      - name: xcodebuild test
-        timeout-minutes: 25
+        run: uptime; xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+      - name: 테스트 + 감시
+        timeout-minutes: 22
         run: |
-          set -o pipefail
-          xcodebuild test-without-building \
-            -project seep-ios.xcodeproj \
-            -scheme seep-ios \
+          set +e
+          LOG=build/diag/test.log; : > $LOG
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          watch() {
+            n=0
+            while sleep 15; do
+              idle=$(( $(date +%s) - $(stat -f %m $LOG) ))
+              u=$(ps -Ao state= | grep -c '^U'); r=$(ps -Ao state= | grep -c '^R')
+              echo "[감시 $(date -u +%T)] load$(sysctl -n vm.loadavg) U=$u R=$r 출력없음=${idle}s $(sysctl -n vm.swapusage | cut -d' ' -f4-7) $(iostat -d -c 2 -w 1 disk0 | tail -1)" | tee -a build/diag/metrics.txt
+              if [ $idle -ge 60 ] && [ $n -lt 4 ]; then
+                n=$((n+1)); touch build/diag/cap$n; P=$(pgrep -f 'seep-ios.app/seep-ios' | head -1)
+                echo "[멈춤 증거 $n] 앱 pid=$P, 마지막: $(grep -a 'Test Case' $LOG | tail -1)"
+                ps -Ao pid,ppid,pcpu,rss,state,etime,command -r > build/diag/ps$n.txt; head -12 build/diag/ps$n.txt | cut -c1-170
+                [ -n "$P" ] && lim 40 sample $P 3 -mayDie -file build/diag/app$n.txt > /dev/null 2>&1
+                lim 90 sudo spindump -notarget 3 20 -noBinary -file build/diag/spindump$n.txt > /dev/null 2>&1
+              fi
+            done
+          }
+          watch & W=$!
+          xcodebuild test-without-building -project seep-ios.xcodeproj -scheme seep-ios \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            -clonedSourcePackagesDirPath build/SourcePackages \
-            -resultBundlePath build/tests.xcresult \
-            -collect-test-diagnostics never \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            2>&1 | tee -a build/xcodebuild.log | grep -aE --line-buffered "error:|Executed|Test Case|Test Suite|BUILD" || true
-          test -d build/tests.xcresult
-
-      # 켜 둔 채로는 결과를 읽는 xcresulttool 도 수십 분 멈춘다 (위와 같은 러너 문제)
+            -clonedSourcePackagesDirPath build/SourcePackages -resultBundlePath build/diag/tests.xcresult \
+            -collect-test-diagnostics never CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= >> $LOG 2>&1
+          rc=$?; kill $W; grep -aE "error:|Executed|Testing started|TEST" $LOG | tail -20; exit $rc
       - name: 시뮬레이터 끄기
-        if: always() && !cancelled()
-        timeout-minutes: 5
+        if: always()
+        timeout-minutes: 3
         continue-on-error: true
-        run: xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
-
-      - name: 결과 요약 (Job Summary)
-        if: always() && !cancelled()   # 새 푸시로 취소된 실행은 요약·코멘트를 남기지 않는다
-        run: |
-          mkdir -p build
-          # 시간 초과로 끊기면 xcresult 가 깨져 있다. 읽지 못하면 없는 것으로 보고 "실행하지 못함"으로 알린다
-          xcrun xcresulttool get test-results summary --path build/tests.xcresult > /dev/null 2>&1 || rm -rf build/tests.xcresult
-          if [ -d build/tests.xcresult ]; then
-            scripts/test-summary.sh build/tests.xcresult > build/summary.md
-          else
-            printf '### ❌ 테스트를 끝까지 실행하지 못했습니다\n\n빌드 실패이거나 25분 시간 초과입니다. xcodebuild 로그의 마지막 started 줄을 확인하세요.\n' > build/summary.md
-          fi
-          cat build/summary.md >> "$GITHUB_STEP_SUMMARY"
-
-      # 모두 통과하면 코멘트를 달지 않는다(통과 증거는 이 체크의 초록). 실패가 있으면 실패한 테스트만,
-      # 고친 뒤에는 직전에 실패했던 케이스만 "다시 통과"로 — 매번 새 코멘트(이력이 남도록, 이전 코멘트는 고치지 않는다).
-      # 직전 실패 목록은 이 봇이 단 마지막 코멘트의 숨김 마커에서 읽는다 (scripts/test-failure-comment.py)
-      - name: 실패 코멘트 (PR, 실패·다시 통과일 때만)
-        if: always() && !cancelled()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- test-failures "))) | .body | @base64' \
-            > build/prev-comments.txt
-          scripts/test-failure-comment.py build/tests.xcresult build/prev-comments.txt "$RUN_URL" > build/comment.md
-          if [ -s build/comment.md ]; then
-            gh pr comment "$PR" --body-file build/comment.md
-          else
-            echo "코멘트 없음 (모두 통과했거나 직전과 같은 실패)"
-          fi
-
-      - name: xcresult 아티팩트
-        if: always() && !cancelled()
-        uses: actions/upload-artifact@v4
+        run: xcrun simctl shutdown "${{ steps.sim.outputs.udid }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: tests.xcresult
-          path: build/tests.xcresult
-          retention-days: 14
-          if-no-files-found: ignore
-
-      # 시간 초과로 끊기면 xcresult 가 온전하지 않을 수 있어 로그도 올린다
-      - name: xcodebuild 로그 아티팩트
-        if: always() && !cancelled()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcodebuild.log
-          path: build/xcodebuild.log
-          retention-days: 14
-          if-no-files-found: ignore
-
-      - name: 실패 판정
-        if: always() && !cancelled()
-        run: |
-          if [ ! -d build/tests.xcresult ]; then
-            echo "::error::테스트가 실행되지 않았습니다 (빌드 실패 또는 이전 스텝 실패). 위 스텝 로그를 확인하세요."
-            exit 1
-          fi
-          python3 - <<'PY'
-          import json,subprocess,sys
-          s=json.loads(subprocess.check_output(["xcrun","xcresulttool","get","test-results","summary","--path","build/tests.xcresult"]))
-          ok = s.get("result")=="Passed" and s.get("failedTests",0)==0
-          print("passed" if ok else f"failed: {s.get('failedTests')} failed tests")
-          sys.exit(0 if ok else 1)
-          PY
+          name: diag-${{ matrix.label }}
+          path: build/diag
+          retention-days: 7
