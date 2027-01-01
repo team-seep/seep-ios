@@ -140,10 +140,10 @@ def build_failed_body(previous, run_url):
     carried = [name for name in previous if name != BUILD_CASE]
     if BUILD_CASE in previous:
         return None  # 직전에도 빌드 실패
-    lines = [marker(carried + [BUILD_CASE]), "### ❌ 빌드 실패 — 테스트를 실행하지 못함", ""]
+    lines = [marker(carried + [BUILD_CASE]), "### ❌ 빌드 또는 이전 스텝 실패 — 테스트를 실행하지 못함", ""]
     if carried:
         lines += [f"직전에 실패한 {len(carried)}개는 결과를 모른다 — 빌드를 고친 뒤 다시 확인한다.", ""]
-    lines.append(f"_[워크플로 실행]({run_url}) 로그에서 빌드 오류를 확인하세요._")
+    lines.append(f"_[워크플로 실행]({run_url}) 로그에서 실패한 스텝을 확인하세요._")
     return "\n".join(lines) + "\n"
 
 
