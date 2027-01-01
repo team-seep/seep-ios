@@ -145,8 +145,13 @@ enum WishRecordStore {
 
     /// 위시와 하위 레코드에 삭제 표시를 한다 (R-5)
     static func softDeleteWish(id: String, now: Date, in db: Database) throws {
+        // 지우면 응원 링크도 끊는다 (GH-196)
+        if let linkId = try CheerLinkStore.linkId(wishId: id, in: db) {
+            try CheerLinkStore.scheduleRevoke(linkId: linkId, in: db)
+        }
         let deleted = try updateWish(id: id, now: now, in: db) { record in
             record.deletedAt = now
+            record.cheerLinkId = CheerLinkMark.off(record.cheerLinkId)
             // 지운 위시의 근처 알림이 다른 기기에서 다시 걸리지 않게 끈다 (GH-126 R-7)
             record.nearbyAlertOn = false
         }

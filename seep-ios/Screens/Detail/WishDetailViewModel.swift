@@ -20,6 +20,7 @@ final class WishDetailViewModel {
     private(set) var finishPhoto: WishFinishPhotoViewModel?
     private(set) var nearby: DetailNearbyViewModel?
     private(set) var together: DetailTogetherViewModel?
+    private(set) var cheer: DetailCheerViewModel?
 
     private let config: Config
     private let dependency: Dependency
@@ -135,7 +136,8 @@ final class WishDetailViewModel {
             isPhotoEditVisible: !state.sections.contains(.photo) && (photo?.isEditableFromMenu ?? false),
             isFinished: state.wish?.isSuccess ?? false,
             isLetGo: isLetGo,
-            isTogether: together?.state.partnerName != nil
+            isTogether: together?.state.partnerName != nil,
+            cheer: cheer?.menuItem
         ))
         route = .moreMenu(items)
     }
@@ -167,6 +169,8 @@ final class WishDetailViewModel {
             route = .confirmDeleteForever
         case .leaveTogether, .reportTogether:
             together?.send(item == .leaveTogether ? .tapLeave : .tapReport)
+        case .startCheer, .stopCheer:
+            cheer?.send(item == .startCheer ? .tapStart : .tapStop)
         }
     }
 
@@ -317,18 +321,12 @@ final class WishDetailViewModel {
         }
         // 다른 위시를 완료·삭제하고 돌아왔을 수 있어 근처 싶을 다시 읽는다 (GH-134 R-7)
         nearby?.send(.appear(wish))
+        cheer?.send(.appear(wish))
         apply(wish: wish)
         if !isFirstLoad {
             reloadSections(wish: wish)
         }
         photo?.send(.onAppear)
-    }
-
-    private func openChainWish(id: String) {
-        guard let chain = state.chain, id != chain.current.id,
-              let wish = (chain.previous + chain.next).first(where: { $0.id == id }) else { return }
-        sendClickLog(objectId: .chainWishRow)
-        route = .wishDetail(id: id, isFinished: wish.isSuccess)
     }
 
     /// 체인은 다른 위시가 바뀔 때도 달라지므로 화면이 보일 때마다 다시 읽는다 (GH-84 R-6)
@@ -463,6 +461,7 @@ final class WishDetailViewModel {
 
         nearby = dependency.makeNearby(wish: wish)
         together = makeTogether(wish: wish)
+        cheer = makeCheer(wish: wish)
     }
 
     private func reloadSections(wish: Wish) {
@@ -475,6 +474,7 @@ final class WishDetailViewModel {
         photo?.send(.reload(wish))
         finishPhoto?.send(.reload(wish))
         together?.send(.reload(wish))
+        cheer?.send(.reload(wish))
     }
 
     private func sendClickLog(objectId: LogObjectId, type: String? = nil) {
@@ -567,5 +567,25 @@ extension WishDetailViewModel {
         // 초대·취소·나가기는 단계 줄까지 바꾼다. 상세 전체를 다시 읽는다
         together.onUpdate = { [weak self] in self?.reload() }
         return together
+    }
+}
+
+// MARK: 이어지는 싶 (GH-84)
+extension WishDetailViewModel {
+    fileprivate func openChainWish(id: String) {
+        guard let chain = state.chain, id != chain.current.id,
+              let wish = (chain.previous + chain.next).first(where: { $0.id == id }) else { return }
+        sendClickLog(objectId: .chainWishRow)
+        route = .wishDetail(id: id, isFinished: wish.isSuccess)
+    }
+}
+
+// MARK: 응원 링크 (GH-196)
+extension WishDetailViewModel {
+    fileprivate func makeCheer(wish: Wish) -> DetailCheerViewModel {
+        let cheer = dependency.makeCheer(wish: wish)
+        // 링크를 켜고 끄면 위시가 바뀐다. 수정·공유로 넘길 값까지 다시 읽는다
+        cheer.onUpdate = { [weak self] in self?.reload() }
+        return cheer
     }
 }

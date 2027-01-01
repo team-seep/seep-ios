@@ -87,6 +87,16 @@ final class Preference {
         }
     }
 
+    /// 응원 링크마다 마지막으로 읽은 수와 이미 본 수 (GH-196). 다시 받을 수 있는 값이라 DB 가 아니라 이 기기에만 둔다
+    var cheerRecords: [String: CheerRecord] {
+        set {
+            instance.set(try? JSONEncoder().encode(newValue), forKey: "cheerRecords")
+        }
+        get {
+            instance.data(forKey: "cheerRecords").flatMap { try? JSONDecoder().decode([String: CheerRecord].self, from: $0) } ?? [:]
+        }
+    }
+
     /// 로그인하지 않고 연 초대 링크. 로그인하면 수락 화면을 다시 띄우고 비운다 (GH-201)
     var pendingTogetherToken: String {
         set {

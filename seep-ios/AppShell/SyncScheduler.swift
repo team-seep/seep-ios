@@ -10,12 +10,20 @@ final class SyncScheduler {
 
     private let engine: SyncEngineProtocol
     private let wishRepository: WishRepository
+    private let cheerNews: CheerNewsNotifier
     private var observation: WishChangeObservation?
     private var pendingLocalSync: Task<Void, Never>?
+    /// 앱을 껐다 켜기를 빠르게 되풀이해도 같은 응원을 두 번 알리지 않게 한 번에 하나만 확인한다
+    private var isCheckingCheerNews = false
     private var photoDownloadObserver: NSObjectProtocol?
 
-    init(engine: SyncEngineProtocol = SyncEngine.shared, wishRepository: WishRepository = WishRepositoryImpl()) {
+    init(
+        engine: SyncEngineProtocol = SyncEngine.shared,
+        wishRepository: WishRepository = WishRepositoryImpl(),
+        cheerNews: CheerNewsNotifier = CheerNewsNotifier()
+    ) {
         self.engine = engine
+        self.cheerNews = cheerNews
         self.wishRepository = wishRepository
     }
 
@@ -36,11 +44,11 @@ final class SyncScheduler {
         // 로그인하면서 처음 맞추기가 실패했던 경우. 이제 맞췄으니 미뤄 둔 초대를 띄운다
         environment.router.resumeTogetherInvite()
 
-        guard let toast = TogetherNewsToast(news: report.news) else { return }
-        // 스플래시 위에 뜨면 못 보고 지나간다
-        while !environment.router.isMainReady {
-            try? await Task.sleep(for: .milliseconds(200))
+        guard let toast = TogetherNewsToast(news: report.news) else {
+            await showCheerNews()
+            return
         }
+        await waitUntilMainReady()
         // 고치는 중이면 "보기"를 빼 적던 글을 버리지 않게 한다
         if let wishId = toast.wishId, !environment.router.isEditingDetail {
             environment.toastCenter.show(toast.message, actionTitle: Strings.Together.News.view) {
@@ -48,6 +56,28 @@ final class SyncScheduler {
             }
         } else {
             environment.toastCenter.show(toast.message, duration: ToastCenter.actionDuration)
+        }
+    }
+
+    /// 앱이 없는 동안 온 응원을 한 번 알린다 (GH-196). 같이 이루기 소식이 있으면 부르지 않아 다음에 열 때 뜬다
+    private func showCheerNews() async {
+        guard !isCheckingCheerNews else { return }
+        isCheckingCheerNews = true
+        defer { isCheckingCheerNews = false }
+        guard let news = await cheerNews.check() else { return }
+        let environment = AppEnvironment.shared
+        // 열려 있는 상세의 응원 수·꺼진 링크를 다시 그린다
+        environment.router.wishesDidChange()
+        guard let message = news.message else { return }
+        await waitUntilMainReady()
+        environment.toastCenter.show(message)
+        cheerNews.didShow(news)
+    }
+
+    /// 스플래시나 앱 잠금 화면 아래에 뜨면 못 보고 지나간다
+    private func waitUntilMainReady() async {
+        while !AppEnvironment.shared.router.isMainReady || AppEnvironment.shared.appLock.state.lockState != .unlocked {
+            try? await Task.sleep(for: .milliseconds(200))
         }
     }
 

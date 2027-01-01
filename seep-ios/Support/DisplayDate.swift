@@ -23,6 +23,14 @@ enum DisplayDate {
         return string(date, template: "yMMMEd", locale: locale, calendar: calendar)
     }
 
+    /// "2시간 전" / "2 hours ago". 기기 시계가 서버보다 조금 늦어도 "후"로 보이지 않게 한다
+    static func relative(_ date: Date, now: Date = Date(), locale: Locale = AppLanguage.shared.locale) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.dateTimeStyle = .named
+        return formatter.localizedString(for: min(date, now), relativeTo: now)
+    }
+
     /// "2026. 12. 25." / "12/25/2026"
     static func numericYearMonthDay(_ date: Date, locale: Locale = AppLanguage.shared.locale, calendar: Calendar = .current) -> String {
         return string(date, template: "yMd", locale: locale, calendar: calendar)

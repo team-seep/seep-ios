@@ -217,6 +217,7 @@ struct LegacyRealmImporter {
                 // Realm 시절에는 사진이 한 장뿐이었다 (GH-206)
                 morePhotoFileNames: "",
                 sharedWishId: nil,
+                cheerLinkId: nil,
                 createdAt: dto.createdAt,
                 updatedAt: importedAt,
                 deletedAt: nil

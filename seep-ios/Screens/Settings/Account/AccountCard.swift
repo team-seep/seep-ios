@@ -121,10 +121,7 @@ struct AccountCard: View {
     }
 
     static func relative(_ date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = AppLanguage.shared.locale
-        formatter.dateTimeStyle = .named
-        return formatter.localizedString(for: date, relativeTo: Date())
+        DisplayDate.relative(date)
     }
 }
 

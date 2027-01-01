@@ -23,6 +23,10 @@ extension WishRepositoryImpl {
             // 화면이 들고 있던 값이 오래돼(다른 기기에서 먼저 이룸·보냄) 불려도 겹치지 않게 저장소에서 다시 본다 (R-9)
             guard !current.isSuccess else { throw WishRecordStore.StoreError.targetNotFound }
             guard !current.isLetGo else { return current }
+            // 보내준 싶은 더 응원받지 않는다. 다시 꺼내도 링크는 돌아오지 않는다 (GH-196 R-3)
+            if let linkId = current.cheerLinkId {
+                try CheerLinkStore.scheduleRevoke(linkId: linkId, in: db)
+            }
             // updatedAt 이 바뀌어 wish 아웃박스 트리거가 로그인 사용자의 Firestore 위시 문서에도 올린다 (R-10)
             try WishRecordStore.updateWish(id: wishId, now: now, in: db) { record in
                 record.letGoAt = now
@@ -31,6 +35,7 @@ extension WishRepositoryImpl {
                 // 다시 꺼내도 고정·근처 알림은 돌아오지 않는다(완료와 같은 규칙, GH-33 R-6, GH-126 R-7)
                 record.pinnedAt = nil
                 record.nearbyAlertOn = false
+                record.cheerLinkId = CheerLinkMark.off(record.cheerLinkId)
             }
             return try Self.fetchExisting(id: wishId, in: db)
         }

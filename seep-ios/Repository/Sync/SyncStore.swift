@@ -239,6 +239,7 @@ final class SyncStore {
             // 위시 문서 자체를 이 배치에서 받은 위시. 항목만 받은 위시는 로컬 위시가 서버보다 오래됐을 수 있어 다시 올리지 않는다
             var writtenWishIds: Set<String> = []
             let together = try TogetherApply(documents: ordered, in: db)
+            let cheerLinksBefore = try CheerLinkStore.links(in: db)
             for document in ordered {
                 if document.collection.isChild {
                     let parentId = document.wishId ?? ""
@@ -251,7 +252,9 @@ final class SyncStore {
                 }
                 // 멤버는 서버 함수만 바꾼다. 내용의 LWW 판단과 상관없이 늘 받은 값이 맞다
                 if document.collection == .sharedWish { try? TogetherApply.writeMembership(document, in: db) }
-                switch try Self.decide(document, in: db) {
+                let cheerLinkBefore = try Self.cheerLinkValue(document, in: db)
+                let decision = try Self.decide(document, in: db)
+                switch decision {
                 case .write:
                     let placeBefore = try? Self.placeSnapshot(document, in: db)
                     // 한 문서가 깨져 있어도(필수 컬럼 없음 등) 나머지는 적용하고, 그 문서는 건너뛴다
@@ -269,11 +272,20 @@ final class SyncStore {
                     // 서버 값이 로컬보다 오래됐다(늦게 올라온 옛 값, 또는 로컬에서 지운 줄이 서버엔 살아 있음). 로컬 값을 다시 올린다
                     resendLocal.append((document.collection, document.id))
                 }
+                if let merge = try Self.mergeCheerLink(document, before: cheerLinkBefore, in: db) {
+                    if merge.changesLocal { result.changedWishIds.insert(document.id) }
+                    if merge.changesRemote, decision != .resendLocal { resendLocal.append((.wish, document.id)) }
+                }
             }
             // 구버전 앱이 가고·하고 위시를 고치면 목표 금액이 0 으로 온다. 같은 배치의 예산 항목까지 다 적용한 뒤 합계로 맞춘다 (GH-181 R-11).
             // 다시 올리는 것은 위시 문서를 이 배치에서 받은 위시만 — 항목만 받았을 때 로컬 위시를 올리면 서버의 더 새 위시(제목 등)를 옛 값으로 덮는다
             for wishId in result.changedWishIds.sorted() where (try? WishRecordStore.alignBudgetTarget(wishId: wishId, in: db)) == true {
                 if writtenWishIds.contains(wishId) { resendLocal.append((.wish, wishId)) }
+            }
+            // 다른 기기(응원 링크를 모르는 구버전 포함)에서 지우거나 보내거나 끈 싶의 링크를 이 기기가 끊는다 (GH-196 R-3)
+            let cheerLinks = cheerLinksBefore.isEmpty ? [:] : try CheerLinkStore.links(in: db)
+            for (wishId, linkId) in cheerLinksBefore where cheerLinks[wishId] != linkId {
+                try CheerLinkStore.scheduleRevoke(linkId: linkId, in: db)
             }
             let shared = try together.finish(in: db)
             result.changedWishIds.formUnion(shared.changedWishIds)
@@ -386,6 +398,8 @@ final class SyncStore {
     private static func document(collection: SyncCollection, row: Row) -> SyncDocument {
         var fields: [String: SyncValue] = [:]
         for (column, value) in row where column != "id" {
+            // 이 기기가 모르는 응원 링크를 서버에서 지우지 않게 NULL 이면 아예 올리지 않는다 (GH-196, `CheerLinkMark`)
+            if column == WishRecord.Columns.cheerLinkId.name, value.isNull { continue }
             fields[column] = syncValue(value)
         }
         return SyncDocument(collection: collection, id: row["id"], fields: fields)

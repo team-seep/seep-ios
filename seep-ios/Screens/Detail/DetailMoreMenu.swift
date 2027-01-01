@@ -3,6 +3,7 @@ import Foundation
 /// 상세 ⋯ 메뉴(액션 시트) 구성 (GH-59 R-9). "수정하기"는 없다 — 수정은 상단 바 "수정" 버튼으로만 (사용자 결정).
 /// 홈에서 연 상세: 캘린더에 추가(날짜 있을 때) · 공유하기 · 삭제하기 · 취소하기 — 사진·편지 지우기는 수정 문서에서 (GH-61 R-9)
 /// 완료 목록에서 연 상세: 완료 취소하기 · 이어서 적기(GH-84) · 사진 편집(사진 섹션이 숨었을 때, GH-206) · 사진 지우기(사진 있을 때) · 공유하기 · 취소하기 (GH-61 R-12)
+/// 공유하기 다음에 응원 받기 / 응원 그만 받기 (GH-196).
 /// 홈에서 연 미완료 위시는 삭제 앞에 보내주기, 보내준 싶은 어디서 열든 다시 꺼내기 · 완전히 지우기만 (GH-132 R-3, R-7)
 enum DetailMoreMenu {
     enum Item: Equatable {
@@ -25,6 +26,10 @@ enum DetailMoreMenu {
         /// 같이 이루는 싶에서만 (GH-201)
         case leaveTogether
         case reportTogether
+        /// 응원 링크 시트 열기 (GH-196)
+        case startCheer
+        /// 응원 링크 끄기. 확인 없이 바로 끄고 토스트로 알린다 (GH-196)
+        case stopCheer
 
         var title: String {
             switch self {
@@ -52,6 +57,10 @@ enum DetailMoreMenu {
                 return Strings.Together.Menu.leave
             case .reportTogether:
                 return Strings.Together.Menu.report
+            case .startCheer:
+                return Strings.Cheer.Menu.start
+            case .stopCheer:
+                return Strings.Cheer.Menu.stop
             }
         }
 
@@ -73,6 +82,8 @@ enum DetailMoreMenu {
         var isLetGo = false
         /// 상대와 같이 이루는 중인지 (GH-201)
         var isTogether = false
+        /// 응원 링크 항목(`startCheer`·`stopCheer`). nil 이면 없음 (GH-196)
+        var cheer: Item?
     }
 
     /// 취소하기는 액션 시트의 cancel 항목이라 목록에 넣지 않는다
@@ -87,6 +98,7 @@ enum DetailMoreMenu {
                 items.append(.addCalendar(isAdded: context.isCalendarAdded))
             }
             items.append(.share)
+            if let cheer = context.cheer { items.append(cheer) }
             if context.isTogether {
                 items.append(.leaveTogether)
                 items.append(.reportTogether)
@@ -105,6 +117,7 @@ enum DetailMoreMenu {
                 items.append(.deletePhoto)
             }
             items.append(.share)
+            if let cheer = context.cheer { items.append(cheer) }
         }
         return items
     }

@@ -88,7 +88,8 @@ final class DetailNearbyFeatureTests: ViewModelTestCase {
                 linkPreviewCache: MockLinkPreviewCache(),
                 calendarManager: MockCalendarManager(),
                 nearbyAlertScheduler: MockNearbyAlertScheduler(),
-                togetherManager: MockTogetherManager()
+                togetherManager: MockTogetherManager(),
+                cheerManager: MockCheerManager()
             )
         )
     }

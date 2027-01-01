@@ -225,7 +225,7 @@ final class FirebaseRemoteTogetherStore: RemoteTogetherStore {
     private static let writeTimeout: TimeInterval = 15
 
     /// Firestore 쓰기는 연결이 끊겨도 실패하지 않고 기다린다. 시트가 멈추지 않게 정한 시간까지만 기다린다
-    private static func write(
+    static func write(
         onLateSuccess: @escaping () async -> Void = {}, _ operation: @escaping () async throws -> Void
     ) async throws {
         try await mapped {
@@ -234,7 +234,7 @@ final class FirebaseRemoteTogetherStore: RemoteTogetherStore {
     }
 
     @discardableResult
-    private static func mapped<T>(_ operation: () async throws -> T) async throws -> T {
+    static func mapped<T>(_ operation: () async throws -> T) async throws -> T {
         do {
             return try await operation()
         } catch {

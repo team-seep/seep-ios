@@ -635,6 +635,74 @@ internal enum Strings {
       }
     }
   }
+  internal enum Cheer {
+    /// 내 싶에 응원 한 번 눌러 줄래요?
+    internal static var shareMessage: String { Strings.tr("Localization", "cheer.share_message", fallback: "내 싶에 응원 한 번 눌러 줄래요?") }
+    internal enum Error {
+      /// 링크를 만들지 못했어요. 잠시 후 다시 해 주세요.
+      internal static var failed: String { Strings.tr("Localization", "cheer.error.failed", fallback: "링크를 만들지 못했어요. 잠시 후 다시 해 주세요.") }
+      /// 인터넷에 연결되어 있을 때 링크를 만들 수 있어요
+      internal static var offline: String { Strings.tr("Localization", "cheer.error.offline", fallback: "인터넷에 연결되어 있을 때 링크를 만들 수 있어요") }
+    }
+    internal enum Kind {
+      /// 할 수 있어요
+      internal static var cando: String { Strings.tr("Localization", "cheer.kind.cando", fallback: "할 수 있어요") }
+      /// 힘내요
+      internal static var cheer: String { Strings.tr("Localization", "cheer.kind.cheer", fallback: "힘내요") }
+      /// 축하해요
+      internal static var congrats: String { Strings.tr("Localization", "cheer.kind.congrats", fallback: "축하해요") }
+    }
+    internal enum Menu {
+      /// 응원 받기
+      internal static var start: String { Strings.tr("Localization", "cheer.menu.start", fallback: "응원 받기") }
+      /// 응원 그만 받기
+      internal static var stop: String { Strings.tr("Localization", "cheer.menu.stop", fallback: "응원 그만 받기") }
+    }
+    internal enum Section {
+      /// 링크를 가진 사람만 봐요
+      internal static var caption: String { Strings.tr("Localization", "cheer.section.caption", fallback: "링크를 가진 사람만 봐요") }
+      /// 링크를 가진 사람만 봐요 · 마지막 응원 %@
+      internal static func captionFormat(_ p1: Any) -> String {
+        return Strings.tr("Localization", "cheer.section.caption_format", String(describing: p1), fallback: "링크를 가진 사람만 봐요 · 마지막 응원 %@")
+      }
+      /// 아직 응원이 없어요. 링크를 보내 볼까요?
+      internal static var empty: String { Strings.tr("Localization", "cheer.section.empty", fallback: "아직 응원이 없어요. 링크를 보내 볼까요?") }
+      /// 응원
+      internal static var title: String { Strings.tr("Localization", "cheer.section.title", fallback: "응원") }
+    }
+    internal enum Sheet {
+      /// 링크 보내기
+      internal static var confirm: String { Strings.tr("Localization", "cheer.sheet.confirm", fallback: "링크 보내기") }
+      /// 링크를 받은 사람은 앱이 없어도 이 싶을 보고 응원 버튼을 누를 수 있어요. 이름은 남지 않아요.
+      internal static var description: String { Strings.tr("Localization", "cheer.sheet.description", fallback: "링크를 받은 사람은 앱이 없어도 이 싶을 보고 응원 버튼을 누를 수 있어요. 이름은 남지 않아요.") }
+      /// ⋯ 메뉴의 '응원 그만 받기'로 언제든 링크를 끌 수 있어요.
+      internal static var footnote: String { Strings.tr("Localization", "cheer.sheet.footnote", fallback: "⋯ 메뉴의 '응원 그만 받기'로 언제든 링크를 끌 수 있어요.") }
+      /// 다음에 할게요
+      internal static var later: String { Strings.tr("Localization", "cheer.sheet.later", fallback: "다음에 할게요") }
+      /// 메모 · 사진 · 장소 · 모은 돈 · 편지
+      internal static var privateItems: String { Strings.tr("Localization", "cheer.sheet.private_items", fallback: "메모 · 사진 · 장소 · 모은 돈 · 편지") }
+      /// 안 보여요
+      internal static var privateLabel: String { Strings.tr("Localization", "cheer.sheet.private_label", fallback: "안 보여요") }
+      /// 이모지 · 제목 · D-day · 단계 진행
+      internal static var sharedItems: String { Strings.tr("Localization", "cheer.sheet.shared_items", fallback: "이모지 · 제목 · D-day · 단계 진행") }
+      /// 보여요
+      internal static var sharedLabel: String { Strings.tr("Localization", "cheer.sheet.shared_label", fallback: "보여요") }
+      /// 로그인하면 친구에게 응원 링크를 보낼 수 있어요 · 마이 탭에서 Apple로 계속하기
+      internal static var signIn: String { Strings.tr("Localization", "cheer.sheet.sign_in", fallback: "로그인하면 친구에게 응원 링크를 보낼 수 있어요 · 마이 탭에서 Apple로 계속하기") }
+      /// 친구에게 보여 주고
+      internal static var titleFirst: String { Strings.tr("Localization", "cheer.sheet.title_first", fallback: "친구에게 보여 주고") }
+      /// 응원 받아요
+      internal static var titleSecond: String { Strings.tr("Localization", "cheer.sheet.title_second", fallback: "응원 받아요") }
+    }
+    internal enum Toast {
+      /// 👏 새 응원 %d개가 왔어요
+      internal static func newFormat(_ p1: Int) -> String {
+        return Strings.tr("Localization", "cheer.toast.new_format", p1, fallback: "👏 새 응원 %d개가 왔어요")
+      }
+      /// 응원 링크를 껐어요. 이제 링크를 열 수 없어요
+      internal static var stopped: String { Strings.tr("Localization", "cheer.toast.stopped", fallback: "응원 링크를 껐어요. 이제 링크를 열 수 없어요") }
+    }
+  }
   internal enum Common {
     /// 일시적인 에러가 발생했습니다.
     /// 잠시 후 다시 시도해주세요.

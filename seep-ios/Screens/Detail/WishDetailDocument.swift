@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 상세의 읽기 문서: 제목 블록 → 함께 칩(GH-201) → 시작 상태 → 기한 카드 → 메모 → 섹션들.
+/// 상세의 읽기 문서: 제목 블록 → 함께 칩(GH-201) → 시작 상태 → 기한 카드 → 메모 → 응원(GH-196) → 섹션들.
 /// 이벤트·확인창·시트·라우트는 화면 본문(WishDetailContent)이 맡는다 (R7)
 struct WishDetailDocument: View {
     private enum Layout {
@@ -61,6 +61,9 @@ struct WishDetailDocument: View {
                 .padding(.top, Layout.bodySpacing)
             }
             VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                if let cheer = viewModel.cheer, let section = cheer.state.section {
+                    DetailCheerSection(section: section) { cheer.send(.tapShare) }
+                }
                 // 초대 줄은 단계 바로 아래에 둔다. 단계가 없으면 단계가 있을 자리에 그린다 (GH-201)
                 let bodySections = sections.filter { $0 != .memo }
                 let leading = bodySections.prefix { $0 == .chain || $0 == .companion || $0 == .steps }

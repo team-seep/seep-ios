@@ -322,7 +322,8 @@ final class SyncTestDevice {
         photoServer: FakePhotoServer = FakePhotoServer(),
         clock: Date,
         makeNotificationManager: ((WishRepository) -> NotificationManagerProtocol)? = nil,
-        together: RemoteTogetherStore? = nil
+        together: RemoteTogetherStore? = nil,
+        cheer: RemoteCheerStore = FakeCheerStore()
     ) throws {
         self.clock = clock
         database = try AppDatabase.makeInMemory()
@@ -344,7 +345,8 @@ final class SyncTestDevice {
             logManager: logManager,
             now: { nowBox?() ?? Date() },
             onThisDay: onThisDay,
-            together: together ?? FakeTogetherStore(server: server, shared: .init(), uid: "", now: Date.init)
+            together: together ?? FakeTogetherStore(server: server, shared: .init(), uid: "", now: Date.init),
+            cheer: cheer
         ))
         nowBox = { [unowned self] in self.clock }
         reload = { [unowned self] in self.widgetReloadCount += 1 }

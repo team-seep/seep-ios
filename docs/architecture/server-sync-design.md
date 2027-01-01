@@ -81,7 +81,7 @@
 | Cloud Storage | 위시 사진 | **Blaze 요금제가 필요하다**(Spark에서는 버킷 접근 불가). 무료 사용량은 Blaze에서도 그대로 있다 |
 | App Check (App Attest) | 정식 앱에서 온 요청만 받기 | 패키지(`FirebaseAppCheck`)는 이미 들어와 있다 |
 | Remote Config | `sync_enabled` 킬 스위치, 점진 출시 | 이미 `RemoteConfigRepository`가 있다 |
-| Cloud Functions | 계정 삭제 정리(`eraseDeletedUser`), 위시 사진 정리(`cleanupWishPhotoOnUpdate`), (나중) 공개 피드·신고 | |
+| Cloud Functions | 계정 삭제 정리(`eraseDeletedUser`), 위시 사진 정리(`cleanupWishPhotoOnUpdate`), 같이 이루기(§4.2), 응원 페이지(§4.3), (나중) 공개 피드·신고 | |
 
 Firebase 프로젝트는 **dev / prod 두 개**로 나눈다. Debug 번들(`macgongmon.seep-ios.dev`)은 dev 프로젝트, Release 번들은 prod 프로젝트에 붙는다. 보안 규칙·인덱스는 레포의 `firebase/`(`firestore.rules`, `firestore.indexes.json`, `storage.rules`)에 두고 CI에서 `firebase deploy --only firestore,storage`로 반영한다.
 
@@ -171,6 +171,25 @@ TC에는 "로그인한 기기 A에서 저장하면 동기화 후 기기 B에서�
 - **지우기**: 지운 싶의 사본에서 나가는 일은 `syncState`에 적어 두고(`SharedWishStore.scheduleLeave`), 오프라인이면 다음 동기화가 한다.
 - **초대 페이지** `https://{seep-ios|seep-dev}.web.app/t/{token}`는 Hosting이 함수(`togetherInvitePage`)로 넘겨 그린다. App Check를 강제하고 있어 브라우저가 Firestore를 바로 읽지 못한다. 메신저 안 브라우저처럼 유니버설 링크가 안 열리는 곳을 위해 "앱에서 열기"(앱 스킴)를 같이 둔다.
 - **탈퇴**하면 `eraseUserData`가 사본에서 uid와 이름을 빼고, 상대의 싶과 단계는 남긴다.
+
+### 4.3 응원 링크 — 공개용 사본 (GH-196)
+
+싶 하나를 링크로 보내면 앱도 로그인도 없는 친구가 웹 페이지에서 보고 응원 버튼을 누른다. 같이 이루기(§4.2)와 달리 상대는 회원이 아니고, 보기만 한다. 내 위시에는 `cheerLinkId` 한 값만 있고(마이그레이션 v26), 보여도 되는 값만 담은 사본을 따로 둔다.
+
+| 컬렉션 | 내용 | 쓰는 쪽 |
+|---|---|---|
+| `cheerLinks/{22자 링크 id}` | 제목(40자)·이모지·카테고리·기한·시작한 날·이룬 날·단계 수·`timeZone`·`revokedAt` | 주인 앱. 주인만 한 건씩 읽는다(목록 조회 금지) |
+| 〃 `cheers.{cheer,cando,congrats}`·`lastCheerAt` | 받은 응원 수 | 함수만. 규칙이 앱의 쓰기를 막는다 |
+| `wishCheers/{linkId}_{보낸 사람}` | 응원 하나. 한 사람은 링크마다 하나 | 함수만. 규칙이 없어 주인도 읽지 못한다 → 누가 보냈는지 알 길이 없다 |
+
+- **페이지** `https://{seep-ios|seep-dev}.web.app/c/{linkId}`는 Hosting이 함수(`cheerPage`)로 넘겨 그린다. §4.2 초대 페이지처럼 App Check 때문이고, 익명 로그인도 쓰지 않는다(§3).
+- **보낸 사람**은 처음 누를 때 받는 무작위 쿠키(`__session`)로만 가린다. 이름·계정·IP는 저장하지 않는다. 쿠키를 지우면 다시 누를 수 있다 — 응원 수는 재미로 보는 값이라 더 막지 않는다.
+- **사본 따라가기**: 엔진이 위시·단계를 올린 뒤 그 위시의 사본을 다시 쓴다(`CheerLinkSync`). 받은 위시도 다시 쓴다(링크를 모르는 구버전 앱, 같이 이루는 상대가 바꾼 값). 서버가 거부하면 그 사본만 넘기고 내 싶 동기화는 계속한다.
+- **켜기**는 서버가 사본을 받아들인 뒤에만 이 기기에 저장한다. **끄기**(끄기·지우기·보내주기)는 바로 저장하고 `syncState`에 적어 뒀다가(`CheerLinkStore.scheduleRevoke`) 다음 동기화 때 `revokedAt`을 쓴다. 끈 링크는 다시 켤 수 없고, 다시 켜면 새 링크다.
+- **`cheerLinkId`만은 LWW로 정하지 않는다.** 끈 링크는 `off:{id}`로 남기고 NULL은 "링크를 모른다"로 읽어 서버에 올리지 않는다(`CheerLinkMark`). 껐다가 다시 켜면 `2:{id}`처럼 순번을 올리고, 합칠 때 순번이 높은 쪽이 이긴다. 그래서 링크를 못 받았거나 옛 링크를 든 기기가 다른 값을 고쳐 올려도 보낸 링크는 끊기지 않는다. v26은 위시 커서를 한 번 비워, 업데이트 전에 받아 버린 위시의 링크도 채운다.
+- **소식**은 앱을 열 때 링크 문서를 한 건씩 읽어 알린다. 어디까지 봤는지는 이 기기의 `Preference.cheerRecords`에만 둔다.
+- **신고**를 받으면 운영자가 콘솔에서 `revokedAt`을 채운다. 문서를 지우지 않는다 — 규칙이 없는 문서를 주인에게도 거부해 앱이 꺼진 줄 모르고, 다음 수정 때 사본이 되살아난다. 앱은 다음에 읽을 때 링크를 끈다.
+- **탈퇴**하면 `eraseUserData`가 링크와 응원을 모두 지운다.
 
 ## 5. 로컬 쪽: 아웃박스
 
