@@ -39,17 +39,30 @@ jobs:
           key: spm-${{ runner.os }}-${{ hashFiles('seep-ios.xcodeproj/project.pbxproj') }}
           restore-keys: spm-${{ runner.os }}-
 
+      # iOS 27.2로 고정. 20261216.0451.1 이미지의 iOS 27.0 시뮬레이터는 러너를 과부하로 몰아 테스트가 시작도 못 하거나 멈춘다.
+      # 같은 이미지에서 27.2는 통과했다 (actions/runner-images#15553, 측정 결과는 PR #229 코멘트)
+      # 고정을 푸는 조건: #15553 수정이 든 이미지가 xcode-27 러너에 배포되고, 그 이미지의 27.0에서 이 작업이 통과하면 이 커밋을 되돌린다
+      # 27.2가 없으면 다른 버전으로 넘어가지 않고 여기서 실패한다
       - name: 시뮬레이터 선택
         id: sim
+        env:
+          SIM_OS: "27.2"
         run: |
           UDID="$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
+          import json,os,sys
+          want = "iOS-" + os.environ["SIM_OS"].replace(".", "-")
           for rt, devs in json.load(sys.stdin)["devices"].items():
-              if "iOS" not in rt: continue
+              if not rt.endswith("." + want): continue
               for d in devs:
                   if d["name"].startswith("iPhone") and "Pro" in d["name"]:
                       print(d["udid"]); sys.exit()
           ')"
+          if [ -z "$UDID" ]; then
+            echo "::error::러너 이미지에 iOS $SIM_OS iPhone Pro 시뮬레이터가 없습니다. test.yml '시뮬레이터 선택'의 SIM_OS 고정을 확인하세요 (actions/runner-images#15553)."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "iOS $SIM_OS $UDID"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
       # 서명은 ad-hoc(-). CODE_SIGNING_ALLOWED=NO 로 끄면 App Group 엔타이틀먼트가 빠져 테스트 호스트가 실행 직후 크래시한다
@@ -106,7 +119,7 @@ jobs:
           if [ -d build/tests.xcresult ]; then
             scripts/test-summary.sh build/tests.xcresult > build/summary.md
           else
-            printf '### ❌ 테스트를 끝까지 실행하지 못했습니다\n\n빌드 실패이거나 25분 시간 초과입니다. xcodebuild 로그의 마지막 started 줄을 확인하세요.\n' > build/summary.md
+            printf '### ❌ 테스트를 끝까지 실행하지 못했습니다\n\n시뮬레이터 선택·빌드 실패이거나 25분 시간 초과입니다. 실패한 스텝과 xcodebuild 로그의 마지막 started 줄을 확인하세요.\n' > build/summary.md
           fi
           cat build/summary.md >> "$GITHUB_STEP_SUMMARY"
 
